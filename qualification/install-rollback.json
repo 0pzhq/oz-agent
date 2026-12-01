@@ -1,0 +1,11 @@
+{
+  "suite": "POSIX installation, same-candidate replacement and rollback continuity",
+  "at": "2026-12-01T12:40:38.242Z",
+  "scope": "Local POSIX / v22.16.0; same-candidate application-file replacement and rollback, not a cross-version migration test.",
+  "checks": [
+    "POSIX installer and wrapper launch the bundled runtime with existing participant state",
+    "Reinstall/application replacement preserves installation key, Persona, Beacon identity, private keys and API credential",
+    "Restoring saved application bytes preserves the same independent state directory and identities"
+  ],
+  "result": "PASS"
+}

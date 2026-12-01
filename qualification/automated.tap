@@ -1,0 +1,92 @@
+TAP version 13
+ok 1 - actual shipped MAINSTREAM preserves all 7,625 identities, hashes and duplicate labels
+ok 2 - HTTPS refresh saves atomic verified cache, restart works offline, and conditional 304 preserves content
+ok 3 - failed or malformed updates retain the last usable authoritative snapshot and cached bytes
+ok 4 - a valid catalog update replaces lookup/search atomically and does not keep retired ids
+ok 5 - corrupt cache cannot become authority; bundled fallback stays usable and repairs cache
+ok 6 - cached catalog for a different configured URL is never substituted
+ok 7 - downloads enforce byte limits with or without Content-Length
+ok 8 - catalog network timeout is bounded and concurrent refresh requests coalesce
+ok 9 - catalog rejects insecure URLs, empty-cache 304 and invalid search inputs
+ok 10 - GeoHash matches independent published vectors and every supported precision
+ok 11 - geographic paths reproduce OZ-CLIENT ancestor routing and reject malformed scopes
+ok 12 - publication uses exact existing signed codec, all ancestor routes, distinct identities and durable counters
+ok 13 - incoming scope, Persona isolation, signatures, retained frames and semantic namespace are enforced
+ok 14 - higher revision discards redacted fields from every old GEO source and rejects delayed old disclosure
+ok 15 - a signed equal-sequence equivocation cannot revive a withdrawn route
+ok 16 - global revision/sequence watermark survives a path withdrawal and cannot roll back through a new route
+ok 17 - peer projection cannot expose a fine scope after the local Beacon narrows its authorization
+ok 18 - equal packet replay does not refresh live observation time; a later valid sequence does
+ok 19 - live receive fences reject obsolete transport epochs, unacknowledged scopes and post-stop work
+ok 20 - network-memory history is verified at packet time, never appears live, and cannot supersede live withdrawal
+ok 21 - removed offline participation stays removed across restart and reconnect emits only withdrawal
+ok 22 - shared route ownership survives removing another Persona Beacon
+ok 23 - explicit null geography is rejected and concurrent creates cannot exceed capacity
+ok 24 - failed persistence cannot create uncommitted participation that later publishes
+ok 25 - updating while a signed publication is pending fences the superseded disclosure
+ok 26 - 002 reserved scope is exact and never uses 000 or 0000 ancestors
+ok 27 - 002 exact four-cell grid stays distinct and adjacent at ordinary, polar and antimeridian coordinates
+ok 28 - 002 authentic contract: complete and country-only replies, malformed geometry rejected
+ok 29 - 002 MQTT bootstrap waits for SUBACK, correlates exact reply and releases lease
+ok 30 - 002 cancelled lookup ignores late replies and releases resources
+ok 31 - 002 GeoIP plan migrates only auto Beacons, withdraws 00000, maintains explicit and none
+ok 32 - 002 reserved peer receipts cannot be seen through a physical-only Beacon
+ok 33 - 002 failed plan commit leaves reserved intent and lease intact
+ok 34 - 002 background bootstrap runs only once after durable success
+ok 35 - 002 HTTP API exposes persistent Pins and restores auto and no-geo Beacons
+ok 36 - loopback HTTP API enforces authentication, explicit ownership and schema validation
+ok 37 - approved catalog bytes, English inventory, and canonical eligibility are exact
+ok 38 - a valid-looking but unapproved remote or self-checksummed cache cannot replace the approved catalog
+ok 39 - service rejects a noncanonical configured catalog URL before touching state
+ok 40 - restart retires unlisted saved participation while preserving eligible identity, keys and geography
+ok 41 - unmodified memory controller accepts out-of-order multipart history only after all parts arrive
+ok 42 - memory row validation rejects wrong source, expired, mismatched timestamps and withdrawals
+ok 43 - memory ignores retained and unauthorized historical deliveries
+ok 44 - memory request uses existing exact topic at QoS 0 after listen-first interval
+ok 45 - actual server policy gates memory capability and uses advertised broadcast interval
+ok 46 - connection generation loss cancels incomplete memory scope
+ok 47 - bundled CLI launches alone without node_modules, persists state, and shuts down its detached service
+ok 48 - agent envelope decrypts in exact human CLIENT-082 source; human envelope decrypts in agent
+ok 49 - signature, HPKE mailbox binding, ciphertext tampering, and custody binding fail closed
+ok 50 - multi-Persona ownership, INTRO acceptance, message receipts, and restart persistence
+ok 51 - decline creates no conversation and repeated mismatched-origin introduction is not admitted
+ok 52 - offline INTRO custody, consolidated recovery, durable receipt, and acknowledged cleanup
+ok 53 - card and message validators reject overbroad disclosure and malformed payloads
+ok 54 - Persona backup preserves only owned cryptographic state and rejects altered key/owner
+ok 55 - partial cleanup receipt leaves unresolved IDs in durable cleanup queue
+ok 56 - private input rejects stale connections, lost mailbox grants, and wrong encryption ownership
+ok 57 - shutdown fences in-flight decryption and drains pending broker publish before store closure
+ok 58 - validate-only Persona restore checks complete snapshot without changing state or runtime
+ok 59 - new advertised addresses and private sends wait for their exact mailbox SUBACK
+ok 60 - real service keeps Persona identities and shared leases separate; status bursts do not spam Beacons
+ok 61 - two complete services discover, explicitly accept an Introduction, exchange messages, and restore encrypted private state
+ok 62 - offline Persona deletion survives restart and sends only pending withdrawals
+ok 63 - encrypted Persona backup restores stable identities paused, rejects corruption, and resumes only on explicit demand
+ok 64 - backup rejects inconsistent geography and private ownership before creating a Persona
+ok 65 - connection generation fences prevent stale signed presence becoming current after reconnect
+ok 66 - state lock, missing original key, and authenticated-state tampering fail without replacing saved bytes
+ok 67 - Persona restore verifies signed peer grouping and recomputes derived peer identity
+ok 68 - encrypted state survives ordered saves and rejects a second process owner
+ok 69 - existing state fails closed when its key is missing or ciphertext is altered
+ok 70 - Persona backups require passphrase and integrity; identity private key must match
+ok 71 - admission signature uses exact OZ-CLIENT V1 bytes and persistent key
+ok 72 - admission fails closed for audience, version, nonce, body and identity mismatch
+ok 73 - admission preserves Retry-After without exposing response body
+ok 74 - exact subscription leases refcount and adapt requested QoS after SUBACK
+ok 75 - reconnect obtains fresh challenge, preserves installation key, restores leases
+ok 76 - failed subscription does not retire transport or block another topic
+ok 77 - lease released after lost SUBACK still sends unsubscribe
+ok 78 - canceled SUBACK wait immediately releases timer and status listener without releasing owned lease
+ok 79 - publication receipt distinguishes QoS 0 sent from QoS 1 broker custody
+ok 80 - in-flight publication aborts on generation change and is not silently queued
+ok 81 - RX silence uses a bounded QoS 1 health transaction; ordinary traffic avoids it
+ok 82 - bounded public API rejects wildcard routes and malformed configuration
+ok 83 - proxy configuration honors HTTPS_PROXY and explicit NO_PROXY scopes
+1..83
+# tests 83
+# suites 0
+# pass 83
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0

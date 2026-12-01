@@ -1,0 +1,14 @@
+{
+  "host": "127.0.0.1",
+  "port": 8787,
+  "catalogUrl": "https://0pzhq.github.io/taxonomy/mainstream.json",
+  "servers": [
+    {
+      "id": "oz001",
+      "url": "wss://oz001.mooo.com/mqtt",
+      "admission": "https://oz001.mooo.com/admission/v1/challenge",
+      "health": "https://oz001.mooo.com/health/v1"
+    }
+  ],
+  "geoip": true
+}

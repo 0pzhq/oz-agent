@@ -1,0 +1,288 @@
+{
+  "schema": "oz-agent-source-provenance-v1",
+  "product": "OZ-AGENT-003",
+  "assembledOn": "2026-12-01",
+  "userScope": {
+    "interface": "Persistent native programmatic client with loopback JSON API and CLI",
+    "catalog": "Public English MAINSTREAM-003 JSON",
+    "excluded": [
+      "MCP server or connector",
+      "Collector",
+      "Browser extension",
+      "Browser UI",
+      "Human application UI parity",
+      "Server catalog transport or synthesized catalog contracts"
+    ]
+  },
+  "assembly": {
+    "order": [
+      "OZ-CLIENT-076-SOURCE.zip",
+      "OZ-CLIENT-081-OVERLAY.zip",
+      "OZ-CLIENT-082-OVERLAY.zip"
+    ],
+    "reportedClient": "082",
+    "reportedProtocol": "OZ-052",
+    "complete082BaselineVerified": false,
+    "limitation": "The inspected reference was assembled from full076 plus081 and082 overlays. Full080 and any intervening full-source baseline were not available in this build. A build-info label is not proof of the complete082 source lineage. Only the named files, extracted byte ranges, protocol comparisons and qualification results are asserted."
+  },
+  "inputArchives": [
+    {
+      "file": "OZ-CLIENT-076-SOURCE.zip",
+      "bytes": 10050508,
+      "sha256": "fade4a4678b4ac04bc99f488b45d51c76d8d62a899de862b13e095906274e9ad",
+      "role": "Full source baseline used for inherited runtime and protocol functions."
+    },
+    {
+      "file": "OZ-CLIENT-081-OVERLAY.zip",
+      "bytes": 411326,
+      "sha256": "373cba1208c59147d8f56d0e878b5667c618d724972994bf028cca636cf7f148",
+      "role": "Applied overlay; supplies the assembled data.js."
+    },
+    {
+      "file": "OZ-CLIENT-082-OVERLAY.zip",
+      "bytes": 256349,
+      "sha256": "721dc73d538bf646dcc0d080fbe88a90cc7f6097267aec3971314e93b59db1ad",
+      "role": "Applied last; supplies the assembled app.js and reports sourceClient 082."
+    },
+    {
+      "file": "OZ-Browser-PoC-006.zip",
+      "bytes": 12936360,
+      "sha256": "c97c0e5d96f15a6a16987f1e8462e6a64fc95a16691a4a5898aac9beca7f39a2",
+      "role": "Inspected as historical agent integration evidence; not a runtime dependency or authoritative replacement for the current product specification."
+    }
+  ],
+  "verifiedSourceFiles": [
+    {
+      "assembledPath": "app/assets/index.js",
+      "sourceArchive": "OZ-CLIENT-076-SOURCE.zip",
+      "archiveEntry": "work/client076/app/assets/index.js",
+      "bytes": 91712,
+      "sha256": "53077cbffba9aeba44d3f40a3c63301e867a93ab857869739cbebfb84a5f927d"
+    },
+    {
+      "assembledPath": "app/assets/protocol-controllers.js",
+      "sourceArchive": "OZ-CLIENT-076-SOURCE.zip",
+      "archiveEntry": "work/client076/app/assets/protocol-controllers.js",
+      "bytes": 19938,
+      "sha256": "eed6d1efa4e496a436220a53616667cf3a949944181ecc9dd6f793928e7e12e8"
+    },
+    {
+      "assembledPath": "app/assets/data.js",
+      "sourceArchive": "OZ-CLIENT-081-OVERLAY.zip",
+      "archiveEntry": "app/assets/data.js",
+      "bytes": 770066,
+      "sha256": "2a23a4c8586366d163dea52a60813d0694a1c6ab5c6c9d4fd42f6d6e3e4da64b"
+    },
+    {
+      "assembledPath": "app/assets/app.js",
+      "sourceArchive": "OZ-CLIENT-082-OVERLAY.zip",
+      "archiveEntry": "app/assets/app.js",
+      "bytes": 687980,
+      "sha256": "41cce53e0083a36e40e903bd6e3959bfc9d382f96e5265f1b5dcbc69d0096a40"
+    },
+    {
+      "assembledPath": "app/build-info.json",
+      "sourceArchive": "OZ-CLIENT-082-OVERLAY.zip",
+      "archiveEntry": "app/build-info.json",
+      "bytes": 293,
+      "sha256": "9f5d109fbd40e87ec3ed8ede3dcebdc1e3b3c098a321fc063931a6a781277db3"
+    },
+    {
+      "assembledPath": "app/network.json",
+      "sourceArchive": "OZ-CLIENT-076-SOURCE.zip",
+      "archiveEntry": "work/client076/app/network.json",
+      "bytes": 762,
+      "sha256": "9a7d33c14954e9d797a7a5f8376af03281afe23792eacc086f6a1115dfaf4234"
+    },
+    {
+      "assembledPath": "app/runtime-config.json",
+      "sourceArchive": "OZ-CLIENT-076-SOURCE.zip",
+      "archiveEntry": "work/client076/app/runtime-config.json",
+      "bytes": 436,
+      "sha256": "3a76045467b03215542c860834493a61253db8a4310b8abc6f48ccc493839c02"
+    }
+  ],
+  "reusedCode": [
+    {
+      "path": "src/vendor/live-codec.mjs",
+      "bytes": 58686,
+      "sha256": "04db05861b5f5bb602ca7e8056c8e8af93785398e8a465f18146e7fff0146ea2",
+      "source": "app/assets/index.js",
+      "sourceSha256": "53077cbffba9aeba44d3f40a3c63301e867a93ab857869739cbebfb84a5f927d",
+      "byteRanges": "UTF-8 byte offsets, zero-based, half-open [start,end). Extracted bytes are unchanged; the local header, separator newlines, and export aliases are additions.",
+      "segments": [
+        {
+          "startMarker": "const mt",
+          "endMarkerExclusive": "function va",
+          "sourceStartByte": 11858,
+          "sourceEndByteExclusive": 59658,
+          "outputStartByte": 146,
+          "outputEndByteExclusive": 47946,
+          "bytes": 47800,
+          "sha256": "a8d4082929b085ab04ff477009822daa24a1b2295d74f8b3f77f56ffc8d9223f",
+          "exactBytes": true
+        },
+        {
+          "startMarker": "const be",
+          "endMarkerExclusive": "const H",
+          "sourceStartByte": 64656,
+          "sourceEndByteExclusive": 74270,
+          "outputStartByte": 47947,
+          "outputEndByteExclusive": 57561,
+          "bytes": 9614,
+          "sha256": "9f57731a2b72a88626d9db35d4d990b08647f7f78883b157e11274edcd2bf911",
+          "exactBytes": true
+        },
+        {
+          "startMarker": "const ye",
+          "endMarkerExclusive": "function ne",
+          "sourceStartByte": 79567,
+          "sourceEndByteExclusive": 79976,
+          "outputStartByte": 57562,
+          "outputEndByteExclusive": 57971,
+          "bytes": 409,
+          "sha256": "6024bd45c4cdbf1959d3c9fc14f729b87ba3243a737b51bb8301838067d52d95",
+          "exactBytes": true
+        },
+        {
+          "startMarker": "async function ue",
+          "endMarkerExclusive": "async function Da",
+          "sourceStartByte": 81292,
+          "sourceEndByteExclusive": 81653,
+          "outputStartByte": 57972,
+          "outputEndByteExclusive": 58333,
+          "bytes": 361,
+          "sha256": "dde21fb0558df53ef8f57e02f4900ad98f27e7120a3838daeabb0b947be1b65e",
+          "exactBytes": true
+        }
+      ],
+      "exportAliases": {
+        "createBrowserIdentity": "Oa",
+        "topic": "Ut",
+        "topicPaths": "$t",
+        "unsignedParticipation": "La",
+        "signParticipation": "qa",
+        "decodeParticipation": "ka",
+        "validDisclosure": "it",
+        "validExpression": "Je",
+        "validTraits": "He",
+        "validAuthoredExpression": "Dt",
+        "ROLES": "Pe",
+        "encodeGeohash": "Mt",
+        "geohashBounds": "Qe",
+        "verifySignature": "ue",
+        "participationBytes": "nt"
+      }
+    },
+    {
+      "path": "src/vendor/protocol-controllers.mjs",
+      "bytes": 19938,
+      "sha256": "eed6d1efa4e496a436220a53616667cf3a949944181ecc9dd6f793928e7e12e8",
+      "source": "app/assets/protocol-controllers.js",
+      "reuse": "Exact complete file; NetworkMemoryController052 is adapted to Node EventEmitter by src/memory.mjs."
+    },
+    {
+      "path": "src/private-codec.mjs",
+      "reuse": "Readable native implementation of inherited directed protocol; independently compared against extracted human-client code in test/private.test.mjs. It is not a byte-for-byte copy."
+    },
+    {
+      "path": "src/transport.mjs",
+      "reuse": "Native Node transport adaptation of prepareAdmission052/rd and connection/subscription ownership rules. Uses MQTT.js for packet identifiers, SUBACK, PUBACK and keepalive; it is not a byte-for-byte copy."
+    },
+    {
+      "path": "test/fixtures/client082-directed-oracle.mjs",
+      "bytes": 35968,
+      "sha256": "8b42d857c85815b58a9d0326dbf08eded3c4563e527a0bd05bce1a2579e629fc",
+      "source": "app/assets/data.js",
+      "sourceSha256": "2a23a4c8586366d163dea52a60813d0694a1c6ab5c6c9d4fd42f6d6e3e4da64b",
+      "segments": [
+        {
+          "name": "HPKE implementation",
+          "sourceStartLine": 259,
+          "sourceEndLineInclusive": 1307,
+          "sourceStartByte": 10702,
+          "sourceEndByteExclusive": 41820,
+          "outputStartByte": 135,
+          "outputEndByteExclusive": 31253,
+          "sha256": "a8e9c7a96d6900a872d314d78b123abb5c8b2eb18cda1513007275beb7221501",
+          "exactBytes": true
+        },
+        {
+          "name": "Directed constants and helpers",
+          "sourceStartLine": 17666,
+          "sourceEndLineInclusive": 17728,
+          "sourceStartByte": 647979,
+          "sourceEndByteExclusive": 650153,
+          "outputStartByte": 31255,
+          "outputEndByteExclusive": 33429,
+          "sha256": "271a172edddae6c4e045ce2f7ba9823fe8da95d0c48eb60368f47983bbd458c2",
+          "exactBytes": true
+        },
+        {
+          "name": "vd.seal",
+          "sourceStartLine": 18070,
+          "sourceEndLineInclusive": 18093,
+          "sourceStartByte": 666775,
+          "sourceEndByteExclusive": 667719,
+          "outputStartByte": 33467,
+          "outputEndByteExclusive": 34411,
+          "sha256": "848b4b0fa898b530d80704be3885c3271ce4ea1a1e2b8e1cef5f8db59393785d",
+          "exactBytes": true
+        },
+        {
+          "name": "vd.open",
+          "sourceStartLine": 18452,
+          "sourceEndLineInclusive": 18499,
+          "sourceStartByte": 689190,
+          "sourceEndByteExclusive": 690743,
+          "outputStartByte": 34412,
+          "outputEndByteExclusive": 35965,
+          "sha256": "e0417ee6981064dc92e29e97275dc85d4f6f8ed695dd289acc777f5db48d4e0d",
+          "exactBytes": true
+        }
+      ],
+      "harness": "Copied exact blocks, trailing whitespace removed. Adds Ec async executor, Tn no-op, ut empty deletion set, and HumanDirectedOracle wrapper with injected runtime keys and consumer. Test oracle only; not shipped as the runtime implementation.",
+      "limitation": "Proves inherited directed wire-format sealing/opening compatibility, not human browser or complete application lifecycle qualification."
+    }
+  ],
+  "catalog": {
+    "path": "catalog/mainstream.json.gz",
+    "url": "https://0pzhq.github.io/taxonomy/mainstream.json",
+    "release": "OZ-MAINSTREAM-003",
+    "bytes": 4629506,
+    "sha256": "0cfc0cd6f936a1b48c633c84790291483b24f1a984792b49381540bb06a314f6",
+    "compressedBytes": 301351,
+    "compressedSha256": "e08d0a639f9eb8e2800050a6ad858a27662804b3894181983b3c4c1974e84285",
+    "locale": "en",
+    "topicCount": 7625,
+    "entranceCount": 17,
+    "identity": "Canonical item.id; routing hash unchanged.",
+    "roles": "Role and disclosure validation follows the existing protocol."
+  },
+  "qualification": {
+    "deterministic": "test/*.test.mjs uses the actual extracted validators/codecs, synthetic transport faults, local MQTT and complete AgentService integration as appropriate. Read qualification reports for the exact executed checks.",
+    "production": "Not run for 003; consult the current qualification report.",
+    "notClaimed": [
+      "Exhaustive human-client interoperability",
+      "Full human UI parity",
+      "Unmodified full082 source lineage",
+      "Load certification or independent security audit"
+    ]
+  },
+  "parentRelease": "OZ-AGENT-002",
+  "geo002": {
+    "scope": "Founder-approved 00000 + GEO-IP four adjacent Pins; no server/human changes",
+    "wireReference": {
+      "url": "https://github.com/0pzhq/0pzhq.github.io/blob/main/docs/app/assets/geoip-mqtt.js",
+      "gitBlob": "0605e2331a2d9e2691f0ace76d1f4e261d00f436",
+      "contract": "OZ-SERVER-053 / oz-geoip-1"
+    },
+    "gridReference": {
+      "url": "https://github.com/0pzhq/0pzhq.github.io/blob/main/docs/app/assets/pin-grid-078.js",
+      "gitBlob": "6a4f7217cd6287d74adeaf58139742cef3af69c6"
+    },
+    "countryFallback": "Bundled IANA 2025b zone.tab first row per country; BV/HM from human reference; not byte-identical to 2026c table",
+    "dependencies": "Exact dependency code sections reused from 001 client/oz.mjs; application source retained as ESM modules. No npm download."
+  },
+  "parentCommit": "87795eb624eff92ea308bbc963079a1ab776f220"
+}

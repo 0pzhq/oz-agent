@@ -1,0 +1,284 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+import { setImmediate as nextTurn } from 'node:timers/promises';
+import { Discovery } from '../src/discovery.mjs';
+import { createIdentity, signer } from '../src/identity.mjs';
+import { encode, paths } from '../src/geo.mjs';
+import { topic, unsignedParticipation, signParticipation, decodeParticipation } from '../src/vendor/live-codec.mjs';
+
+const chess = await topic('semantic', 'oz:od:40040103000000000', 'Chess');
+const otherChess = await topic('semantic', 'oz:od:20020405009000000', 'Chess');
+const berlin = { latitude: 52.52, longitude: 13.405, precision: 6 };
+const sf = { latitude: 37.7749, longitude: -122.4194, precision: 6 };
+const disclosure = { mode: 'VIRTUAL', roles: [], relevants: [] };
+
+class FakeTransport extends EventEmitter {
+  constructor(state = 'READY') {
+    super(); this.refs = new Map(); this.sent = [];
+    this.row = { id: 'qualification', state, generation: 1, lastConnection: Date.now() - 100, subscriptions: [] };
+  }
+  status() { return [{ ...this.row, subscriptions: [...this.refs.keys()].map(topic => ({ topic, qos: 0, status: this.acknowledge === false ? 'pending' : 'acknowledged' })) }]; }
+  subscribe(path, { qos }) {
+    assert.equal(qos, 0); this.refs.set(path, (this.refs.get(path) || 0) + 1);
+    let released = false;
+    return () => { if (released) return; released = true; const count = this.refs.get(path) - 1; if (count) this.refs.set(path, count); else this.refs.delete(path); };
+  }
+  async publish(path, payload, options) {
+    if (this.beforePublish) await this.beforePublish(path, payload, options);
+    if (options.signal?.aborted) throw new Error('Aborted synthetic publication');
+    this.sent.push({ path, event: JSON.parse(payload), options });
+    return { status: 'sent', server: this.row.id };
+  }
+  message(event, path = `/oz/geohash/${event.prefix}/${event.hash}`, overrides = {}) {
+    return { server: this.row.id, topic: path, payload: Buffer.from(JSON.stringify(event)), retain: false, qos: 0,
+      generation: this.row.generation, connection: this.row.lastConnection, ...overrides };
+  }
+  setState(state) { this.row.state = state; this.emit('status', this.status()); }
+  reconnect() { this.row.generation++; this.row.lastConnection = Date.now(); this.row.state = 'READY'; this.emit('status', this.status()); }
+}
+
+async function fixture(t, options = {}) {
+  const store = {
+    data: options.data || { personas: { p1: { id: 'p1' }, p2: { id: 'p2' } }, beacons: {}, peers: {} }, saved: null,
+    async save() { if (this.failSave) throw new Error('Synthetic persistence failure'); this.saved = structuredClone(this.data); },
+  };
+  const transport = new FakeTransport(options.state);
+  const catalog = { get: id => [chess, otherChess].find(row => row.key === id) };
+  const privateClient = { addressMaterial: async ({ identity }) => ({ v: 'oz-address-1', box: identity.publicKey, group: '', groupSig: '' }) };
+  const discovery = new Discovery({ store, catalog, transport, privateClient, renewMs: 100000, ...options });
+  await discovery.start();
+  t.after(() => discovery.stop());
+  return { discovery, store, transport, privateClient };
+}
+async function create(f, extra = {}) {
+  return f.discovery.create({ personaId: 'p1', topicId: chess.key, ...berlin, participation: disclosure, ...extra });
+}
+async function drain(discovery) {
+  await nextTurn();
+  await Promise.all([...discovery.jobs.values()]);
+  await discovery.incoming;
+}
+async function signed({ identity, scope = chess, prefix = encode(berlin.latitude, berlin.longitude, berlin.precision), revision = 1, sequence = 1,
+  action = 'upsert', participation = disclosure, at = Date.now(), intro } = {}) {
+  identity ||= await createIdentity();
+  const unsigned = unsignedParticipation(scope, participation, identity, prefix, revision, sequence, at, at + 45000, action);
+  if (intro) unsigned.intro = intro;
+  return signParticipation(unsigned, await signer(identity));
+}
+
+// These are protocol tests: every frame is signed with the real extracted codec,
+// and our fake transport only replaces MQTT/admission and its connection lifecycle.
+test('publication uses exact existing signed codec, all ancestor routes, distinct identities and durable counters', async t => {
+  const f = await fixture(t);
+  const one = await create(f), two = await create(f, { personaId: 'p2' });
+  await drain(f.discovery);
+  assert.notEqual(one.token, two.token);
+  assert.equal('identity' in one, false);
+  assert.equal('pendingWithdrawal' in one, false);
+  assert.equal(f.transport.sent.length, 8);
+  for (const beacon of [one, two]) {
+    const sent = f.transport.sent.filter(row => row.event.token === beacon.token);
+    assert.deepEqual(sent.map(row => row.path), paths(beacon.geohash, chess.hash));
+    for (const row of sent) {
+      assert.equal(row.options.qos, 0);
+      assert.equal(row.options.server, f.transport.row.id);
+      assert.ok(await decodeParticipation(Buffer.from(JSON.stringify(row.event)), row.path, false));
+      assert.ok(f.store.saved.beacons[beacon.id].sequence >= row.event.sequence);
+      await f.discovery.observe(f.transport.message(row.event, row.path));
+    }
+    assert.equal(f.discovery.get(beacon.id).status, 'published');
+  }
+  assert.equal(f.discovery.peers('p1').length, 0, 'Own participation is not a remote peer.');
+});
+
+test('incoming scope, Persona isolation, signatures, retained frames and semantic namespace are enforced', async t => {
+  const f = await fixture(t);
+  await create(f); await create(f, { personaId: 'p2', ...sf }); await drain(f.discovery);
+  const identity = await createIdentity();
+  const event = await signed({ identity, participation: { ...disclosure, expression: { name: 'Remote Alice' } } });
+  await f.discovery.observe(f.transport.message(event));
+  assert.equal(f.discovery.peers('p1').length, 1);
+  assert.equal(f.discovery.peers('p2').length, 0);
+  assert.equal(f.discovery.peers('p1')[0].online, true);
+  const p1id = f.discovery.peers('p1')[0].id;
+  assert.throws(() => f.discovery.peer('p2', p1id), { code: 'PEER_NOT_FOUND' });
+  await create(f, { personaId: 'p2' }); await drain(f.discovery);
+  await f.discovery.observe(f.transport.message(event));
+  assert.equal(f.discovery.peers('p2').length, 1);
+  assert.notEqual(f.discovery.peers('p2')[0].id, p1id);
+  for (const message of [
+    f.transport.message({ ...event, sequence: 2, sig: '0'.repeat(128) }),
+    f.transport.message(await signed({ sequence: 1 }), undefined, { retain: true }),
+    f.transport.message(await signed({ scope: otherChess })),
+    f.transport.message(await signed({ scope: await topic('text', chess.key) })),
+  ]) await f.discovery.observe(message);
+  assert.equal(f.discovery.peers('p1').length, 1);
+  assert.equal(f.discovery.peers('p2').length, 1);
+});
+
+test('higher revision discards redacted fields from every old GEO source and rejects delayed old disclosure', async t => {
+  const f = await fixture(t); const beacon = await create(f); await drain(f.discovery);
+  const identity = await createIdentity(), prefix = beacon.geohash;
+  for (const length of [3, 6]) await f.discovery.observe(f.transport.message(await signed({ identity, prefix: prefix.slice(0, length),
+    participation: { ...disclosure, expression: { name: 'Before', words: 'revoke-this-field' } } })));
+  const revised = await signed({ identity, prefix: prefix.slice(0, 3), revision: 2, sequence: 2, participation: { ...disclosure, expression: { name: 'After' } } });
+  await f.discovery.observe(f.transport.message(revised));
+  await f.discovery.observe(f.transport.message(await signed({ identity, prefix, participation: { ...disclosure, expression: { name: 'Before', words: 'revoke-this-field' } } })));
+  const peer = f.discovery.peers('p1')[0];
+  assert.equal(peer.event.revision, 2);
+  assert.equal(peer.event.expression.name, 'After');
+  assert.equal(Object.keys(peer.sources).length, 1);
+  assert.equal(JSON.stringify(peer).includes('revoke-this-field'), false);
+});
+
+test('a signed equal-sequence equivocation cannot revive a withdrawn route', async t => {
+  const f = await fixture(t); const beacon = await create(f); await drain(f.discovery);
+  const identity = await createIdentity(), prefix = beacon.geohash;
+  await f.discovery.observe(f.transport.message(await signed({ identity, prefix })));
+  const withdrawal = await signed({ identity, prefix, sequence: 2, action: 'withdraw' });
+  await f.discovery.observe(f.transport.message(withdrawal));
+  assert.equal(f.discovery.peers('p1').length, 0);
+  const equivocation = await signed({ identity, prefix, sequence: 2 });
+  await f.discovery.observe(f.transport.message(equivocation));
+  assert.equal(f.discovery.peers('p1').length, 0);
+  assert.equal(f.discovery.peers('p1', { includeWithdrawn: true })[0].withdrawn, true);
+});
+
+test('global revision/sequence watermark survives a path withdrawal and cannot roll back through a new route', async t => {
+  const f = await fixture(t); const beacon = await create(f); await drain(f.discovery);
+  const identity = await createIdentity(), prefix = beacon.geohash;
+  for (const length of [3, 4]) await f.discovery.observe(f.transport.message(await signed({ identity, prefix: prefix.slice(0, length), sequence: 2 })));
+  await f.discovery.observe(f.transport.message(await signed({ identity, prefix: prefix.slice(0, 4), sequence: 4, action: 'withdraw' })));
+  // The coarse scope remains known, but it cannot lower the identity's replay floor.
+  await f.discovery.observe(f.transport.message(await signed({ identity, prefix: prefix.slice(0, 5), sequence: 3,
+    participation: { ...disclosure, expression: { words: 'out-of-order-disclosure' } } })));
+  const peer = f.discovery.peers('p1')[0];
+  assert.equal(JSON.stringify(peer).includes('out-of-order-disclosure'), false);
+});
+
+test('peer projection cannot expose a fine scope after the local Beacon narrows its authorization', async t => {
+  const f = await fixture(t); const beacon = await create(f); await drain(f.discovery);
+  const identity = await createIdentity();
+  await f.discovery.observe(f.transport.message(await signed({ identity, prefix: beacon.geohash.slice(0, 3), sequence: 1 })));
+  await f.discovery.observe(f.transport.message(await signed({ identity, prefix: beacon.geohash, sequence: 2,
+    participation: { ...disclosure, expression: { words: 'fine-scope-value' } } })));
+  await f.discovery.update(beacon.id, { precision: 3 }); await drain(f.discovery);
+  const peer = f.discovery.peers('p1')[0];
+  assert.equal(Object.keys(peer.sources).length, 1);
+  assert.equal(peer.path, paths(beacon.geohash, chess.hash)[0]);
+  assert.equal(JSON.stringify(peer).includes('fine-scope-value'), false);
+});
+
+test('equal packet replay does not refresh live observation time; a later valid sequence does', async t => {
+  const f = await fixture(t); const beacon = await create(f); await drain(f.discovery);
+  const identity = await createIdentity(), event = await signed({ identity, prefix: beacon.geohash });
+  await f.discovery.observe(f.transport.message(event));
+  const raw = Object.values(f.store.data.peers)[0];
+  raw.lastSeen -= 5000; raw.sources[f.transport.message(event).topic].seenAt -= 5000;
+  const lastSeen = raw.lastSeen, seenAt = Object.values(raw.sources)[0].seenAt;
+  await f.discovery.observe(f.transport.message(event));
+  assert.equal(f.discovery.peers('p1')[0].lastSeen, lastSeen);
+  assert.equal(Object.values(f.discovery.peers('p1')[0].sources)[0].seenAt, seenAt);
+  await f.discovery.observe(f.transport.message(await signed({ identity, prefix: beacon.geohash, sequence: 2 })));
+  assert.ok(f.discovery.peers('p1')[0].lastSeen > lastSeen);
+});
+
+test('live receive fences reject obsolete transport epochs, unacknowledged scopes and post-stop work', async t => {
+  const f = await fixture(t); const beacon = await create(f); await drain(f.discovery);
+  const event = await signed({ prefix: beacon.geohash });
+  const oldMessage = f.transport.message(event);
+  f.transport.reconnect(); await drain(f.discovery);
+  await f.discovery.observe(oldMessage);
+  assert.equal(f.discovery.peers('p1').length, 0);
+  f.transport.acknowledge = false;
+  await f.discovery.observe(f.transport.message(event));
+  assert.equal(f.discovery.peers('p1').length, 0);
+  f.transport.acknowledge = true;
+  const abort = new AbortController(); abort.abort();
+  await f.discovery.observe(f.transport.message(event, undefined, { signal: abort.signal }));
+  assert.equal(f.discovery.peers('p1').length, 0);
+  const pending = f.discovery.observe(f.transport.message(event));
+  f.transport.reconnect();
+  await pending;
+  assert.equal(f.discovery.peers('p1').length, 0, 'Epoch is checked again after asynchronous signature verification.');
+  await f.discovery.stop();
+  await f.discovery.observe(f.transport.message(event));
+  assert.equal(Object.keys(f.store.data.peers).length, 0);
+});
+
+test('network-memory history is verified at packet time, never appears live, and cannot supersede live withdrawal', async t => {
+  const f = await fixture(t); const beacon = await create(f); await drain(f.discovery);
+  const identity = await createIdentity(), prefix = beacon.geohash;
+  const past = await signed({ identity, prefix, at: Date.now() - 90000 });
+  const expiry = Date.now() + 600000;
+  await f.discovery.observe(f.transport.message(past), { historical: true, expiry });
+  assert.equal(f.discovery.peers('p1').length, 1);
+  assert.equal(f.discovery.peers('p1')[0].online, false);
+  await f.discovery.observe(f.transport.message(await signed({ identity, prefix, revision: 2, sequence: 2, action: 'withdraw' })));
+  await f.discovery.observe(f.transport.message(past), { historical: true, expiry });
+  assert.equal(f.discovery.peers('p1').length, 0);
+});
+
+test('removed offline participation stays removed across restart and reconnect emits only withdrawal', async t => {
+  const f = await fixture(t); const beacon = await create(f); await drain(f.discovery);
+  f.transport.setState('DISCONNECTED');
+  await f.discovery.remove(beacon.id); await drain(f.discovery);
+  assert.equal(f.transport.refs.size, 0);
+  const persisted = structuredClone(f.store.saved);
+  await f.discovery.stop();
+  const restart = await fixture(t, { data: persisted });
+  await restart.discovery.tick(); await drain(restart.discovery);
+  assert.equal(restart.discovery.list('p1').length, 0);
+  assert.equal(restart.transport.refs.size, 0);
+  assert.equal(restart.transport.sent.length, 4);
+  assert.ok(restart.transport.sent.every(row => row.event.action === 'withdraw'));
+  assert.ok(restart.transport.sent.every(row => row.event.revision > beacon.revision));
+  assert.deepEqual(restart.store.saved.beacons[beacon.id].pendingWithdrawal, []);
+});
+
+test('shared route ownership survives removing another Persona Beacon', async t => {
+  const f = await fixture(t); const one = await create(f), two = await create(f, { personaId: 'p2' }); await drain(f.discovery);
+  await f.discovery.remove(one.id); await drain(f.discovery);
+  assert.equal(f.transport.refs.size, 4);
+  assert.ok([...f.transport.refs.values()].every(count => count === 1));
+  assert.equal(f.discovery.get(two.id).intended, true);
+  await f.discovery.remove(two.id); await drain(f.discovery);
+  assert.equal(f.transport.refs.size, 0);
+});
+
+test('explicit null geography is rejected and concurrent creates cannot exceed capacity', async t => {
+  const f = await fixture(t, { maxBeacons: 1 });
+  const results = await Promise.allSettled([create(f), create(f)]);
+  assert.equal(results.filter(result => result.status === 'fulfilled').length, 1);
+  assert.equal(results.find(result => result.status === 'rejected').reason.code, 'CAPACITY');
+  const beacon = f.discovery.list('p1')[0];
+  for (const key of ['latitude', 'longitude', 'precision']) await assert.rejects(f.discovery.update(beacon.id, { [key]: null }), { code: 'INVALID_GEOGRAPHY' });
+  assert.equal(f.discovery.get(beacon.id).revision, 1);
+});
+
+test('failed persistence cannot create uncommitted participation that later publishes', async t => {
+  const f = await fixture(t); f.store.failSave = true;
+  await assert.rejects(create(f), /Synthetic persistence failure/);
+  f.store.failSave = false;
+  await f.discovery.tick(); await drain(f.discovery);
+  assert.equal(f.discovery.list('p1').length, 0);
+  assert.equal(f.transport.sent.length, 0);
+});
+
+test('updating while a signed publication is pending fences the superseded disclosure', async t => {
+  const f = await fixture(t, { state: 'DISCONNECTED' });
+  const beacon = await create(f, { participation: { ...disclosure, expression: { words: 'stale-disclosure' } } });
+  let release, reached;
+  const gate = new Promise(resolve => { release = resolve; });
+  const entered = new Promise(resolve => { reached = resolve; });
+  const real = f.privateClient.addressMaterial;
+  f.privateClient.addressMaterial = async args => { reached(); await gate; return real(args); };
+  f.transport.setState('READY'); await entered;
+  await f.discovery.update(beacon.id, { participation: disclosure });
+  release(); await drain(f.discovery);
+  await f.discovery.tick(); await drain(f.discovery);
+  assert.ok(f.transport.sent.length > 0);
+  assert.ok(f.transport.sent.every(row => row.event.revision === 2));
+  assert.ok(f.transport.sent.every(row => !row.event.expression));
+});

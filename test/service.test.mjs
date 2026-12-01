@@ -1,0 +1,286 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {EventEmitter} from 'node:events';
+import {mkdtemp, readFile, rm, unlink, writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join, dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {randomUUID} from 'node:crypto';
+import {AgentService} from '../src/service.mjs';
+import {StateStore} from '../src/store.mjs';
+import {openBackup, sealBackup} from '../src/identity.mjs';
+import * as privateCodec from '../src/private-codec.mjs';
+
+const bundleRoot=dirname(dirname(fileURLToPath(import.meta.url)));
+const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function until(check,description='condition',timeout=6000){
+  const deadline=Date.now()+timeout;
+  while(Date.now()<deadline){const result=await check();if(result)return result;await delay(10);}
+  throw Error('Timed out waiting for '+description);
+}
+async function drain(service){
+  await Promise.allSettled([...service.discovery.jobs.values()]);
+  await service.discovery.incoming;await service.private.queue;await service.store.queue;
+}
+
+/** A deterministic, non-retaining exact-topic broker; custody checks real signatures. */
+class Relay {
+  constructor(){this.clients=[];this.custody=new Map();this.operations=[];}
+  transport(){const transport=new FakeTransport(this);this.clients.push(transport);return transport;}
+  deliver(transport,topic,payload,overrides={}){
+    if(!transport.online||!transport.leases.has(topic))return;
+    const frame={server:'test',topic,payload:Buffer.from(payload),retain:false,
+      generation:transport.generation,connection:transport.lastConnection,...overrides};
+    queueMicrotask(()=>transport.emit('message',frame));
+  }
+  async publish(source,topic,payload){
+    if(topic==='/oz/time/v1/request')return this.time(source,JSON.parse(payload));
+    let packet;try{packet=JSON.parse(payload);}catch{}
+    if(packet?.kind==='OZ_MEMORY_REQUEST'){
+      this.deliver(source,topic,JSON.stringify({v:'oz-memory-1',kind:'OZ_NETWORK_MEMORY',context:topic,
+        snapshot:randomUUID(),part:0,rows:[],complete:true,empty:true,interval:15}));return;
+    }
+    for(const client of this.clients)this.deliver(client,topic,payload);
+  }
+  async time(transport,request){
+    this.operations.push(request.op);
+    let response={ok:true,nonce:request.nonce};
+    if(request.op==='policy')response={...response,kind:'oz.time.policy',protocol:'OZ-052',interval:300,
+      capabilities:['persona-consolidation-v2','cleanup-batch','shared-network-memory-v1'],
+      memoryBroadcastSeconds:15,consolidatePersonas:32,consolidateEndpoints:256,dropBatchIDs:128};
+    else if(request.op==='put'){
+      const material=privateCodec.encode(['oz-time-1',request.op,request.nonce,request.at,request.key,
+        request.to,request.id,privateCodec.digest(Buffer.from(request.sealed)),request.cursor]);
+      assert.equal(await privateCodec.verify(request.key,request.sig,material),true);
+      const expires=Date.now()+604800000;
+      this.custody.set(request.to+'/'+request.id,{id:request.id,source:request.key,to:request.to,sealed:request.sealed,expires});
+      response.expires=expires;
+    }else if(request.op==='consolidate'){
+      const hash=privateCodec.digest(privateCodec.encode(request.personas.map(p=>[p.id,p.endpoints.map(e=>e.key)]))),rows=[];
+      for(const persona of request.personas)for(const endpoint of persona.endpoints){
+        const material=privateCodec.encode(['oz-time-2','consolidate',request.nonce,request.at,persona.id,endpoint.key,hash,request.cursor]);
+        assert.equal(await privateCodec.verify(endpoint.key,endpoint.sig,material),true);
+        for(const record of this.custody.values())if(record.to===endpoint.key)rows.push({persona:persona.id,key:endpoint.key,record});
+      }
+      response={...response,v:'oz-time-2',op:'consolidate',rows,complete:true,next:''};
+    }else if(request.op==='drop-batch'){
+      const hash=privateCodec.digest(privateCodec.encode(request.items.map(e=>[e.key,e.ids]))),results=[];
+      for(const item of request.items){
+        assert.equal(await privateCodec.verify(item.key,item.sig,privateCodec.encode(['oz-time-2','drop-batch',request.nonce,request.at,item.key,hash])),true);
+        for(const id of item.ids)results.push({key:item.key,id,status:this.custody.delete(item.key+'/'+id)?'removed':'absent'});
+      }
+      response={...response,v:'oz-time-2',op:'drop-batch',results};
+    }else throw Error('Unexpected custody operation '+request.op);
+    this.deliver(transport,'/oz/time/v1/reply',JSON.stringify(response));
+  }
+}
+class FakeTransport extends EventEmitter {
+  constructor(relay){
+    super();this.relay=relay;this.online=false;this.generation=0;this.lastConnection=0;
+    this.leases=new Map();this.published=[];this.leaseId=0;this.state='STOPPED';
+  }
+  status(){return [{id:'test',state:this.state,generation:this.generation,lastConnection:this.lastConnection,
+    subscriptions:[...this.leases].map(([topic,owners])=>({topic,qos:Math.max(...[...owners.values()].map(o=>o.qos)),granted:Math.max(...[...owners.values()].map(o=>o.qos)),
+      status:this.online?'acknowledged':'pending',owners:[...owners.keys()]}))}];}
+  changed(){this.emit('status',this.status());}
+  subscribe(topic,{qos=0,owner}={}){
+    const id=owner??'lease:'+ ++this.leaseId;
+    let owners=this.leases.get(topic);if(!owners)this.leases.set(topic,owners=new Map());owners.set(id,{qos});
+    queueMicrotask(()=>this.changed());let active=true;
+    return ()=>{if(!active)return;active=false;owners.delete(id);if(!owners.size)this.leases.delete(topic);queueMicrotask(()=>this.changed());};
+  }
+  async waitForSubscription(topic){assert.ok(this.online&&this.leases.has(topic),'Exact filter must be acknowledged');}
+  async start(){this.online=true;this.state='READY';this.generation++;this.lastConnection=Math.max(Date.now(),this.lastConnection+1);this.changed();return this.status();}
+  disconnect(){this.online=false;this.state='BACKOFF';this.changed();}
+  async stop(){this.online=false;this.state='STOPPED';this.changed();}
+  async publish(topic,payload,{qos=0,server='test',retain=false,signal}={}){
+    assert.equal(server,'test');assert.equal(retain,false);if(!this.online)throw Error('Offline');signal?.throwIfAborted();
+    const text=Buffer.isBuffer(payload)?payload.toString():String(payload);
+    this.published.push({topic,payload:text,qos,generation:this.generation});
+    await this.relay.publish(this,topic,text);
+    return {server,status:qos?'broker-acknowledged':'sent',qos};
+  }
+  participation(action){return this.published.filter(row=>{let packet;try{packet=JSON.parse(row.payload);}catch{}return packet?.kind==='participant'&&(!action||packet.action===action);});}
+}
+async function environment(t){
+  const directory=await mkdtemp(join(tmpdir(),'oz-agent-service-'));
+  const relay=new Relay(),services=[];
+  t.after(async()=>{for(const service of services)await service.close();await rm(directory,{recursive:true,force:true});});
+  async function open(name='a'){
+    const transport=relay.transport();
+    const service=new AgentService({dataDir:join(directory,name),bundleRoot,transport,connect:false,
+      catalogFetchImpl:async()=>{throw Error('Simulated catalog offline');},refreshCatalog:false});
+    await service.open();services.push(service);return service;
+  }
+  return {directory,relay,open,services};
+}
+function beaconInput(service,personaId,overrides={}){
+  const topic=service.catalog.search('music',{limit:1})[0];assert.ok(topic?.id);
+  return {personaId,topicId:topic.id,latitude:32.0853,longitude:34.7818,precision:5,
+    participation:{mode:'VIRTUAL',roles:['exploring'],relevants:[],expression:{name:service.persona(personaId).name}},...overrides};
+}
+async function pair(t){
+  const env=await environment(t),a=await env.open('alice'),b=await env.open('bob');
+  const alice=await a.createPersona({name:'Alice'}),bob=await b.createPersona({name:'Bob'});
+  const beaconA=await a.discovery.create(beaconInput(a,alice.id)),beaconB=await b.discovery.create(beaconInput(b,bob.id));
+  await a.transport.start();await b.transport.start();
+  await until(()=>a.discovery.peers(alice.id).some(p=>p.online)&&b.discovery.peers(bob.id).some(p=>p.online),'mutual signed presence');
+  return {...env,a,b,alice,bob,beaconA,beaconB};
+}
+
+test('real service keeps Persona identities and shared leases separate; status bursts do not spam Beacons',async t=>{
+  const env=await environment(t),service=await env.open();
+  const alice=await service.createPersona({name:'Alice'}),work=await service.createPersona({name:'Work'});
+  const first=await service.discovery.create(beaconInput(service,alice.id));
+  const second=await service.discovery.create(beaconInput(service,work.id));
+  assert.notEqual(first.token,second.token);assert.equal(service.transport.participation().length,0);
+  await service.transport.start();await until(()=>service.discovery.list().every(row=>row.status==='published'),'all scope publications');await drain(service);
+  const initial=service.transport.participation('upsert').length;
+  assert.equal(initial,6); // three precisions, two independently signed Beacons
+  for(let i=0;i<100;i++)service.transport.changed();await drain(service);await delay(30);
+  assert.equal(service.transport.participation('upsert').length,initial);
+  const endpoints=Object.values(service.store.data.private.endpoints).filter(e=>e.role==='scope');
+  assert.equal(endpoints.length,2);assert.notEqual(endpoints[0].box,endpoints[1].box);
+  assert.ok(endpoints.every(e=>Buffer.from(service.store.data.installation.publicKey,'base64url').toString('hex')!==e.sign));
+  await service.discovery.remove(first.id);await drain(service);
+  assert.equal(service.discovery.list(work.id).length,1);
+  assert.equal(service.transport.status()[0].subscriptions.filter(s=>s.topic.startsWith('/oz/geohash/')).length,3);
+  service.transport.disconnect();await service.transport.start();
+  await until(()=>service.transport.participation('upsert').filter(row=>row.generation===2).length===3,'one renewal after reconnect');
+  for(let i=0;i<25;i++)service.transport.changed();await drain(service);
+  assert.equal(service.transport.participation('upsert').filter(row=>row.generation===2).length,3);
+});
+
+test('two complete services discover, explicitly accept an Introduction, exchange messages, and restore encrypted private state',async t=>{
+  const x=await pair(t),peer=x.a.discovery.peers(x.alice.id)[0];
+  const request=await x.a.private.sendIntro(x.alice.id,peer,{presentation:'persona',name:'Alice'});
+  await until(()=>x.b.private.introductions(x.bob.id).length===1,'incoming Introduction').catch(error=>{
+    t.diagnostic(JSON.stringify({aError:x.a.private.lastError,bError:x.b.private.lastError,
+      aPending:x.a.private.state.owners[x.alice.id]?.outbox,bRequests:x.b.private.state.owners[x.bob.id]?.requests,
+      published:x.a.transport.published.map(row=>({topic:row.topic,qos:row.qos})),leases:[...x.b.transport.leases.keys()]}));throw error;
+  });
+  assert.equal(x.b.private.conversations(x.bob.id).length,0);
+  await x.b.private.accept(x.bob.id,request.id,{presentation:'persona',name:'Bob'});
+  await until(()=>x.a.private.introduction(x.alice.id,request.id).status==='accepted','acceptance');
+  const sent=await x.a.private.sendMessage(x.alice.id,request.id,{text:'Encrypted service integration message.'});
+  await until(()=>x.b.private.messages(x.bob.id,request.id).some(row=>row.id===sent.id),'private delivery');
+  await until(()=>x.a.private.messages(x.alice.id,request.id).find(row=>row.id===sent.id)?.delivery==='delivered','recipient receipt');
+  const before=structuredClone(x.b.private.messages(x.bob.id,request.id));
+  const privatePacket=x.a.transport.published.findLast(row=>row.topic.startsWith('/oz/private/'));
+  assert.ok(privatePacket,'Private envelope must have used the exact private mailbox');
+  const packet=JSON.parse(privatePacket.payload),ciphertext=Buffer.from(packet[2],'base64');ciphertext[5]^=1;packet[2]=ciphertext.toString('base64');
+  x.relay.deliver(x.b.transport,privatePacket.topic,JSON.stringify(packet));
+  x.relay.deliver(x.b.transport,privatePacket.topic,privatePacket.payload); // valid replay
+  await delay(50);await drain(x.b);assert.deepEqual(x.b.private.messages(x.bob.id,request.id),before);
+  const installation=structuredClone(x.a.store.data.installation),apiToken=x.a.apiToken;
+  const identity=structuredClone(x.a.store.data.beacons[x.beaconA.id].identity);
+  await x.a.close();
+  const bytes=await readFile(join(x.directory,'alice/state.enc'));
+  assert.equal(bytes.subarray(0,6).toString(),'OZAG1\n');
+  assert.equal(bytes.includes(Buffer.from('Encrypted service integration message.')),false);
+  assert.equal(bytes.includes(Buffer.from(identity.privateKeyJwk.d)),false);
+  const restored=await x.open('alice');
+  assert.deepEqual(restored.store.data.installation,installation);assert.equal(restored.apiToken,apiToken);
+  assert.deepEqual(restored.store.data.beacons[x.beaconA.id].identity,identity);
+  assert.equal(restored.private.introduction(x.alice.id,request.id).status,'accepted');
+  assert.equal(restored.private.messages(x.alice.id,request.id).filter(row=>row.id===sent.id).length,1);
+  assert.equal(restored.private.messages(x.alice.id,request.id).find(row=>row.id===sent.id).delivery,'delivered');
+});
+
+test('offline Persona deletion survives restart and sends only pending withdrawals',async t=>{
+  const x=await environment(t),service=await x.open();
+  const persona=await service.createPersona({name:'Retired Persona'});
+  const beacon=await service.discovery.create(beaconInput(service,persona.id));
+  await service.transport.start();await until(()=>service.discovery.get(beacon.id).status==='published','published Beacon');await drain(service);
+  service.transport.disconnect();await service.deletePersona(persona.id);
+  const retired=service.store.data.beacons[beacon.id];assert.equal(retired.intended,false);assert.equal(retired.pendingWithdrawal.length,3);
+  assert.equal(Object.keys(service.store.data.private.endpoints).length,0);
+  await service.close();const restored=await x.open();
+  assert.equal(restored.personas().length,0);assert.equal(restored.store.data.beacons[beacon.id].intended,false);
+  await restored.transport.start();
+  await until(()=>restored.store.data.beacons[beacon.id].pendingWithdrawal.length===0,'pending withdrawal flush');
+  assert.equal(restored.transport.participation('upsert').length,0);
+  assert.equal(restored.transport.participation('withdraw').length,3);
+});
+
+test('encrypted Persona backup restores stable identities paused, rejects corruption, and resumes only on explicit demand',async t=>{
+  const x=await environment(t),source=await x.open('source'),destination=await x.open('destination');
+  const persona=await source.createPersona({name:'Backed up Persona'}),beacon=await source.discovery.create(beaconInput(source,persona.id));
+  await source.transport.start();await until(()=>source.discovery.get(beacon.id).status==='published','source Beacon');await drain(source);
+  const passphrase='A complete test backup passphrase.';
+  const backup=await source.exportPersona(persona.id,passphrase);
+  await assert.rejects(destination.importPersona(backup,'The wrong passphrase.'),/backup or passphrase/i);
+  const tampered=structuredClone(backup),body=Buffer.from(tampered.body,'base64');body[9]^=1;tampered.body=body.toString('base64');
+  await assert.rejects(destination.importPersona(tampered,passphrase),/backup or passphrase/i);
+  assert.equal(destination.personas().length,0);
+  const imported=await destination.importPersona(backup,passphrase);assert.equal(imported.participation,'paused');
+  assert.deepEqual(destination.store.data.beacons[beacon.id].identity,source.store.data.beacons[beacon.id].identity);
+  assert.deepEqual(destination.private.exportPersona(persona.id),source.private.exportPersona(persona.id));
+  await destination.transport.start();await drain(destination);await delay(30);
+  assert.equal(destination.transport.participation().length,0);
+  destination.discovery.maxBeacons=0;
+  await assert.rejects(destination.resumeBeacon(beacon.id),error=>error.code==='CAPACITY');
+  assert.equal(destination.store.data.beacons[beacon.id].intended,false);
+  destination.discovery.maxBeacons=256;
+  await source.close();await destination.resumeBeacon(beacon.id);
+  await until(()=>destination.discovery.get(beacon.id).status==='published','explicitly resumed Beacon');
+  assert.equal(destination.transport.participation('upsert').length,3);
+  await assert.rejects(destination.importPersona(backup,passphrase),error=>error.code==='PERSONA_EXISTS');
+});
+
+test('backup rejects inconsistent geography and private ownership before creating a Persona',async t=>{
+  const x=await environment(t),source=await x.open('source'),destination=await x.open('destination');
+  const persona=await source.createPersona({name:'Safe restore'}),beacon=await source.discovery.create(beaconInput(source,persona.id));
+  await source.transport.start();await until(()=>source.discovery.get(beacon.id).status==='published','source endpoint');await drain(source);
+  const passphrase='A complete test backup passphrase.',backup=await source.exportPersona(persona.id,passphrase);
+  const decoded=await openBackup(backup,passphrase),badGeo=structuredClone(decoded);
+  badGeo.beacons[0].geohash='../../private';
+  await assert.rejects(destination.importPersona(await sealBackup(badGeo,passphrase),passphrase));
+  assert.equal(destination.personas().length,0);assert.equal(Object.keys(destination.store.data.beacons).length,0);
+  const badPrivate=structuredClone(decoded);badPrivate.private.endpoints[0].owner=randomUUID();
+  await assert.rejects(destination.importPersona(await sealBackup(badPrivate,passphrase),passphrase));
+  assert.equal(destination.personas().length,0);assert.equal(Object.keys(destination.store.data.private.endpoints).length,0);
+  assert.equal(Object.keys(destination.store.data.beacons).length,0);
+});
+
+test('connection generation fences prevent stale signed presence becoming current after reconnect',async t=>{
+  const x=await pair(t);await drain(x.a);await drain(x.b);
+  const published=x.b.transport.participation('upsert')[0],old=x.a.transport.status()[0];
+  x.a.store.data.peers={};
+  const frame={server:'test',topic:published.topic,payload:Buffer.from(published.payload),retain:false,generation:old.generation,connection:old.lastConnection};
+  const pending=x.a.discovery.observe(frame);
+  x.a.transport.disconnect();await x.a.transport.start();await pending;
+  assert.equal(x.a.discovery.peers(x.alice.id).length,0);
+  await x.a.discovery.observe(frame);assert.equal(x.a.discovery.peers(x.alice.id).length,0);
+});
+
+test('state lock, missing original key, and authenticated-state tampering fail without replacing saved bytes',async t=>{
+  const directory=await mkdtemp(join(tmpdir(),'oz-agent-store-'));t.after(()=>rm(directory,{recursive:true,force:true}));
+  const first=await new StateStore(directory).open();first.data.personas.saved={id:'saved',name:'Preserve me'};await first.save();
+  await assert.rejects(new StateStore(directory).open(),error=>error.code==='STATE_LOCKED');
+  await first.close();const key=await readFile(join(directory,'storage.key')),saved=await readFile(join(directory,'state.enc'));
+  await unlink(join(directory,'storage.key'));
+  await assert.rejects(new StateStore(directory).open(),error=>error.code==='MISSING_STORAGE_KEY');
+  assert.deepEqual(await readFile(join(directory,'state.enc')),saved);
+  await writeFile(join(directory,'storage.key'),key,{mode:0o600});const tampered=Buffer.from(saved);tampered[tampered.length-1]^=1;
+  await writeFile(join(directory,'state.enc'),tampered,{mode:0o600});
+  await assert.rejects(new StateStore(directory).open());assert.deepEqual(await readFile(join(directory,'state.enc')),tampered);
+  await writeFile(join(directory,'state.enc'),saved,{mode:0o600});const restored=await new StateStore(directory).open();
+  assert.equal(restored.data.personas.saved.name,'Preserve me');await restored.close();
+});
+
+test('Persona restore verifies signed peer grouping and recomputes derived peer identity',async t=>{
+  const x=await pair(t),passphrase='qualification peer backup passphrase';
+  const envelope=await x.a.exportPersona(x.alice.id,passphrase),payload=await openBackup(envelope,passphrase);
+  assert.ok(payload.peers.length);const expected=payload.peers[0].peerKey;
+  payload.peers[0].peerKey='untrusted derived identifier';payload.peers[0].groupId='untrusted grouping';
+  const restored=await x.open('peer-restore');await restored.importPersona(await sealBackup(payload,passphrase),passphrase);
+  assert.equal(restored.store.data.peers[payload.peers[0].id].peerKey,expected);
+  const {signer}=await import('../src/identity.mjs');const {signParticipation}=await import('../src/vendor/live-codec.mjs');
+  const forged=structuredClone(payload),source=Object.values(forged.peers[0].sources)[0];
+  const unsigned={...source.event,intro:{...source.event.intro,groupSig:'0'.repeat(128)}};delete unsigned.sig;
+  source.event=await signParticipation(unsigned,await signer(x.b.store.data.beacons[x.beaconB.id].identity));
+  const rejected=await x.open('forged-restore');
+  await assert.rejects(rejected.importPersona(await sealBackup(forged,passphrase),passphrase),error=>error.code==='INVALID_BACKUP');
+  assert.equal(rejected.personas().length,0);assert.equal(Object.keys(rejected.store.data.peers).length,0);
+});

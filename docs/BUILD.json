@@ -1,0 +1,234 @@
+{
+  "release": "OZ-AGENT-003",
+  "builtAt": "2026-12-01T12:37:28.148Z",
+  "node": "v22.16.0",
+  "entry": "client/oz.mjs",
+  "format": "self-contained ESM module graph; no node_modules required",
+  "parent": "OZ-AGENT-002",
+  "dependencyBundle": "src/vendor/runtime-deps.mjs extracted from parent runtime",
+  "dependencyProvenance": {
+    "parentBundleSha256": "89036b09137d7972e9634ec4ac0f7bc165de412e4299f4d3d6a8008e18c521ed",
+    "originalEsbuild": "0.28.2"
+  },
+  "dependencies": [
+    {
+      "name": "@babel/runtime",
+      "version": "7.29.16",
+      "license": "MIT"
+    },
+    {
+      "name": "@hpke/common",
+      "version": "1.13.0",
+      "license": "MIT"
+    },
+    {
+      "name": "@hpke/core",
+      "version": "1.10.1",
+      "license": "MIT"
+    },
+    {
+      "name": "abort-controller",
+      "version": "3.0.0",
+      "license": "MIT"
+    },
+    {
+      "name": "agent-base",
+      "version": "9.0.0",
+      "license": "MIT"
+    },
+    {
+      "name": "bl",
+      "version": "6.1.6",
+      "license": "MIT"
+    },
+    {
+      "name": "broker-factory",
+      "version": "3.1.16",
+      "license": "MIT"
+    },
+    {
+      "name": "debug",
+      "version": "4.4.3",
+      "license": "MIT"
+    },
+    {
+      "name": "event-target-shim",
+      "version": "5.0.1",
+      "license": "MIT"
+    },
+    {
+      "name": "fast-unique-numbers",
+      "version": "9.0.27",
+      "license": "MIT"
+    },
+    {
+      "name": "https-proxy-agent",
+      "version": "9.1.0",
+      "license": "MIT"
+    },
+    {
+      "name": "inherits",
+      "version": "2.0.4",
+      "license": "ISC"
+    },
+    {
+      "name": "ip-address",
+      "version": "10.7.7",
+      "license": "MIT"
+    },
+    {
+      "name": "lru-cache",
+      "version": "10.4.3",
+      "license": "ISC"
+    },
+    {
+      "name": "mqtt",
+      "version": "5.17.0",
+      "license": "MIT"
+    },
+    {
+      "name": "mqtt-packet",
+      "version": "9.0.2",
+      "license": "MIT"
+    },
+    {
+      "name": "ms",
+      "version": "2.1.3",
+      "license": "MIT"
+    },
+    {
+      "name": "process",
+      "version": "0.11.10",
+      "license": "MIT"
+    },
+    {
+      "name": "process-nextick-args",
+      "version": "2.0.1",
+      "license": "MIT"
+    },
+    {
+      "name": "proxy-agent-negotiate",
+      "version": "1.1.0",
+      "license": "MIT"
+    },
+    {
+      "name": "readable-stream",
+      "version": "4.8.0",
+      "license": "MIT"
+    },
+    {
+      "name": "rfdc",
+      "version": "1.4.1",
+      "license": "MIT"
+    },
+    {
+      "name": "safe-buffer",
+      "version": "5.2.1",
+      "license": "MIT"
+    },
+    {
+      "name": "smart-buffer",
+      "version": "4.2.0",
+      "license": "MIT"
+    },
+    {
+      "name": "socks",
+      "version": "2.8.11",
+      "license": "MIT"
+    },
+    {
+      "name": "string_decoder",
+      "version": "1.4.0",
+      "license": "MIT"
+    },
+    {
+      "name": "worker-timers",
+      "version": "8.0.36",
+      "license": "MIT"
+    },
+    {
+      "name": "worker-timers-broker",
+      "version": "8.0.19",
+      "license": "MIT"
+    },
+    {
+      "name": "ws",
+      "version": "8.23.1",
+      "license": "MIT"
+    }
+  ],
+  "files": {
+    "client/catalog.mjs": {
+      "sha256": "3ecc57267396dc62b0abceb563c165fd744cfe9b9fa61c18f6f0626803302765",
+      "bytes": 18663
+    },
+    "client/oz.mjs": {
+      "sha256": "c4098974cfd75356d3ee7e0295b69f460b48af45db5315a9b1bf26af0e128733",
+      "bytes": 5907
+    },
+    "client/discovery.mjs": {
+      "sha256": "63a8e1e7cb7f7ef531a8c6e079b765fddaafb4c4baf3d2168dc5ea66f4333fd7",
+      "bytes": 23538
+    },
+    "client/errors.mjs": {
+      "sha256": "13f16f761e55186d0e22cd549f6fdcc6b36b148ff6c7e19224ba96bffe8a8451",
+      "bytes": 1139
+    },
+    "client/geo.mjs": {
+      "sha256": "e9f45a51726aef089c2aa3eaa6175cca1a4c4222a175f99e9e71554850f27ad8",
+      "bytes": 7005
+    },
+    "client/geoip.mjs": {
+      "sha256": "424013f59e50443ba44fab2df0bdb3b4fe66871faca09d660e34c42ec3e6f612",
+      "bytes": 8049
+    },
+    "client/http.mjs": {
+      "sha256": "401e93609400fc4dfb716642a40181fa58a1d79988a457c505e37ba1d58ae149",
+      "bytes": 12144
+    },
+    "client/identity.mjs": {
+      "sha256": "9277bc4e325579d85f4c6f7663ce429ca7a5f575b3761a6dda3901a192d3ba6c",
+      "bytes": 4085
+    },
+    "client/memory.mjs": {
+      "sha256": "a68a73c7169a0fe36a26e2515fcb5af1669f6bc480ea66e3af82a983b4cce45b",
+      "bytes": 6911
+    },
+    "client/private-codec.mjs": {
+      "sha256": "ebf28605f36bc6a356c4a886870165ecf2094759fbebb07a71d92f95ff44a05d",
+      "bytes": 7725
+    },
+    "client/private.mjs": {
+      "sha256": "2c14e043e56608ab33afc9da124e96328ffa622cd0014cb17c57776073ac72b2",
+      "bytes": 44779
+    },
+    "client/service.mjs": {
+      "sha256": "618ea96e14b5c95657482203237566f42898dc596cd4971b461bef8fa15b0ee3",
+      "bytes": 20997
+    },
+    "client/store.mjs": {
+      "sha256": "c97955bf638bb49046f1ef1bb0100ddc60a726f2e7ba79549b2aeb1494e7e855",
+      "bytes": 5134
+    },
+    "client/transport.mjs": {
+      "sha256": "62112df66b966307bf069cd2c2aa1093714ff17c5451ded356c9d24cbdfa5542",
+      "bytes": 26355
+    },
+    "client/vendor/country-anchors.mjs": {
+      "sha256": "32790304fcce25bab8cb9b6b8321958305d261a2bd06857bafbfb4f6bce828cb",
+      "bytes": 10612
+    },
+    "client/vendor/live-codec.mjs": {
+      "sha256": "04db05861b5f5bb602ca7e8056c8e8af93785398e8a465f18146e7fff0146ea2",
+      "bytes": 58686
+    },
+    "client/vendor/protocol-controllers.mjs": {
+      "sha256": "eed6d1efa4e496a436220a53616667cf3a949944181ecc9dd6f793928e7e12e8",
+      "bytes": 19938
+    },
+    "client/vendor/runtime-deps.mjs": {
+      "sha256": "c53c68f3b51e70d59a142de3340d9dd2e651a530813340cf80d473a520926f61",
+      "bytes": 951018
+    }
+  }
+}
