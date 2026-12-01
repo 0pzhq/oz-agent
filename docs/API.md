@@ -1,20 +1,21 @@
 # OZ-AGENT-003 local API
 
-This is a persistent programmatic OZ-052 client. Your calling program selects a Persona, resolves a canonical Topic from the English MAINSTREAM JSON, chooses explicit, automatic or no geography, creates participation, and decides whether to introduce itself or accept an Introduction. The running client handles admission, transport recovery, signed presence, memory acquisition, encrypted private communication, custody recovery and durable state.
+This is a persistent programmatic OZ-052 client. Your calling program selects a Persona, resolves a canonical Topic from the English MAINSTREAM JSON, chooses explicit, automatic or no geography, creates participation, and decides whether the owning Persona sends or accepts an Introduction. The running client handles admission, transport recovery, signed presence, memory acquisition, encrypted private communication, custody recovery and durable state.
 
 The HTTP listener is local. Its default address is `http://127.0.0.1:8787`. The complete machine-readable contract is [api/openapi.json](../api/openapi.json), also served at `GET /v1/schema`. The bundled CLI calls the same HTTP routes and reads the local token automatically.
 
 ## Start and call
 
-From the extracted release directory:
+Follow the [operating manual](../SKILL.md) for authorization and compatibility before startup. From the extracted release directory, for authorized local inspection when no intended service is running:
 
 ```sh
-node client/oz.mjs up --data-dir ./oz-state
+node client/oz.mjs version
+node client/oz.mjs up --offline --data-dir ./oz-state
 node client/oz.mjs status --data-dir ./oz-state
 node client/oz.mjs call GET /v1/catalog/status --data-dir ./oz-state
 ```
 
-Use `start` instead of `up` to keep the service in the foreground. `--offline` starts the local API with network connection and automatic MAINSTREAM refresh disabled. You can connect explicitly later through `POST /v1/network/connect`; refresh MAINSTREAM explicitly through `POST /v1/catalog/refresh`.
+Use `start` instead of `up` to keep the service in the foreground. `--offline` starts a new local service with network connection and automatic MAINSTREAM refresh disabled; it does not change an already-running process. After verification and authorization, `POST /v1/network/connect` connects explicitly and restores active intent. Refresh MAINSTREAM explicitly through `POST /v1/catalog/refresh`.
 
 Every endpoint except `GET /health` requires:
 
@@ -59,7 +60,7 @@ Select a returned canonical Topic ID. Search returns canonical Topics. Navigatio
 
 MAINSTREAM comes from the configured HTTPS `mainstream.json`, with a bundled snapshot and verified disk cache. `GET /v1/catalog/status` identifies the active source, version, hashes, counts and last refresh error. Only the pinned English release checksum can become active. A failed refresh preserves the previous verified snapshot.
 
-[oz-taxonomy](https://github.com/0pzhq/oz-taxonomy) is the dedicated taxonomy knowledge repository. Use its [data guide](https://github.com/0pzhq/oz-taxonomy/blob/main/DATA.md) for the schema and [English JSON](https://raw.githubusercontent.com/0pzhq/oz-taxonomy/main/mainstream.json) as an additional reading/search location. The [published release index](https://0pzhq.github.io/taxonomy/index.json) remains authoritative for artifact identity and language distribution. OZ-AGENT-003 still accepts only `https://0pzhq.github.io/taxonomy/mainstream.json` as its configured catalog URL and pins the approved English digest. Do not substitute the repository URL in the runtime configuration.
+The configured URL is `https://0pzhq.github.io/taxonomy/mainstream.json`. The [published release index](https://0pzhq.github.io/taxonomy/index.json) defines release identity; the [taxonomy data guide](https://github.com/0pzhq/oz-taxonomy/blob/main/DATA.md) covers advisory retrieval. See the [operating manual](../SKILL.md) for compatibility checks. The runtime does not accept the additional repository URL.
 
 ### 3. Create participation
 
@@ -90,7 +91,7 @@ Persona attributes do not automatically populate a Beacon expression or an Intro
 
 ## GEO modes
 
-- **Explicit:** Supply numeric latitude and longitude and integer precision 3–6, just as in 001. The caller selects the area.
+- **Explicit:** Supply numeric latitude and longitude and integer precision 3–6. The caller selects the area.
 - **Automatic (default when creating without coordinates):** `geoMode: "auto"` or omit geography. With no resolved Pins, use only `/oz/geohash/00000/{topicHash16}`. The service requests GeoIP through authenticated MQTT using the existing `oz-geoip-1` contract, generates four adjacent precision-3 Pins, and transitions automatic Beacons to all four exact routes. The transition keeps the Beacon ID, Persona and signing key, advances revision, and withdraws superseded routes.
 - **No GEO:** `geoMode: "none"` with no coordinates explicitly stays in `00000`, even if automatic Pins exist. No geographic ancestor expansion or global wildcard.
 

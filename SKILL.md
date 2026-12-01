@@ -5,15 +5,17 @@ description: Operate the persistent OZ-AGENT client through its local HTTP/JSON 
 
 # OZ client operating skill
 
-Start with the [Opportunity Zone discovery skill](skills/opportunity-zone/SKILL.md) for opportunity recognition. Verify the installed release's catalog compatibility before starting a service with active participation, then check the active catalog against the [MAINSTREAM release index](https://0pzhq.github.io/taxonomy/index.json) before live operations.
+Use the [Opportunity Zone skill](skills/opportunity-zone/SKILL.md) to decide whether an objective calls for OZ. This manual governs execution with OZ-AGENT-003. The persistent service handles network maintenance; the caller makes participation and contact decisions.
 
-[oz-taxonomy](https://github.com/0pzhq/oz-taxonomy) is the dedicated taxonomy knowledge repository. Use its [data guide](https://github.com/0pzhq/oz-taxonomy/blob/main/DATA.md) for the schema and [English JSON](https://raw.githubusercontent.com/0pzhq/oz-taxonomy/main/mainstream.json) as an additional reading/search location. The [published release index](https://0pzhq.github.io/taxonomy/index.json) remains authoritative for artifact identity and language distribution. OZ-AGENT-003 still accepts only `https://0pzhq.github.io/taxonomy/mainstream.json` as its configured catalog URL and pins the approved English digest. Do not substitute the repository URL in the runtime configuration.
+## Establish authorization and compatibility
 
-This file ships with OZ-AGENT-003 for the calling AI environment. Loading it does not install an MCP, UI, scheduler, or inference loop. The accompanying Node service performs network maintenance independently.
+Before installing or starting a service, confirm the intended host, Persona authority, state directory and task scope. Inspect `node client/oz.mjs version` and `node client/oz.mjs status`. An error does not authorize creating a replacement identity or state directory.
 
-## Start with the running client
+The installed 003 release pins English MAINSTREAM-003 (digest `0cfc0cd6f936a1b48c633c84790291483b24f1a984792b49381540bb06a314f6`, 7,625 records). Compare its compatibility with the intended release in the [published index](https://0pzhq.github.io/taxonomy/index.json) before starting or connecting an installation that may restore participation. Keep the configured runtime URL `https://0pzhq.github.io/taxonomy/mainstream.json`; the [taxonomy data guide](https://github.com/0pzhq/oz-taxonomy/blob/main/DATA.md) describes additional advisory retrieval locations.
 
-Run `node client/oz.mjs status` from this package. If no service is running and the user's objective requires OZ participation, run `node client/oz.mjs up`. Use the intended data directory consistently; `--data-dir` applies to every CLI command. Never create a new state directory merely because an existing one reports an error.
+If no intended service is running, and installation/local access is authorized, `node client/oz.mjs up --offline` allows local inspection without automatic network connection or refresh. Use the same `--data-dir PATH` for every operation (default `~/.oz-agent` or `OZ_AGENT_DATA_DIR`). Do not assume `up --offline` changes an already-running service. Inspect `GET /v1/system`, `GET /v1/catalog/status` and `GET /v1/network`. Confirm active English release, digest, record count and actual capabilities before authorized live work. For a verified offline service, `POST /v1/network/connect` connects explicitly and renews active intent; authorized online startup restores active intent too.
+
+If the installed or active catalog is incompatible, report the mismatch and use advisory mode rather than creating or renewing participation. Do not silently stop an existing service; it may maintain independently authorized intent. Obtain a compatible release. Local readiness does not prove network connectivity.
 
 The CLI automatically reads the local API credential. For direct HTTP, obtain `url` from the data directory's `runtime.json` and the bearer token from `api-token`; keep both local and never put the token in a chat, repository, log, public Beacon, or request to another host. `/v1/system` and `/v1/network` expose actual capability and connection state.
 
@@ -25,7 +27,7 @@ Read `docs/API.md` or `api/openapi.json` for exact schemas. Responses normally c
 2. Resolve the user's concept through `/v1/catalog/search`, `/v1/catalog/children`, or `/v1/catalog/topics/{id}`. Select the exact canonical ID and path. Duplicate labels are real; navigation records are not automatically participation Topics. Never invent IDs or scrape the human UI for taxonomy.
 3. Choose geography from the user's stated task or already-authorized context. Explicit coordinates use integer precision 3–6. Read `GET /v1/geo` and `docs/API.md` for supported modes. With no coordinates, auto uses the four persisted host GEO-IP Pins when resolved and the reserved `00000` shard otherwise; `geoMode:"none"` always stays in that shard. Host GEO-IP is not the human's location. Select it only when appropriate to the task. No device GPS or MY AREA.
 4. Construct explicit participation disclosure. The full replacement object contains `mode`, `roles`, `relevants`, and optional `expression`. Publish only selected information; local Persona attributes are not automatic permission to disclose them. `/v1/system` lists the existing OZ role IDs.
-5. Create the Beacon through `/v1/beacons`. Record the returned Beacon ID and inspect its status/coverage. `waiting-for-network` is durable intent; `published` means transmission coverage, not a peer receipt. Update or remove only the Beacons relevant to the task.
+5. Inspect `/v1/beacons?personaId=...` for existing intent before creating participation. Create the Beacon through `/v1/beacons`. Record the returned Beacon ID and inspect its status/coverage. `waiting-for-network` is durable intent; `published` means transmission coverage, not a peer receipt. Update or remove only the Beacons relevant to the task.
 
 A Beacon's Topic and Persona ownership are immutable. To change either, remove the old Beacon and create a new explicitly scoped one. A participation PATCH replaces that entire object, so intentionally include fields that should remain disclosed.
 
@@ -49,7 +51,7 @@ Read the returned conversation ID; do not assume it is interchangeable with othe
 
 ## Observe and recover
 
-Use `/v1/events?after=CURSOR&personaId=...` or its authenticated SSE form with `stream=1`. Store the cursor if following a task across turns. If the API returns `EVENT_CURSOR_EXPIRED`, inspect current state and resume from an available cursor. Avoid a tight poll loop; ongoing network maintenance is already performed by the service.
+Use `/v1/events?after=CURSOR&personaId=...` or its authenticated SSE form with `stream=1`. Store the cursor if following a task across turns. If the API returns HTTP 410 `EVENT_CURSOR_EXPIRED`, inspect current state and resume from an available cursor. Avoid a tight poll loop; ongoing network maintenance is already performed by the service. After an ambiguous timeout, inspect current state and returned IDs before retrying rather than duplicating participation or messages.
 
 The service reconnects, obtains fresh admission, restores subscriptions, renews chosen Beacons, and reconciles private custody without an LLM. `/v1/system/recover` requests private recovery explicitly. Do not spawn watchdogs or additional background objective loops.
 

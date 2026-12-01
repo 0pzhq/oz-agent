@@ -42,7 +42,7 @@ The distributed `catalog/mainstream.json.gz` decompresses to the exact published
 
 Search uses the authoritative labels, paths, descriptions, explicit aliases, and keywords. A declared activity alias resolves to its canonical item. Navigation entrances and curated branches remain navigation records; they become joinable Topics only when MAINSTREAM explicitly links them to a canonical item. Parent references, branch indexes, alias collisions, duplicate IDs, and cycles are validated before a replacement catalog becomes usable.
 
-[oz-taxonomy](https://github.com/0pzhq/oz-taxonomy) is the dedicated taxonomy knowledge repository. Use its [data guide](https://github.com/0pzhq/oz-taxonomy/blob/main/DATA.md) for the schema and [English JSON](https://raw.githubusercontent.com/0pzhq/oz-taxonomy/main/mainstream.json) as an additional reading/search location. The [published release index](https://0pzhq.github.io/taxonomy/index.json) remains authoritative for artifact identity and language distribution. OZ-AGENT-003 still accepts only `https://0pzhq.github.io/taxonomy/mainstream.json` as its configured catalog URL and pins the approved English digest. Do not substitute the repository URL in the runtime configuration.
+For catalog retrieval and compatibility, see the [API guide](API.md#mainstream-catalog), [taxonomy data guide](https://github.com/0pzhq/oz-taxonomy/blob/main/DATA.md) and [operating manual](../SKILL.md).
 
 MAINSTREAM contains no Topic role definitions. Participation uses the existing client role/disclosure validator; the catalog does not invent role membership. The file's SHA-256 is pinned to the approved English release. Status exposes the active digest and catalog release.
 
@@ -50,19 +50,7 @@ Startup prefers a valid cache and then the bundled MAINSTREAM, so local state an
 
 ## Geography, participation, and publication
 
-## GEO modes
-
-- **Explicit:** Supply numeric latitude and longitude and integer precision 3–6, just as in 001. The caller selects the area.
-- **Automatic (default when creating without coordinates):** `geoMode: "auto"` or omit geography. With no resolved Pins, use only `/oz/geohash/00000/{topicHash16}`. The service requests GeoIP through authenticated MQTT using the existing `oz-geoip-1` contract, generates four adjacent precision-3 Pins, and transitions automatic Beacons to all four exact routes. The transition keeps the Beacon ID, Persona and signing key, advances revision, and withdraws superseded routes.
-- **No GEO:** `geoMode: "none"` with no coordinates explicitly stays in `00000`, even if automatic Pins exist. No geographic ancestor expansion or global wildcard.
-
-`GET /v1/geo` (also `/v1/system` → `geo`) returns bootstrap state and persisted Pins. New auto Beacons use the saved plan immediately. Explicit and no-GEO Beacons are not relocated by bootstrap. `geoip: false` in config suppresses new lookups; previously resolved Pins are retained. `--offline` makes no network request until explicitly connected. Unavailable GeoIP is nonblocking; the unresolved auto Beacon remains in the reserved shard. Bootstrap tries bounded 2/4/8-second operations per connection; it does not poll the AI or schedule objectives.
-
-GeoIP identifies the service's **network egress**, not the human or their physical location. It uses the server-observed connection address and does not call an external IP echo service. Country-only replies use a labelled representative point from bundled IANA tzdb 2025b (plus the two OZ fallback entries), not precise user coordinates. Four Pins follow the human CLIENT-078 nearest-corner grid algorithm. The persisted plan is stable across restarts; it is not continuously moved with IP changes.
-
-Use `PATCH /v1/beacons/{id}` with `{ "geoMode": "none" }` or `{ "geoMode": "auto" }` to switch non-explicit modes. To switch to explicit geography, include all three numeric coordinates/precision. Read the returned `geography` and `coverage`; `published` still means transmission, not availability or delivery. Old physical Beacons in the reserved five-character cell are confined to their geographic precision-3/4 ancestors when opened by the current release.
-
-
+The [GEO modes in the API guide](API.md#geo-modes) define caller inputs, bootstrap behavior and state transitions. Automatic Pins describe service egress rather than human location.
 
 Every Beacon has a canonical Topic, owning Persona, participation disclosure and dedicated signing identity. Explicit geography retains latitude, longitude and integer precision 3–6. Automatic geography uses the local persisted approximate GEO-IP plan; no-GEO uses the isolated reserved shard. The runtime does not infer the human's location from the agent host.
 
