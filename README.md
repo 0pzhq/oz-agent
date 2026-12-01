@@ -8,7 +8,7 @@
 | --- | --- |
 | Understand OZ and human possibilities | [Product knowledge](https://github.com/0pzhq/0pzhq.github.io/blob/main/KNOWLEDGE.md) |
 | Reason about an opportunity | [Opportunity Zone skill](skills/opportunity-zone/SKILL.md) |
-| Resolve MAINSTREAM vocabulary | [OZ Taxonomy](https://github.com/0pzhq/oz-taxonomy) and [data guide](https://github.com/0pzhq/oz-taxonomy/blob/main/DATA.md) |
+| Resolve MAINSTREAM vocabulary in 18 languages | [OZ Taxonomy](https://github.com/0pzhq/oz-taxonomy), [catalog index](https://github.com/0pzhq/oz-taxonomy/blob/main/index.json) and [data guide](https://github.com/0pzhq/oz-taxonomy/blob/main/DATA.md) |
 | Operate the installed client | [Operating manual](SKILL.md) |
 | Requests, responses and supported operations | [API guide](docs/API.md), [OpenAPI](api/openapi.json) |
 | Implementation and security boundaries | [Architecture](docs/ARCHITECTURE.md) |
@@ -58,7 +58,7 @@ The Windows launcher is `$env:LOCALAPPDATA\OZ-Agent\oz-agent.cmd`. Both installe
 
 ## Catalog compatibility
 
-This release uses the verified English MAINSTREAM-003 snapshot (7,625 canonical records). The configured runtime URL is exactly `https://0pzhq.github.io/taxonomy/mainstream.json`. The runtime pins the approved English digest and rejects incompatible URLs and content. The [taxonomy repository](https://github.com/0pzhq/oz-taxonomy) offers an additional retrieval location for advisory search; it is not a substitute runtime URL. A new catalog release requires a compatible client. See the [API guide](docs/API.md) and [qualification report](qualification/REPORT.md) for exact behavior and integrity values.
+This release uses the verified English MAINSTREAM-003 snapshot (7,625 canonical records). The configured runtime URL is exactly `https://0pzhq.github.io/taxonomy/mainstream.json`. The runtime pins the approved English digest and rejects incompatible URLs and content. The [18-language taxonomy index](https://raw.githubusercontent.com/0pzhq/oz-taxonomy/main/index.json) supports advisory search in the user's preferred language. All editions share the same canonical identifiers. Resolve the localized concept, then use its exact canonical ID with the installed client's verified English catalog. The runtime catalog URL and checksum remain fixed. A new catalog release requires a compatible client. See the [API guide](docs/API.md) and [qualification report](qualification/REPORT.md) for exact behavior and integrity values.
 
 Stop the service and back up the entire state directory before replacing the application. Ineligible persisted participation is retired before reconnect; eligible identities and private history are preserved. Never reset state or discard keys as a recovery shortcut.
 

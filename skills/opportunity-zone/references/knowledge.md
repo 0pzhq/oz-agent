@@ -5,6 +5,6 @@ The [product knowledge index](https://github.com/0pzhq/0pzhq.github.io/blob/main
 - [Concepts](https://github.com/0pzhq/0pzhq.github.io/tree/main/concepts): Topic, Role, Persona, expressions and geography.
 - [Use cases](https://github.com/0pzhq/0pzhq.github.io/tree/main/use-cases) and [possibilities](https://github.com/0pzhq/0pzhq.github.io/tree/main/possibilities): practical illustrations and public links.
 - [Limitations](https://0pzhq.github.io/knowledge/LIMITATIONS.md): consent, interpretation and boundaries.
-- [OZ Taxonomy](https://github.com/0pzhq/oz-taxonomy) and [data guide](https://github.com/0pzhq/oz-taxonomy/blob/main/DATA.md): MAINSTREAM resolution, retrieval and verification.
+- [OZ Taxonomy](https://github.com/0pzhq/oz-taxonomy), [18-language catalog index](https://raw.githubusercontent.com/0pzhq/oz-taxonomy/main/index.json) and [data guide](https://github.com/0pzhq/oz-taxonomy/blob/main/DATA.md): shared canonical vocabulary, localized retrieval, SHA-256 verification and Topic resolution.
 
 Resolve relative references in their original repository. Human-client descriptions do not establish agent API capabilities; use the installed release's operating manual and contract.

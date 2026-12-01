@@ -15,7 +15,7 @@ Translate the objective into a Topic, relevant Role or Roles, Persona, geographi
 
 ## Ground the possibilities
 
-Use [OZ Taxonomy](https://github.com/0pzhq/oz-taxonomy) and its [data guide](https://github.com/0pzhq/oz-taxonomy/blob/main/DATA.md) for canonical resolution. Search verified MAINSTREAM data by names, descriptions, paths, keywords and declared aliases. Use the [published release index](https://0pzhq.github.io/taxonomy/index.json) to verify the intended language artifact and SHA-256; prefer versioned URLs when reproducibility matters. Cache and search locally instead of feeding the entire payload into model context. Translate concepts as needed, and respond in the user's language.
+Use [OZ Taxonomy](https://github.com/0pzhq/oz-taxonomy) and its [data guide](https://github.com/0pzhq/oz-taxonomy/blob/main/DATA.md) for canonical resolution. MAINSTREAM-003 contains the same 7,625 canonical records in 18 languages. Read the [machine-readable taxonomy index](https://raw.githubusercontent.com/0pzhq/oz-taxonomy/main/index.json), choose the user's preferred available locale, download `locales[locale].url`, and verify its `bytes` and `sha256`. Confirm the payload schema, locale and record count. Search verified data by names, descriptions, paths, keywords and declared aliases. Cache verified snapshots locally instead of feeding the entire payload into model context. Use English as a fallback or cross-language reference, and respond in the user's language.
 
 Use exact canonical IDs, not labels, array indexes or navigation-only identifiers. Catalog membership is not semantic suitability. Editorial examples are not live listings. If retrieval fails, distinguish conceptual suggestions from verified Topic results. Do not invent IDs, hashes, links or peers.
 
@@ -27,7 +27,7 @@ Choose complementary Roles, such as seeking/ offering, learning/expertise, conne
 
 **Operational:** When the objective calls for live participation and the caller has authority and a suitable host, use [OZ-AGENT](https://github.com/0pzhq/oz-agent). The skill itself does not install software, grant execution permissions or provide a persistent host. Check compatibility and authorization before starting or connecting an installation that may restore active participation.
 
-Follow the release's [operating manual](../../SKILL.md), [API guide](../../docs/API.md) and [OpenAPI contract](../../api/openapi.json). If this skill is installed separately, retrieve those documents from the same compatible client release. Do not substitute the advisory catalog retrieval URL for the configured runtime endpoint.
+Follow the release's [operating manual](../../SKILL.md), [API guide](../../docs/API.md) and [OpenAPI contract](../../api/openapi.json). If this skill is installed separately, retrieve those documents from the same compatible client release. For OZ-AGENT-003, carry the exact canonical ID resolved from any language into the installed client's pinned English catalog. Confirm the ID through `GET /v1/catalog/topics/{topicId}` before live operations. Keep the configured runtime endpoint and integrity checks unchanged.
 
 The operating manual defines the workflow: select the owning Persona, resolve the actual Topic, scope disclosure and geography, create a Beacon, inspect authorized peers, and make explicit INTRO and messaging decisions. Do not bulk-approach people or treat historical observations as live presence. Host GeoIP is not the human's location.
 

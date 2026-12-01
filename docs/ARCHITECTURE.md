@@ -42,7 +42,7 @@ The distributed `catalog/mainstream.json.gz` decompresses to the exact published
 
 Search uses the authoritative labels, paths, descriptions, explicit aliases, and keywords. A declared activity alias resolves to its canonical item. Navigation entrances and curated branches remain navigation records; they become joinable Topics only when MAINSTREAM explicitly links them to a canonical item. Parent references, branch indexes, alias collisions, duplicate IDs, and cycles are validated before a replacement catalog becomes usable.
 
-For catalog retrieval and compatibility, see the [API guide](API.md#mainstream-catalog), [taxonomy data guide](https://github.com/0pzhq/oz-taxonomy/blob/main/DATA.md) and [operating manual](../SKILL.md).
+The [18-language taxonomy index](https://raw.githubusercontent.com/0pzhq/oz-taxonomy/main/index.json) supplies verified multilingual advisory data using the same canonical identifiers as the installed English snapshot. For runtime retrieval and compatibility, see the [API guide](API.md#mainstream-catalog), [taxonomy data guide](https://github.com/0pzhq/oz-taxonomy/blob/main/DATA.md) and [operating manual](../SKILL.md).
 
 MAINSTREAM contains no Topic role definitions. Participation uses the existing client role/disclosure validator; the catalog does not invent role membership. The file's SHA-256 is pinned to the approved English release. Status exposes the active digest and catalog release.
 

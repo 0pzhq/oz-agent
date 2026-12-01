@@ -60,7 +60,7 @@ Select a returned canonical Topic ID. Search returns canonical Topics. Navigatio
 
 MAINSTREAM comes from the configured HTTPS `mainstream.json`, with a bundled snapshot and verified disk cache. `GET /v1/catalog/status` identifies the active source, version, hashes, counts and last refresh error. Only the pinned English release checksum can become active. A failed refresh preserves the previous verified snapshot.
 
-The configured URL is `https://0pzhq.github.io/taxonomy/mainstream.json`. The [published release index](https://0pzhq.github.io/taxonomy/index.json) defines release identity; the [taxonomy data guide](https://github.com/0pzhq/oz-taxonomy/blob/main/DATA.md) covers advisory retrieval. See the [operating manual](../SKILL.md) for compatibility checks. The runtime does not accept the additional repository URL.
+The configured URL is `https://0pzhq.github.io/taxonomy/mainstream.json`. The [production catalog index](https://0pzhq.github.io/taxonomy/index.json) defines runtime release identity. For multilingual advisory resolution, use the [18-language taxonomy index](https://raw.githubusercontent.com/0pzhq/oz-taxonomy/main/index.json) and [data guide](https://github.com/0pzhq/oz-taxonomy/blob/main/DATA.md). All locales share the same canonical identifiers. Validate the selected exact ID through `GET /v1/catalog/topics/{topicId}` against the installed English catalog. See the [operating manual](../SKILL.md) for compatibility checks; the runtime accepts only its configured authoritative URL.
 
 ### 3. Create participation
 
