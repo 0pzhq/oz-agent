@@ -10,6 +10,7 @@
 - Produce versioned archives and checksums with automated release packaging.
 - Check package integrity before installation and replace owned application files without carrying obsolete modules into an update.
 - Add contribution and security guidance.
+- License OZ-owned source and documentation under MIT.
 
 ## 0.3.0
 

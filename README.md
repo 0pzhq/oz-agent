@@ -75,3 +75,7 @@ An active Beacon is durable intent. Stopping the process pauses networking; the 
 | `scripts/`, `test/` | Build, packaging, and development tooling |
 
 See [NOTICE.md](NOTICE.md) for source and dependency notices.
+
+## License
+
+OZ-owned source and documentation are licensed under [MIT](LICENSE). Bundled dependencies retain their [third-party licenses](docs/THIRD-PARTY-NOTICES.txt).
