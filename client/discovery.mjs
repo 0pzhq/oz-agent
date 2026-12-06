@@ -206,7 +206,7 @@ export class Discovery extends EventEmitter {
             const basePath='/oz/geohash/'+event.prefix;
             const until=Math.min(event.until, at+PRESENCE_TTL_MS);
             try {
-              const presence=await signTopicPresence(event, [event.key], until, privateKey);
+              const clean={...event}; delete clean.intro; const presence=await signTopicPresence(clean, [clean.key], until, privateKey);
               if(current() && sameServer(server)) await this.transport.publish(basePath, presence, {qos:0, server:server.id, timeoutMs:4000, signal});
             } catch {}
           }
