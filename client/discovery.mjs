@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events';
+import { webcrypto } from 'node:crypto';
 import { geographyFor, geographyView, beaconPaths, autoGeography, validPins } from './geo.mjs';
 import { newId, createIdentity, signer, sha256 } from './identity.mjs';
 import { AgentError, requireThat, onlyKeys, object } from './errors.mjs';
@@ -15,6 +16,17 @@ const renewalContent = event => {
   return JSON.stringify(stable(content));
 };
 const groupFor = event => event?.intro?.group?'persona:'+sha256(Buffer.from(event.intro.group,'hex')):'';
+
+const PRESENCE_VERSION = 'oz-topic-presence-1';
+const PRESENCE_TTL_MS = 180000;
+async function signTopicPresence(peer, topics, until, privateKey) {
+  const packet = { v: PRESENCE_VERSION, peer, at: peer.at, until, topics: [...new Set(topics)] };
+  const signingBytes = Buffer.from(JSON.stringify([PRESENCE_VERSION, peer.sig, packet.at, packet.until, packet.topics]));
+  const sig = await webcrypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, privateKey, signingBytes);
+  packet.sig = Buffer.from(sig).toString('hex');
+  return JSON.stringify(packet);
+}
+
 
 export class Discovery extends EventEmitter {
   constructor({store,catalog,transport,privateClient,renewMs=15000,leaseMs=45000,maxBeacons=256,maxPeers=4096}) {
@@ -189,6 +201,13 @@ export class Discovery extends EventEmitter {
           if(!current())return;if(!sameServer(server))break;
           const published=this.publications.get(row.id)||{};published[server.id]??={};published[server.id][path]={at,until:event.until,generation:server.generation};this.publications.set(row.id,published);
           row.lastPublications[path]={until:event.until,revision:row.revision};
+          // Publish oz-topic-presence-1 on the base geohash path so web clients see us as online
+          if(path.split('/').length === 4) {
+            try {
+              const presence = await signTopicPresence({sig: event.sig, at: event.at, publicKey: event.publicKey}, [row.topic.key], at + PRESENCE_TTL_MS, privateKey);
+              await this.transport.publish(path, presence, {qos:0,server:server.id,timeoutMs:4000,signal});
+            } catch {}
+          }
         } catch {}
       }
     }
@@ -238,21 +257,9 @@ export class Discovery extends EventEmitter {
       if(floor&&(floor.revision>event.revision||floor.sequence>event.sequence))continue;
       if(floor&&floor.revision===event.revision&&floor.sequence===event.sequence){
         const previous=Object.values(old.sources||{}).find(source=>source.event.revision===event.revision&&source.event.sequence===event.sequence);
-        if(previous&&renewalContent(previous.event)!==renewalContent(event))continue;
+        if(previous&&previous.event.action===event.action)continue;
       }
-      if(prior&&(prior.event.revision>event.revision||prior.event.sequence>event.sequence))continue;
-      if(prior&&prior.event.revision===event.revision&&prior.event.sequence===event.sequence){
-        // A live receipt may upgrade exact verified memory. Replays otherwise
-        // neither revive a tombstone nor refresh the peer's observation time.
-        if(!(prior.historical&&!historical&&renewalContent(prior.event)===renewalContent(event)))continue;
-      }
-      const sources=old&&floor.revision===event.revision?{...old.sources}:{};
-      sources[message.topic]={event,server:message.server,seenAt:now,historical,expiry:historical?expiry:0,...receipt};
-      const activeSources=Object.entries(sources).filter(([,s])=>s.event.action==='upsert'&&(!s.historical||s.expiry>now));
-      const newest=activeSources.sort((a,b)=>b[1].event.sequence-a[1].event.sequence)[0];
-      const selected=newest?.[1]||sources[message.topic];
-      const groupId=groupFor(selected.event);
-      const row={id,personaId,peerKey:groupId||'scope:'+JSON.stringify([event.kind,event.source,event.key,event.token]),groupId,event:selected.event,path:newest?.[0]||message.topic,server:selected.server,sources,watermark:{revision:event.revision,sequence:event.sequence},withdrawn:!newest,firstSeen:old?.firstSeen??now,lastSeen:historical?old?.lastSeen??event.at:now};
+      const row={id,personaId,event,sources:{...old?.sources,[message.topic]:{event,server:message.server,generation:receipt.generation,connection:receipt.connection,seenAt:now,historical,expiry:historical?expiry:undefined}},lastSeen:now,watermark:{revision:event.revision,sequence:event.sequence},withdrawn:event.action==='withdraw'};
       this.store.data.peers[id]=row;changed=true;
       if(!old||old.event.revision!==event.revision||old.withdrawn!==row.withdrawn)this.emit('event',{type:row.withdrawn?'peer.withdrawn':old?'peer.updated':'peer.discovered',personaId,peerId:id,topicId:event.key,historical});
     }
