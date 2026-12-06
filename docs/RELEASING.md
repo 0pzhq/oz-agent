@@ -1,0 +1,47 @@
+# Releasing OZ Agent
+
+Each application release has a distinct semantic version. The CLI, API schema, package metadata, build manifest, tag, and archive name share that version. `OZ-AGENT-003` identifies the existing API and backup compatibility family; it is separate from the package version.
+
+## Prepare a version
+
+1. Update `package.json`, both root version fields in `package-lock.json`, the version literals in `src/cli.mjs` and `src/service.mjs`, and the version fields in `api/openapi.json`.
+2. Add a `## VERSION` section to [CHANGELOG.md](../CHANGELOG.md). Describe the changes people will use, with any necessary upgrade steps.
+3. Update versioned download links in the README and quickstart. Keep API documentation and both skills consistent with the implementation.
+4. Build and package the exact source tree:
+
+```sh
+npm run build
+npm run package
+npm run check
+npm test
+```
+
+Commit the source and generated `client/`, `docs/BUILD.json`, and `SHA256SUMS` together. The archive in `dist/` is a generated output and stays out of Git. The build retains its timestamp and environment metadata when inputs have not changed; packaging uses fixed archive metadata and file order.
+
+## Publish
+
+GitHub Actions runs CI for pushes and pull requests with Node.js 22 and 24. After CI completes successfully for a push to `main`, the Release workflow creates the current version's tag and release if they do not already exist. It checks out the exact commit associated with that CI run.
+
+The release contains:
+
+| Asset | Contents |
+| --- | --- |
+| `oz-agent-vVERSION.zip` | Runtime, source, catalog, API, documentation, operating skills, and installation tools |
+| `SHA256SUMS.txt` | SHA-256 of the versioned archive |
+
+The archive also includes `SHA256SUMS` for its individual files. The workflow reads the current section of `CHANGELOG.md` for release notes. Manual dispatch from `main` is available for a retry and performs the local checks before publishing.
+
+Existing published releases are left intact. A tag pointing to another commit causes publication to stop. Use a new version for changed release contents; do not move published tags or replace their assets. If an interrupted upload leaves a draft, inspect that draft before retrying.
+
+## Publish skill updates
+
+The source of the `opportunity-zone` advisory skill and the `oz-client` operating skill is this repository. Their discovery archives are documentation packages and do not contain an installed runtime or a hosted service.
+
+The existing distribution pipeline lives in [0pzhq/0pzhq.github.io](https://github.com/0pzhq/0pzhq.github.io):
+
+1. Select the exact OZ Agent commit for the release.
+2. Generate the skill source manifest and archives with that repository's `tools/knowledge` scripts. Include each skill's current reference documents and rewrite relative links for the archive layout.
+3. Commit the immutable archive bytes under the selected source commit's directory, keeping the root and `docs/` mirrors identical.
+4. Update the discovery index to URLs pinned to the archive-containing commit and the exact archive SHA-256 digests.
+
+Follow that repository's `AGENTS.md` for its publication commands and validation. Keep prior immutable archive paths available. Publish any primary-domain copy through its owning deployment repository.

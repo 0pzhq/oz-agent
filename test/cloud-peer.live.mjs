@@ -18,7 +18,7 @@ import {AgentService} from '../src/service.mjs';
 const root=dirname(dirname(fileURLToPath(import.meta.url)));
 const reverseOnly=process.argv.includes('--reverse-only');
 const controls=await mkdtemp(join(tmpdir(),'oz-cloud-peer-'));
-const evidence=join(root,reverseOnly?'qualification/cloud-node-peer-b.json':'qualification/cloud-node-peer.json');
+const evidence=join(root,reverseOnly?'test-results/cloud-node-peer-b.json':'test-results/cloud-node-peer.json');
 const statusPath=join(controls,'status.json'),commandPath=join(controls,'command.json');
 const topicId='oz:od:40040103000000000';
 const actors=[];
@@ -131,7 +131,7 @@ async function cleanup(){
 }
 process.on('SIGINT',()=>{stopping=true;});process.on('SIGTERM',()=>{stopping=true;});
 try{
-  await mkdir(join(root,'qualification'),{recursive:true});
+  await mkdir(join(root,'test-results'),{recursive:true});
   service=await new AgentService({dataDir:join(controls,'state'),bundleRoot:root,refreshCatalog:false}).open();
   service.on('diagnostic',event=>record('diagnostic',{code:event.code,message:event.message}));
   service.private.on('event',event=>{

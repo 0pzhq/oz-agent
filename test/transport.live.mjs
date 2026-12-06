@@ -24,6 +24,6 @@ try {
 } catch(error){evidence.result='BLOCKED_OR_FAILED';evidence.error={code:error.code,message:error.message};}
 finally {
  evidence.statuses={a:a.status(),b:b.status()};await Promise.all([a.stop(),b.stop()]);
- await mkdir(new URL('../qualification/',import.meta.url),{recursive:true});await writeFile(new URL('../qualification/transport-live.json',import.meta.url),JSON.stringify(evidence,null,2)+'\n');console.log(JSON.stringify(evidence,null,2));
+ await mkdir(new URL('../test-results/',import.meta.url),{recursive:true});await writeFile(new URL('../test-results/transport-live.json',import.meta.url),JSON.stringify(evidence,null,2)+'\n');console.log(JSON.stringify(evidence,null,2));
 }
 if(evidence.result!=='PASS')process.exitCode=1;

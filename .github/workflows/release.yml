@@ -1,0 +1,83 @@
+name: Release
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oz-agent-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Select unpublished version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          oz_version=$(node -p 'JSON.parse(require("fs").readFileSync("package.json", "utf8")).version')
+          [[ "$oz_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Release version must be stable semver.' >&2; exit 1; }
+          oz_tag="v$oz_version"
+          if gh release view "$oz_tag" --json isDraft --jq '.isDraft' > "$RUNNER_TEMP/oz-release-state" 2>/dev/null; then
+            if [ "$(cat "$RUNNER_TEMP/oz-release-state")" = true ]; then
+              echo 'A draft already exists for this version. Resolve that draft before retrying.' >&2
+              exit 1
+            fi
+            echo 'publish=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git show-ref --verify --quiet "refs/tags/$oz_tag"; then
+            [ "$(git rev-parse "$oz_tag^{commit}")" = "$(git rev-parse HEAD)" ] || { echo 'Existing tag points to another commit. Choose a new version.' >&2; exit 1; }
+          fi
+          echo "tag=$oz_tag" >> "$GITHUB_OUTPUT"
+          echo "version=$oz_version" >> "$GITHUB_OUTPUT"
+          echo 'publish=true' >> "$GITHUB_OUTPUT"
+      - name: Check release contents
+        if: steps.version.outputs.publish == 'true'
+        run: npm run check
+      - name: Run local checks for manual publication
+        if: steps.version.outputs.publish == 'true' && github.event_name == 'workflow_dispatch'
+        run: npm test
+      - name: Create archive and release notes
+        if: steps.version.outputs.publish == 'true'
+        run: |
+          npm run package
+          git diff --exit-code -- SHA256SUMS
+          node scripts/release-notes.mjs > "$RUNNER_TEMP/oz-release-notes.md"
+      - name: Publish versioned archive
+        if: steps.version.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OZ_TAG: ${{ steps.version.outputs.tag }}
+          OZ_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "$OZ_TAG" \
+            "dist/oz-agent-v$OZ_VERSION.zip" dist/SHA256SUMS.txt \
+            --target "$(git rev-parse HEAD)" \
+            --title "OZ Agent $OZ_TAG" \
+            --notes-file "$RUNNER_TEMP/oz-release-notes.md" \
+            --latest

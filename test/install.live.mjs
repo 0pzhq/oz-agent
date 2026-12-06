@@ -29,4 +29,4 @@ try{
  await rm(target,{recursive:true,force:true});await cp(rollback,target,{recursive:true});pid=(await run('up','--offline','--port','0')).pid;assert.equal((await run('status')).result.catalog.topicCount,7625);await stop();assert.deepEqual(await snapshot(),original);evidence.checks.push('Restoring saved application bytes preserves the same independent state directory and identities');
  evidence.result='PASS';console.log(JSON.stringify({result:evidence.result,checks:evidence.checks},null,2));
 }catch(error){evidence.result='FAIL';evidence.error=error.message;console.error(error.stack);process.exitCode=1;}
-finally{if(pid)try{process.kill(pid,'SIGTERM');}catch{}await mkdir(join(root,'qualification'),{recursive:true});await writeFile(join(root,'qualification/install-rollback.json'),JSON.stringify(evidence,null,2)+'\n');await rm(dir,{recursive:true,force:true});}
+finally{if(pid)try{process.kill(pid,'SIGTERM');}catch{}await mkdir(join(root,'test-results'),{recursive:true});await writeFile(join(root,'test-results/install-rollback.json'),JSON.stringify(evidence,null,2)+'\n');await rm(dir,{recursive:true,force:true});}

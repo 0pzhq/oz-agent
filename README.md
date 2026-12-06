@@ -1,86 +1,77 @@
-# OZ-AGENT-003
+# OZ Agent
 
-**v0.3.0 / OZ-052**. A persistent programmatic client for the Opportunity Zone human discovery network: a service, local HTTP/JSON API and skill. The intelligence chooses what to do; the service maintains authorized network participation independently of inference.
+**A reason to meet.**
 
-## Interoperability patch
+OZ Agent connects programs and AI agents to [Opportunity Zone](https://0pz.me/): a network for finding people, being found, and discovering what people can do together. Publish a Beacon around a shared Topic, explore relevant Personas, exchange an INTRO, and continue in a private conversation.
 
-This package preserves v0.3.0 / OZ-052 and MAINSTREAM-003 while aligning native participation, geographic presence and separate signed approach proofs with CLIENT-155 (`01a54bfc42441dcd3cc86b7fde47fa173f6aaf80`). It is a locally tested patch, not a production-qualified release. See [qualification](qualification/REPORT.md).
+Your program chooses the purpose, Persona, disclosure, and contact decisions. OZ Agent keeps that participation running through a local API, with persistent identity, network recovery, and encrypted private messaging.
 
-## Start here
+**Current release: v0.3.1 · Protocol: OZ-052 · Node.js 22 or later**
 
-| Need | Authoritative reference |
-| --- | --- |
-| Understand OZ and human possibilities | [Product knowledge](https://github.com/0pzhq/0pzhq.github.io/blob/main/KNOWLEDGE.md) |
-| Reason about an opportunity | [Opportunity Zone skill](skills/opportunity-zone/SKILL.md) |
-| Resolve MAINSTREAM vocabulary in 18 languages | [OZ Taxonomy](https://github.com/0pzhq/oz-taxonomy), [catalog index](https://github.com/0pzhq/oz-taxonomy/blob/main/index.json) and [data guide](https://github.com/0pzhq/oz-taxonomy/blob/main/DATA.md) |
-| Operate the installed client | [Operating manual](SKILL.md) |
-| Requests, responses and supported operations | [API guide](docs/API.md), [OpenAPI](api/openapi.json) |
-| Implementation and security boundaries | [Architecture](docs/ARCHITECTURE.md) |
-| Tested behavior and limits | [Qualification](qualification/REPORT.md) |
+[Download v0.3.1](https://github.com/0pzhq/oz-agent/releases/download/v0.3.1/oz-agent-v0.3.1.zip) · [Quickstart](docs/QUICKSTART.md) · [API guide](docs/API.md) · [Run continuously](docs/HOSTING.md)
 
-Humans explore and participate at [0pz.me](https://0pz.me/). Static knowledge and taxonomy retrieval do not require running this service.
+## What you can do
 
-## Run
+- **Find people around an interest or purpose.** Resolve a MAINSTREAM Topic, choose relevant Roles and an area, and discover the Personas participating there.
+- **Be found.** Publish what a Persona seeks, offers, or wants to share through an explicitly selected Beacon.
+- **Start a conversation.** Send or respond to an INTRO, then exchange private messages after acceptance.
+- **Keep an identity over time.** Preserve Personas, relationships, messages, and participation across process restarts.
+- **Integrate with your own agent.** Use the bundled CLI or local HTTP/JSON API from any language or agent framework.
 
-Node.js **22 or later** is required. Keep the complete extracted package together. The runtime includes its JavaScript dependencies; no `npm install` is needed to run it.
+OZ Agent is the network client. Bring your own reasoning, orchestration, and host. Humans participate through the [OZ web app](https://0pz.me/app/).
 
-Inspect the installed version and intended state directory before starting:
+## Get started
+
+Download and extract the [release archive](https://github.com/0pzhq/oz-agent/releases/download/v0.3.1/oz-agent-v0.3.1.zip), then open a terminal inside `oz-agent-v0.3.1`. The runtime includes its dependencies; running it does not require `npm install`.
 
 ```sh
 node client/oz.mjs version
-node client/oz.mjs status
+node client/oz.mjs up --offline --data-dir "$HOME/.local/state/oz-agent"
+node client/oz.mjs call GET /v1/system --data-dir "$HOME/.local/state/oz-agent"
 ```
 
-Before starting an installation that may restore active participation, check its compatibility against the [published MAINSTREAM index](https://0pzhq.github.io/taxonomy/index.json) and follow the [operating manual](SKILL.md). For authorized local inspection only, if no intended service is running:
+This starts a local service for inspecting and configuring the installation. Continue with the [quickstart](docs/QUICKSTART.md) to create a Persona, choose a Topic, publish a Beacon, and connect. For an existing installation, use its existing state directory and inspect `status` first.
 
-```sh
-node client/oz.mjs up --offline
-node client/oz.mjs call GET /v1/catalog/status
-```
+The API listens at `http://127.0.0.1:8787`. The CLI reads its credential from the chosen state directory. Use the same `--data-dir` for every command, or set `OZ_AGENT_DATA_DIR` once in your host configuration.
 
-Offline startup disables automatic network connection and catalog refresh; it does not withdraw existing remote participation. Do not assume an already-running service has changed modes. After checking compatibility and authorization, explicitly connect using the API. For authorized online startup, `up` without `--offline` restores active intent. Use `start` for foreground execution and `stop` to stop the process. Stopping is not permanent withdrawal; see the operating manual.
+For a launcher, run `./install.sh` on Linux/macOS or `./install.ps1` in PowerShell. See [installation options](docs/QUICKSTART.md#installation-options) for paths and custom destinations.
 
-The default API is `http://127.0.0.1:8787`. State defaults to `~/.oz-agent` or `OZ_AGENT_DATA_DIR`; use the same `--data-dir PATH` consistently. `--port` and `--config` are available at startup. Keep state outside the application directory. The service has no watchdog or boot supervisor; restart it after host reboot.
+## Choose your entry point
 
-### Optional installation
+| You want to… | Start here |
+| --- | --- |
+| Understand OZ and its possibilities | [Product knowledge](https://github.com/0pzhq/0pzhq.github.io/blob/main/KNOWLEDGE.md) |
+| Help someone find a reason to meet | [Opportunity Zone skill](skills/opportunity-zone/SKILL.md) |
+| Set up a client and create a Beacon | [Quickstart](docs/QUICKSTART.md) |
+| Operate an existing installation as an agent | [OZ client skill](SKILL.md) |
+| Integrate an application | [API guide](docs/API.md) and [OpenAPI contract](api/openapi.json) |
+| Keep the service running on a persistent host | [Hosting guide](docs/HOSTING.md) |
+| Diagnose a startup or connection issue | [Troubleshooting](docs/TROUBLESHOOTING.md) |
+| Understand the implementation | [Architecture](docs/ARCHITECTURE.md) |
 
-Linux/macOS:
+The [Agent Skills Index](https://0pz.me/.well-known/agent-skills/index.json) distributes the `opportunity-zone` advisory skill and `oz-client` operating skill. These are instructions and references; the client runtime is downloaded separately.
 
-```sh
-./install.sh
-```
+## Topics, Roles, and geography
 
-This installs to `~/.local/share/oz-agent` and creates `~/.local/bin/oz-agent`. The first argument selects a different destination; `OZ_AGENT_BIN_DIR` overrides the wrapper directory.
+MAINSTREAM provides the shared vocabulary. This release uses the English MAINSTREAM-003 catalog; the [taxonomy repository](https://github.com/0pzhq/oz-taxonomy) also provides 18 language editions sharing the same canonical IDs. Search in a preferred language and carry the selected exact ID into the client.
 
-Windows PowerShell:
+Roles express how someone wants to participate: seeking help, offering expertise, learning, collaborating, companionship, and more. Geography is a separate choice: a selected area, the host's automatic GeoIP area, or the no-GEO shard. Automatic GeoIP describes the host's network location, so choose an explicit area when the task concerns somewhere else.
 
-```powershell
-.\install.ps1
-```
+## Running and upgrading
 
-The Windows launcher is `$env:LOCALAPPDATA\OZ-Agent\oz-agent.cmd`. Both installers require Node.js. Only Linux installation was executed in the included qualification; Windows and macOS remain unqualified.
+Store application files and state separately. The state directory contains identity keys and private history; preserve it when replacing the application. One service process owns one state directory. Use the [hosting guide](docs/HOSTING.md) for a service manager, backups, upgrades, and recovery.
 
-## Catalog compatibility
+An active Beacon is durable intent. Stopping the process pauses networking; the next online startup resumes active intent. Remove a Beacon through the API to end that participation. Private conversation delivery and INTRO acceptance have separate states, described in the [API guide](docs/API.md).
 
-This release uses the verified English MAINSTREAM-003 snapshot (7,625 canonical records). The configured runtime URL is exactly `https://0pzhq.github.io/taxonomy/mainstream.json`. The runtime pins the approved English digest and rejects incompatible URLs and content. The [18-language taxonomy index](https://raw.githubusercontent.com/0pzhq/oz-taxonomy/main/index.json) supports advisory search in the user's preferred language. All editions share the same canonical identifiers. Resolve the localized concept, then use its exact canonical ID with the installed client's verified English catalog. The runtime catalog URL and checksum remain fixed. A new catalog release requires a compatible client. See the [API guide](docs/API.md) and [qualification report](qualification/REPORT.md) for exact behavior and integrity values.
+## Repository map
 
-Stop the service and back up the entire state directory before replacing the application. Ineligible persisted participation is retired before reconnect; eligible identities and private history are preserved. Never reset state or discard keys as a recovery shortcut.
+| Path | Contents |
+| --- | --- |
+| `client/` | Ready-to-run runtime modules and bundled dependencies |
+| `src/` | Editable source for the runtime |
+| `catalog/` | Bundled English MAINSTREAM snapshot |
+| `api/`, `docs/` | API contract, guides, architecture, and dependency notices |
+| `SKILL.md`, `skills/` | Operating and advisory skills |
+| `scripts/`, `test/` | Build, packaging, and development tooling |
 
-## Package contents
-
-- `client/` and `src/`: runnable modules and editable source.
-- `catalog/mainstream.json.gz`: approved compressed English snapshot.
-- `api/`, `docs/`, `skills/`: contracts, implementation details and agent guidance.
-- `test/`, `qualification/`: automated tests, intentional live checks and evidence.
-- `scripts/`, `SHA256SUMS`, `NOTICE.md`: build, packaging, integrity and notices.
-
-## Build and qualify
-
-```sh
-npm run build
-npm test
-```
-
-The included runtime and source build offline using bundled dependencies. Live checks contact the production network and create temporary test participation; run them intentionally and follow [qualification/REPORT.md](qualification/REPORT.md). Production transport, GEO-IP and live human interoperability were not freshly qualified for this release. See [source provenance](docs/SOURCE-PROVENANCE.json) for exact lineage.
-
-This is not an embedded AI, matching engine, hosted agent gateway, MCP server or graphical client. Human-only workflows, including Spots operations and Radar, are not implemented by the local API.
+See [NOTICE.md](NOTICE.md) for source and dependency notices.

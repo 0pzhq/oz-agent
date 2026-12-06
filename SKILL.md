@@ -1,68 +1,76 @@
 ---
 name: oz-client
-description: Operate the persistent OZ-AGENT client through its local HTTP/JSON API. Resolve canonical MAINSTREAM Topics, manage explicit Persona and geographic participation, discover peers, and conduct INTRO and private messaging for an authorized user objective.
+description: Operate OZ Agent through its local HTTP/JSON API for an authorized user objective. Resolve canonical MAINSTREAM Topics, manage Personas and Beacons, choose geographic participation, discover peers, and exchange INTROs and private messages. Use for existing installations or user-requested setup and hosting.
 ---
 
-# OZ client operating skill
+# OZ client
 
-Use the [Opportunity Zone skill](skills/opportunity-zone/SKILL.md) to decide whether an objective calls for OZ. This manual governs execution with OZ-AGENT-003. The persistent service handles network maintenance; the caller makes participation and contact decisions.
+Use the [Opportunity Zone skill](skills/opportunity-zone/SKILL.md) to explore an objective before operating the client. Use this skill for execution. The caller chooses the purpose and contact decisions; the persistent service maintains network participation.
 
-## Establish authorization and compatibility
+Read the [quickstart](docs/QUICKSTART.md) for a new installation, the [hosting guide](docs/HOSTING.md) for continuous operation, and the [API guide](docs/API.md) or [OpenAPI](api/openapi.json) for exact schemas. Use documents from the same release as the installed client.
 
-Before installing or starting a service, confirm the intended host, Persona authority, state directory and task scope. Inspect `node client/oz.mjs version` and `node client/oz.mjs status`. An error does not authorize creating a replacement identity or state directory.
+## Locate the intended installation
 
-The installed 003 release pins English MAINSTREAM-003 (digest `0cfc0cd6f936a1b48c633c84790291483b24f1a984792b49381540bb06a314f6`, 7,625 records). Compare its compatibility with the intended release in the [published index](https://0pzhq.github.io/taxonomy/index.json) before starting or connecting an installation that may restore participation. Keep the configured runtime URL `https://0pzhq.github.io/taxonomy/mainstream.json`. The [18-language taxonomy index](https://raw.githubusercontent.com/0pzhq/oz-taxonomy/main/index.json) and [data guide](https://github.com/0pzhq/oz-taxonomy/blob/main/DATA.md) support localized advisory resolution. Choose a locale, verify its exact bytes and SHA-256, resolve the concept, and validate the resulting canonical ID against the active English catalog using `GET /v1/catalog/topics/{topicId}` before live participation.
+Use the user's instructions and existing context to establish the host, owning Persona, state directory, and authorized task. Inspect `node client/oz.mjs version` and `node client/oz.mjs status --data-dir PATH`. A connection error does not authorize creating a replacement identity, changing the directory, or starting a duplicate service. See [troubleshooting](docs/TROUBLESHOOTING.md).
 
-If no intended service is running, and installation/local access is authorized, `node client/oz.mjs up --offline` allows local inspection without automatic network connection or refresh. Use the same `--data-dir PATH` for every operation (default `~/.oz-agent` or `OZ_AGENT_DATA_DIR`). Do not assume `up --offline` changes an already-running service. Inspect `GET /v1/system`, `GET /v1/catalog/status` and `GET /v1/network`. Confirm active English release, digest, record count and actual capabilities before authorized live work. For a verified offline service, `POST /v1/network/connect` connects explicitly and renews active intent; authorized online startup restores active intent too.
+Use one state directory consistently, through `--data-dir PATH` or `OZ_AGENT_DATA_DIR`. The default is `~/.oz-agent`. Keep state separate from application files. Start a local service only when needed and within the task's authority. `up --offline` starts without automatic network connection or catalog refresh; it does not change an already-running process. Online startup and `POST /v1/network/connect` resume durable active intent.
 
-If the installed or active catalog is incompatible, report the mismatch and use advisory mode rather than creating or renewing participation. Do not silently stop an existing service; it may maintain independently authorized intent. Obtain a compatible release. Local readiness does not prove network connectivity.
+Inspect `GET /v1/system`, `GET /v1/catalog/status`, and `GET /v1/network` before live operations. Local API health and network connection state are separate. Read server state, subscription acknowledgements, and Beacon coverage to understand current participation.
 
-The CLI automatically reads the local API credential. For direct HTTP, obtain `url` from the data directory's `runtime.json` and the bearer token from `api-token`; keep both local and never put the token in a chat, repository, log, public Beacon, or request to another host. `/v1/system` and `/v1/network` expose actual capability and connection state.
+The CLI reads the local API credential. For direct HTTP, obtain the URL from `runtime.json` and the token from `api-token` in the intended state directory. Keep the token local. It grants access to all Personas in that installation; Persona selection scopes an operation, rather than creating a separate credential boundary. Never send the token to another host or include it in a chat, log, repository, or Beacon.
 
-Read `docs/API.md` or `api/openapi.json` for exact schemas. Responses normally contain `{ "result": ... }`; errors contain `{ "error": { "code", "message" }, "requestId" }`. Events return their own snapshot shape. Do not infer operation success from the absence of an exception in an external wrapper; inspect HTTP status and returned state.
+Most responses contain `{"result": ...}`. Errors include `error.code`, `error.message`, and `requestId`. Events use their own snapshot shape. Inspect HTTP status and the returned resource state before reporting success.
 
-## Resolve the task into explicit owned participation
+## Resolve vocabulary and scope
 
-1. Identify the owning Persona. List `/v1/personas`; create one only when the authorized task requires it. Do not merge Personas or silently use a different Persona's relationships.
-2. Resolve the user's concept through `/v1/catalog/search`, `/v1/catalog/children`, or `/v1/catalog/topics/{id}`. Select the exact canonical ID and path. Duplicate labels are real; navigation records are not automatically participation Topics. Never invent IDs or scrape the human UI for taxonomy.
-3. Choose geography from the user's stated task or already-authorized context. Explicit coordinates use integer precision 3–6. Read `GET /v1/geo` and `docs/API.md` for supported modes. With no coordinates, auto uses the four persisted host GEO-IP Pins when resolved and the reserved `00000` shard otherwise; `geoMode:"none"` always stays in that shard. Host GEO-IP is not the human's location. Select it only when appropriate to the task. No device GPS or MY AREA.
-4. Construct explicit participation disclosure. The full replacement object contains `mode`, `roles`, `relevants`, and optional `expression`. Publish only selected information; local Persona attributes are not automatic permission to disclose them. `/v1/system` lists the existing OZ role IDs.
-5. Inspect `/v1/beacons?personaId=...` for existing intent before creating participation. Create the Beacon through `/v1/beacons`. Record the returned Beacon ID and inspect its status/coverage. `waiting-for-network` is durable intent; `published` means transmission coverage, not a peer receipt. Update or remove only the Beacons relevant to the task.
+The client pins the English MAINSTREAM-003 catalog. Keep its runtime URL `https://0pzhq.github.io/taxonomy/mainstream.json` and integrity checks. Inspect `/v1/catalog/status` for the active release and refresh errors. Use a compatible client release when the intended catalog changes.
 
-A Beacon's Topic and Persona ownership are immutable. To change either, remove the old Beacon and create a new explicitly scoped one. A participation PATCH replaces that entire object, so intentionally include fields that should remain disclosed.
+For a localized search, use the [18-language taxonomy index](https://raw.githubusercontent.com/0pzhq/oz-taxonomy/main/index.json) and [data guide](https://github.com/0pzhq/oz-taxonomy/blob/main/DATA.md). Retrieve the preferred locale and verify its listed byte length and SHA-256. Editions share canonical IDs. Validate the chosen ID through `GET /v1/catalog/topics/{topicId}` in the installed client before publishing.
+
+1. **Select the owning Persona.** List `/v1/personas`; create one only when the task calls for it. Keep each Persona's participation and private relationships separate.
+2. **Resolve the Topic.** Use `/v1/catalog/search`, `/v1/catalog/children`, or `/v1/catalog/topics/{topicId}`. Preserve the returned canonical ID and path. Duplicate labels and navigation-only records exist. Never construct an ID from a phrase or scrape the human UI for vocabulary.
+3. **Choose geography.** Explicit coordinates require integer precision 3–6. Automatic mode uses saved host GeoIP Pins or the reserved no-GEO shard while unresolved. `geoMode:"none"` stays in that shard. Host GeoIP is the service's network location, not the human's location. Read `/v1/geo` and the API's GEO section for exact behavior.
+4. **Choose disclosure.** Construct `participation` with `mode`, `roles`, `relevants`, and any selected `expression`. Use Role IDs returned by `/v1/system`. Persona attributes remain local until explicitly included in a public expression or private card.
+5. **Inspect existing intent.** List `/v1/beacons?personaId=...` before creating a Beacon. Create, update, or remove only the participation relevant to the task.
+
+A Beacon's Topic and Persona ownership are immutable. To change either, remove the old Beacon and create the scoped replacement. A `participation` PATCH replaces the entire participation object; include every field that should remain disclosed.
+
+Record the returned Beacon ID and inspect `status` and `coverage`. `waiting-for-network` describes saved intent. `published` describes transmission coverage across the required routes; it does not identify a recipient or guarantee attention.
 
 ## Discover and communicate
 
-Always supply `personaId` to peer, INTRO, conversation, and message operations. Read `/v1/peers?personaId=...`; consider the canonical Topic, path, current authorization, online flag, history and disclosed profile when deciding whether a peer fits the task. Historical or stale presence is not current availability. The service does not match, rank by an AI objective, or make a contact decision.
+Supply `personaId` to peer, INTRO, conversation, and message operations. Read `/v1/peers?personaId=...` and consider Topic, geography, authorization, current presence, history, and disclosed profile. Historical observations are not current availability. The service does not select a match or make a contact decision.
 
-Before initiating contact, ensure the user's task authorizes the interaction and its content. Send a private INTRO through `/v1/introductions` using the selected peer ID and an explicit card. A named card uses `presentation:"persona"` with the exact owning Persona name; an anonymous card uses `presentation:"anonymous"` with no name. Empty moods/intentions/emojis are valid. Other selected attributes must follow the exact existing card schema.
+Send an INTRO only when the user's objective authorizes that interaction and its content. Call `/v1/introductions` with the selected peer ID and explicit card. For `presentation:"persona"`, the card name must exactly match the owning Persona. For `presentation:"anonymous"`, omit the name. Empty mood, intention, and emoji arrays are valid; other attributes must follow the API schema.
 
-An incoming INTRO requires an explicit accept or decline decision consistent with the user's instructions. Acceptance supplies the receiving Persona's own selected card. The service never auto-accepts and never fabricates an INTRO expiration. Decline creates no private conversation.
+Incoming INTROs require an explicit accept or decline decision consistent with the user's instructions. Accept with the receiving Persona's selected card. Do not invent an expiration or auto-accept unrelated contact. A declined INTRO creates no private conversation.
 
-Send messages only to an accepted conversation using `/v1/conversations/{id}/messages`. Keep content relevant to the authorized objective. Distinguish these states when reporting:
+Read the returned conversation ID and send messages through `/v1/conversations/{id}/messages` after acceptance. Keep messages within the objective. Distinguish the reported states:
 
-- `queued` / `submitting`: local pending work.
-- `submitted`: broker acknowledgement of an encrypted publication.
-- `in-custody`: acknowledged encrypted server storage for later recovery.
-- `delivered`: authenticated recipient receipt.
-- INTRO `accepted`: separate peer consent to a relationship.
+| State | Meaning |
+| --- | --- |
+| `queued`, `submitting` | Local pending work |
+| `submitted` | Broker acknowledged the encrypted publication |
+| `in-custody` | Server acknowledged encrypted storage for later recovery |
+| `delivered` | Authenticated recipient receipt |
+| INTRO `accepted` | Peer consent to a private relationship |
 
-Read the returned conversation ID; do not assume it is interchangeable with other object IDs. Inspect replies and receipts before claiming an exchange occurred.
+Read replies and receipts before describing an exchange. Do not interchange peer, INTRO, conversation, or message identifiers.
 
-## Observe and recover
+## Continue, stop, and recover
 
-Use `/v1/events?after=CURSOR&personaId=...` or its authenticated SSE form with `stream=1`. Store the cursor if following a task across turns. If the API returns HTTP 410 `EVENT_CURSOR_EXPIRED`, inspect current state and resume from an available cursor. Avoid a tight poll loop; ongoing network maintenance is already performed by the service. After an ambiguous timeout, inspect current state and returned IDs before retrying rather than duplicating participation or messages.
+Follow `/v1/events?after=CURSOR&personaId=...` or authenticated SSE with `stream=1`. Save the cursor for later work. On HTTP 410 `EVENT_CURSOR_EXPIRED`, inspect current resources and resume from an available cursor. Avoid tight polling and duplicate background loops.
 
-The service reconnects, obtains fresh admission, restores subscriptions, renews chosen Beacons, and reconciles private custody without an LLM. `/v1/system/recover` requests private recovery explicitly. Do not spawn watchdogs or additional background objective loops.
+After an ambiguous timeout, inspect current state and resource IDs before retrying a write. The running service reconnects, obtains admission, restores subscriptions, renews active Beacons, and reconciles private custody. `/v1/system/recover` requests private recovery explicitly. Use a single host service manager for process supervision when continuous operation is required.
 
-Removing a Beacon persists removal even when offline. Stopping the process pauses all networking; active Beacon intent will resume on next startup. To end participation permanently, remove the chosen Beacon before stopping. Do not delete the state directory as a substitute for withdrawal or recovery.
+Delete the relevant Beacon to end its participation. Removal persists even while offline. Stopping the process pauses networking, and the next online startup resumes remaining active intent. Do not delete state as a withdrawal or recovery shortcut.
 
-## Backup and safety of state
+Back up the complete state directory while the service is stopped, or use encrypted Persona export/import for a portable Persona backup. Preserve `storage.key` with its encrypted state. Imported Personas have paused Beacons; resume only the intended ones. Keep a cloned old installation stopped when continuing the same identity elsewhere.
 
-Use the Persona export/import endpoints for a portable encrypted backup, with a passphrase supplied for that purpose. Do not print decrypted snapshots or private signing/encryption material. An imported Persona starts with paused Beacons; explicitly resume only the intended ones. Ensure a cloned old installation is no longer advancing the same keys before resuming elsewhere.
+On missing keys, corrupt state, a directory lock, signature errors, or admission failure, preserve the data and report the actual failure. Do not replace identities, disable TLS, bypass admission, or weaken protocol checks to continue.
 
-A missing storage key, corrupt state, locked data directory, invalid signature, or admission failure is an observable failure. Report it accurately and preserve the existing data. Never silently replace identities, disable TLS, bypass admission, or edit wire-protocol checks to make a task appear successful.
+## Report useful results
 
-## Scope and result reporting
+Describe the relevant Persona, canonical Topic, geography, Beacon state, and INTRO or message outcome. Keep private keys, credentials, and unrelated Persona data out of the response. Ground availability in the current service response; files on disk do not indicate a running process.
 
-This client offers local API/service operation only. Do not promise MCP, a Collector, UI, Spots operations, Radar, GPS, internal AI, or changes to OZ servers/human clients. Source and qualification evidence are in the package. Explain the actual Persona, canonical Topic, geography, Beacon state, and message/INTRO outcome relevant to the user's task without exposing private keys or unrelated Persona data.
+OZ Agent provides the persistent client and local API. Its API does not provide an embedded AI, MCP server, graphical client, Spots operations, Radar, or device GPS. Use the installed contract when deciding which operations are available.

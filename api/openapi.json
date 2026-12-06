@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "OZ-AGENT-003 local API",
-    "version": "0.3.0",
+    "version": "0.3.1",
     "description": "Persistent programmatic OZ-052 client. Loopback HTTP control plane for owned Personas, explicit, automatic and no-GEO Beacons, verified peers, Introduction decisions and encrypted private messaging. Uses the canonical English MAINSTREAM JSON. Every route except /health requires the local Bearer token. Browser Origin requests are rejected. This schema describes the implemented release; source validation applies additional canonical and cryptographic constraints."
   },
   "servers": [
@@ -4026,7 +4026,7 @@
             "const": "OZ-AGENT-003"
           },
           "version": {
-            "const": "0.3.0"
+            "const": "0.3.1"
           },
           "protocol": {
             "const": "OZ-052"

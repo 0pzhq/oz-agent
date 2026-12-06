@@ -1,8 +1,8 @@
-# OZ-AGENT-003 architecture
+# OZ Agent architecture
 
 OZ-AGENT-003 is a persistent native client controlled through a loopback JSON API and command-line entry point. A caller selects a Persona, resolves an authoritative Topic, supplies the Beacon's geography and disclosure, then explicitly decides whether to introduce that Persona to a discovered peer. Accepted Introductions enable private messaging.
 
-The implementation follows the current OZ-AGENT product specification and the user's MAINSTREAM JSON simplification. The exact source lineage, inspected product pages, input hashes, and copied protocol byte ranges are recorded in [SOURCE-PROVENANCE.json](SOURCE-PROVENANCE.json). The root README and OpenAPI schema describe the executable interface.
+The native runtime uses OZ-052 and the canonical MAINSTREAM catalog. Source origins and reused protocol modules are recorded in [SOURCE-PROVENANCE.json](SOURCE-PROVENANCE.json). The [API guide](API.md) and [OpenAPI schema](../api/openapi.json) describe the executable interface.
 
 ## Runtime boundaries
 
@@ -62,7 +62,7 @@ Changing geography records withdrawal work for the old routes. Removing a Beacon
 
 Publications use the actual extracted participation codec, 15-second renewal scheduling and a 45-second signed live lease by default. Before advertising a directed address, the private client waits for the corresponding QoS 1 mailbox subscription acknowledgement; a sender likewise prepares its reply inbox before sending INTRO. A Beacon's reported coverage is tracked per server, exact path, lease expiry, and connection generation. MQTT QoS 0 publication is a transport submission; it is not an application receipt from a remote peer.
 
-### CLIENT-155 interoperability patch
+### Signed presence and approach proofs
 
 Native participation events are signed without an inline `intro` field. An `oz-approach-1` proof is separately signed on the exact Topic route and bound to the unchanged event signature, path, identity, revision and lease. The physical base route uses the existing `oz-topic-presence-1` wrapper; it never includes the approach address. Base-route and exact-route renewal clocks are independent. Incoming wrappers must verify both signatures and pass current exact-route authorization and native lease checks; standalone contact proofs cannot create peers. Legacy inline-address packets remain supported on ingress. The existing replay checks and encrypted state format remain intact.
 
@@ -86,7 +86,7 @@ The caller supplies a Beacon's public participation fields explicitly. Saving Pe
 
 INTRO retains the existing `key`, `token`, and `revision` origin contract. The recipient checks that those values still refer to its active Beacon and the addressed signing identity. The implementation does not add incompatible origin fields to the wire format. INTRO pending state has no automatic application expiry. Relay custody expiry, MQTT submission, delivery acknowledgement, acceptance, decline, and cancellation have separate meanings. A decline creates no conversation; messages require an accepted relationship.
 
-The native private codec implements the inherited directed P-256/HPKE protocol. Tests seal packets with the exact extracted human-client codec and open them with the native codec, then reverse the direction. The harness verifies wire compatibility while injecting keys and delivery callbacks; it is not a running human browser or proof of every browser lifecycle behavior.
+The native private codec implements the directed P-256/HPKE protocol. Pair endpoints sign and encrypt messages for the recipient; authenticated receipts update the durable delivery state.
 
 ## Persistence and recovery
 
@@ -96,10 +96,8 @@ Persona export uses a separately authenticated AES-GCM envelope with a scrypt-de
 
 The service keeps a bounded event log and cursor. An expired cursor is reported explicitly so callers can resynchronize from current objects. Durable private outbox and custody state distinguish local admission of a request from successful network delivery and allow recovery after an interrupted process or connection.
 
-## Source and qualification limits
+## Build and distribution
 
-The inspected human reference was assembled from the complete **OZ-CLIENT-076 SOURCE**, followed by **081** and **082** overlays. The resulting build metadata reports 082, but the intermediate complete 080 baseline was not available. The provenance manifest records this gap and identifies exactly which source archive supplies each reused file. It does not certify a complete unmodified 082 source tree.
+`src/` contains the maintained application modules. The build copies them into the self-contained `client/` module graph and records their sizes and SHA-256 hashes in [BUILD.json](BUILD.json). The CLI and service report the package version; the `OZ-AGENT-003` family identifier remains part of the API and backup compatibility contract.
 
-003 qualification includes local regression, exact catalog identity, rejection of unapproved bytes and persisted-participation retirement. See [qualification/REPORT.md](../qualification/REPORT.md) for executed tests and boundaries.
-
-The release's executable tests and qualification records are the evidence for the implemented paths. The artifact does not claim a security audit, load certification, full human UI parity, or exhaustive interoperability with every human-client workflow.
+The runtime uses bundled dependencies and the compressed canonical catalog without requiring a package-manager install. Versioned releases contain the source, executable modules, API schema, operating skills, and installation tools. See [Releasing](RELEASING.md) for the packaging workflow and [Hosting](HOSTING.md) for persistent operation.

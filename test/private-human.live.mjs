@@ -27,8 +27,8 @@ import { randomUUID, createHash } from 'node:crypto';
 import { AgentService } from '../src/service.mjs';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
-const output=resolve(process.env.OZ_HUMAN_EVIDENCE??join(root,'qualification/private-human-live.json'));
-const appURL=process.env.OZ_HUMAN_APP_URL??'https://0pzhq.github.io/app/';
+const output=resolve(process.env.OZ_HUMAN_EVIDENCE??join(root,'test-results/private-human-live.json'));
+const appURL=process.env.OZ_HUMAN_APP_URL??'https://0pz.me/app/';
 const run=process.argv.includes('--run');
 const evidence={schema:1,product:'OZ-AGENT-003',test:'native-human-application-interoperability',startedAt:new Date().toISOString(),status:'running',requestedRun:run,applicationURL:appURL,topic:{id:'oz:od:40040103000000000',label:'Chess'},geography:{latitude:0,longitude:0,precision:5,reason:'The human client permits newly created Pins only up to precision 5.'},cases:[],qualification:{nativeBrowser:false,humanApplication:false,introBothDirections:false,recipientReceipts:false},errors:[]};
 let browser,phase='browser-preflight';

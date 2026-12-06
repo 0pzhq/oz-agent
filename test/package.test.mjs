@@ -1,11 +1,73 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,cp,readFile,rm,access} from 'node:fs/promises';
+import {mkdtemp,cp,readFile,rm,access,writeFile,appendFile,utimes,symlink,readdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 const exec=promisify(execFile),sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+
+async function releaseFixture(t) {
+ const directory=await mkdtemp(join(tmpdir(),'oz-release-'));
+ t.after(()=>rm(directory,{recursive:true,force:true}));
+ const root=join(directory,'application');
+ await cp(resolve('.'),root,{recursive:true,filter:path=>!path.slice(resolve('.').length).split(/[\\/]/).some(part=>['.git','node_modules','dist','test-results','qualification','__pycache__'].includes(part))});
+ const run=(...args)=>exec('python3',[join(root,'scripts/package.py'),...args],{cwd:root,timeout:20000});
+ await exec(process.execPath,[join(root,'scripts/build.mjs')],{cwd:root,timeout:20000});
+ return {directory,root,run};
+}
+
+test('release archives are versioned, reproducible, and covered by the package manifest',async t=>{
+ const {directory,root,run}=await releaseFixture(t);
+ const {version}=JSON.parse(await readFile(join(root,'package.json'),'utf8'));
+ const first=join(directory,'first'),second=join(directory,'second');
+ await run('--output-dir',first);
+ await utimes(join(root,'README.md'),new Date(),new Date());
+ await run('--output-dir',second);
+ const filename=`oz-agent-v${version}.zip`;
+ assert.deepEqual(await readFile(join(first,filename)),await readFile(join(second,filename)));
+ const checked=await exec('python3',['-c',[
+  'import hashlib,sys,zipfile',
+  'with zipfile.ZipFile(sys.argv[1]) as z:',
+  ' names=z.namelist(); prefix=sys.argv[2]+"/"',
+  ' assert all(n.startswith(prefix) for n in names)',
+  ' assert all(part not in {".git","node_modules","qualification","test-results","dist"} for n in names for part in n.split("/"))',
+  ' manifest=z.read(prefix+"SHA256SUMS").decode().splitlines()',
+  ' assert len(manifest)+1==len(names)',
+  ' for line in manifest:',
+  '  digest,path=line.split("  ",1)',
+  '  assert hashlib.sha256(z.read(prefix+path)).hexdigest()==digest',
+  ' assert (z.getinfo(prefix+"client/oz.mjs").external_attr>>16)&0o777==0o755',
+ ].join('\n'),join(first,filename),`oz-agent-v${version}`],{timeout:20000});
+ assert.equal(checked.stderr,'');
+ await run('--check');
+ await appendFile(join(root,'README.md'),'\nChanged documentation.\n');
+ await assert.rejects(run('--check'),/SHA256SUMS is stale/);
+});
+
+test('release packaging rejects private artifacts and symlinks in distributable directories',async t=>{
+ const {directory,root,run}=await releaseFixture(t);
+ const privateFile=join(root,'docs/api-token');
+ await writeFile(privateFile,'not-a-real-token');
+ await assert.rejects(run('--manifest-only'),/Unexpected private or temporary artifact/);
+ await rm(privateFile);
+ if(process.platform!=='win32'){
+  await writeFile(join(directory,'outside.txt'),'outside package');
+  await symlink(join(directory,'outside.txt'),join(root,'docs/linked.txt'));
+  await assert.rejects(run('--manifest-only'),/Unexpected private or temporary artifact/);
+ }
+});
+
+test('rebuild preserves stable metadata and removes obsolete runtime files',async t=>{
+ const {root}=await releaseFixture(t);
+ const before=await readFile(join(root,'docs/BUILD.json'));
+ await writeFile(join(root,'client/obsolete.mjs'),'export const obsolete=true;\n');
+ await assert.rejects(exec(process.execPath,[join(root,'scripts/check.mjs')],{cwd:root}),/exactly the source modules/);
+ await exec(process.execPath,[join(root,'scripts/build.mjs')],{cwd:root});
+ assert.deepEqual(await readFile(join(root,'docs/BUILD.json')),before);
+ assert(!(await readdir(join(root,'client'))).includes('obsolete.mjs'));
+ await exec(process.execPath,[join(root,'scripts/check.mjs')],{cwd:root});
+});
 
 test('bundled CLI launches alone without node_modules, persists state, and shuts down its detached service',async()=>{
  const directory=await mkdtemp(join(tmpdir(),'oz-bundle-')),data=join(directory,'state'),root=join(directory,'application');let pid;

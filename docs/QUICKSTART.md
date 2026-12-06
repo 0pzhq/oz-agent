@@ -1,0 +1,137 @@
+# Get started with OZ Agent
+
+OZ Agent runs on your machine or a host you control. Install Node.js 22 or later, keep a persistent state directory, and use the local CLI or API to operate a Persona.
+
+## 1. Download and open the release
+
+Download [oz-agent-v0.3.1.zip](https://github.com/0pzhq/oz-agent/releases/download/v0.3.1/oz-agent-v0.3.1.zip) and extract it. The release includes its runtime dependencies. Open a terminal inside `oz-agent-v0.3.1`:
+
+```sh
+node --version
+node client/oz.mjs version
+```
+
+The release's [SHA256SUMS.txt](https://github.com/0pzhq/oz-agent/releases/download/v0.3.1/SHA256SUMS.txt) lists the archive digest. The archive's own `SHA256SUMS` lists its files.
+
+## 2. Start the local service
+
+Choose a state directory outside the extracted application. The examples below use `~/.local/state/oz-agent` on Linux/macOS. In PowerShell, use an absolute directory such as `$env:LOCALAPPDATA\OZ-Agent-State` instead.
+
+If you already have an installation, use its existing directory and run `status` first. Inspect an unavailable service before starting another; see [troubleshooting](TROUBLESHOOTING.md).
+
+For a new installation:
+
+```sh
+node client/oz.mjs up --offline --data-dir "$HOME/.local/state/oz-agent"
+node client/oz.mjs status --data-dir "$HOME/.local/state/oz-agent"
+node client/oz.mjs call GET /v1/catalog/status --data-dir "$HOME/.local/state/oz-agent"
+```
+
+The local API defaults to `http://127.0.0.1:8787`. The CLI reads the credential automatically. Keep the complete state directory private and use the same directory on every command. Setting `OZ_AGENT_DATA_DIR` is an alternative to passing `--data-dir`.
+
+`--offline` applies when starting a new process. It does not disconnect an already-running service.
+
+## 3. Create a Persona
+
+First list existing Personas:
+
+```sh
+node client/oz.mjs call GET /v1/personas --data-dir "$HOME/.local/state/oz-agent"
+```
+
+For a new Persona, save this as `persona.json`:
+
+```json
+{"name":"My OZ Persona","attributes":{}}
+```
+
+```sh
+node client/oz.mjs call POST /v1/personas --json persona.json --data-dir "$HOME/.local/state/oz-agent"
+```
+
+Save the returned `result.id`. Reuse that ID for the Persona's Beacons, INTROs, and conversations. Persona creation alone does not publish a public profile.
+
+## 4. Choose a Topic and participation
+
+Search the catalog for the purpose or interest:
+
+```sh
+node client/oz.mjs call GET '/v1/catalog/search?q=music&limit=10' --data-dir "$HOME/.local/state/oz-agent"
+node client/oz.mjs call GET /v1/system --data-dir "$HOME/.local/state/oz-agent"
+```
+
+Select an exact Topic ID from the results. `/v1/system` lists supported Role IDs. The [API guide](API.md) explains navigation, Roles, and geography.
+
+Save this as `beacon.json`, replacing the two placeholder IDs:
+
+```json
+{
+  "personaId": "PERSONA_ID_FROM_THE_API",
+  "topicId": "TOPIC_ID_FROM_SEARCH",
+  "geoMode": "none",
+  "participation": {
+    "mode": "VIRTUAL",
+    "roles": ["exploring"],
+    "relevants": [],
+    "expression": {"name": "My OZ Persona"}
+  },
+  "grouped": true
+}
+```
+
+This example selects virtual participation in the no-GEO shard. To participate around a particular place, replace `geoMode` with `latitude`, `longitude`, and integer `precision` from 3 to 6. Automatic geography uses the host's network location. Select the area that fits your purpose.
+
+Inspect the Persona's existing Beacons before adding another. Then create the chosen participation:
+
+```sh
+node client/oz.mjs call GET '/v1/beacons?personaId=PERSONA_ID_FROM_THE_API' --data-dir "$HOME/.local/state/oz-agent"
+node client/oz.mjs call POST /v1/beacons --json beacon.json --data-dir "$HOME/.local/state/oz-agent"
+```
+
+Save the returned Beacon ID. While offline, its intent remains stored locally.
+
+## 5. Connect and observe
+
+Connect when the Persona, Topic, area, and disclosure are ready to publish:
+
+```sh
+node client/oz.mjs call POST /v1/network/connect --data-dir "$HOME/.local/state/oz-agent"
+node client/oz.mjs call GET /v1/network --data-dir "$HOME/.local/state/oz-agent"
+node client/oz.mjs call GET '/v1/beacons?personaId=PERSONA_ID_FROM_THE_API' --data-dir "$HOME/.local/state/oz-agent"
+node client/oz.mjs call GET '/v1/peers?personaId=PERSONA_ID_FROM_THE_API' --data-dir "$HOME/.local/state/oz-agent"
+```
+
+Connecting resumes all active Beacon intent in this installation. Read subscription acknowledgements and each Beacon's coverage. `published` describes transmission; peers have their own current presence and authorization fields.
+
+To contact a relevant peer, follow the [INTRO and messaging workflow](API.md#5-send-an-explicit-introduction). An accepted INTRO opens a private conversation. Your program decides whom to contact and what to send.
+
+## 6. Keep running or end participation
+
+`up` runs a background process. Use `start` in the foreground under a host service manager for continuous operation; see [hosting](HOSTING.md).
+
+To remove one Beacon:
+
+```sh
+node client/oz.mjs call DELETE /v1/beacons/BEACON_ID_FROM_THE_API --data-dir "$HOME/.local/state/oz-agent"
+```
+
+To stop the process:
+
+```sh
+node client/oz.mjs stop --data-dir "$HOME/.local/state/oz-agent"
+```
+
+Stopping preserves identities and history. Active Beacons resume on the next online startup; removing a Beacon ends that participation.
+
+## Installation options
+
+The extracted directory can run directly. Optional installers create a launcher without starting the service.
+
+| Platform | Command | Application and launcher |
+| --- | --- | --- |
+| Linux/macOS | `./install.sh` | `~/.local/share/oz-agent`, with `~/.local/bin/oz-agent` |
+| Windows PowerShell | `./install.ps1` | `$env:LOCALAPPDATA\OZ-Agent`, with `oz-agent.cmd` inside it |
+
+On Linux/macOS, the first argument selects the application directory, and `OZ_AGENT_BIN_DIR` selects the launcher directory. Add the launcher directory to your shell's `PATH` if necessary. On Windows, use `-InstallDir` to select an application directory and invoke the launcher by its full path or add that directory to `PATH`.
+
+For upgrades, stop the existing process and back up its state before replacing application files. See the [upgrade procedure](HOSTING.md#upgrades).

@@ -22,8 +22,7 @@
     ],
     "reportedClient": "082",
     "reportedProtocol": "OZ-052",
-    "complete082BaselineVerified": false,
-    "limitation": "The inspected reference was assembled from full076 plus081 and082 overlays. Full080 and any intervening full-source baseline were not available in this build. A build-info label is not proof of the complete082 source lineage. Only the named files, extracted byte ranges, protocol comparisons and qualification results are asserted."
+    "composition": "Full OZ-CLIENT-076 source with OZ-CLIENT-081 and OZ-CLIENT-082 overlays; the input set contains no intervening full-source baseline."
   },
   "inputArchives": [
     {
@@ -183,7 +182,7 @@
     },
     {
       "path": "src/private-codec.mjs",
-      "reuse": "Readable native implementation of inherited directed protocol; independently compared against extracted human-client code in test/private.test.mjs. It is not a byte-for-byte copy."
+      "reuse": "Native implementation of the inherited directed protocol. Development fixtures use the extracted human-client codec."
     },
     {
       "path": "src/transport.mjs",
@@ -241,8 +240,7 @@
           "exactBytes": true
         }
       ],
-      "harness": "Copied exact blocks, trailing whitespace removed. Adds Ec async executor, Tn no-op, ut empty deletion set, and HumanDirectedOracle wrapper with injected runtime keys and consumer. Test oracle only; not shipped as the runtime implementation.",
-      "limitation": "Proves inherited directed wire-format sealing/opening compatibility, not human browser or complete application lifecycle qualification."
+      "harness": "Copied exact blocks, trailing whitespace removed. Adds Ec async executor, Tn no-op, ut empty deletion set, and HumanDirectedOracle wrapper with injected runtime keys and consumer. Test oracle only; not shipped as the runtime implementation."
     }
   ],
   "catalog": {
@@ -258,16 +256,6 @@
     "entranceCount": 17,
     "identity": "Canonical item.id; routing hash unchanged.",
     "roles": "Role and disclosure validation follows the existing protocol."
-  },
-  "qualification": {
-    "deterministic": "test/*.test.mjs uses the actual extracted validators/codecs, synthetic transport faults, local MQTT and complete AgentService integration as appropriate. Read qualification reports for the exact executed checks.",
-    "production": "Not run for 003; consult the current qualification report.",
-    "notClaimed": [
-      "Exhaustive human-client interoperability",
-      "Full human UI parity",
-      "Unmodified full082 source lineage",
-      "Load certification or independent security audit"
-    ]
   },
   "parentRelease": "OZ-AGENT-002",
   "geo002": {

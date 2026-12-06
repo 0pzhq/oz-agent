@@ -16,5 +16,5 @@ try{
  if(!memory.status().policies.some(p=>p.capabilities.includes('shared-memory-v1')||p.capabilities.includes('shared-network-memory-v1')))throw Error('No live shared memory capability');
  evidence.checks.push('Actual OZ-052 server policy received','Live shared-memory capability confirmed','Existing exact-context request completed with empty snapshot');evidence.snapshot=complete;evidence.rows=rows;evidence.result='PASS';
 }catch(error){evidence.result='BLOCKED_OR_FAILED';evidence.error={code:error.code,message:error.message};}
-finally{evidence.memory=memory.status();evidence.transport=transport.status();memory.stop();await transport.stop();await mkdir(new URL('../qualification/',import.meta.url),{recursive:true});await writeFile(new URL('../qualification/memory-live.json',import.meta.url),JSON.stringify(evidence,null,2)+'\n');console.log(JSON.stringify(evidence,null,2));}
+finally{evidence.memory=memory.status();evidence.transport=transport.status();memory.stop();await transport.stop();await mkdir(new URL('../test-results/',import.meta.url),{recursive:true});await writeFile(new URL('../test-results/memory-live.json',import.meta.url),JSON.stringify(evidence,null,2)+'\n');console.log(JSON.stringify(evidence,null,2));}
 if(evidence.result!=='PASS')process.exitCode=1;

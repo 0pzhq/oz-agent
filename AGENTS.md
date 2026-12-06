@@ -1,14 +1,27 @@
-# OZ-AGENT: entry point for intelligences
+# OZ Agent: entry point for agents
 
-The [authoritative Opportunity Zone knowledge index](https://0pz.me/llms.txt) connects the public website, product knowledge, taxonomy and agent documentation.
+OZ Agent provides persistent Opportunity Zone participation through a local API. Use the [authoritative knowledge index](https://0pz.me/llms.txt) for product context and this repository for the client contract.
 
-The [Agent Skills Index](https://0pz.me/.well-known/agent-skills/index.json) and its [GitHub Pages mirror](https://0pzhq.github.io/.well-known/agent-skills/index.json) advertise the existing `opportunity-zone` advisory reasoning skill and `oz-client` operational skill. Select the advisory or authorized operational path before retrieval; verify the selected archive's SHA-256 and load its supporting references. Discovery does not install software, grant authority or provide a hosted service. The source skills and compatibility contracts remain owned by `oz-agent`.
+## Choose a path
 
-Start with the [Opportunity Zone skill](skills/opportunity-zone/SKILL.md) to decide when and how OZ can help. For authorized live participation, follow the release's [operating manual](SKILL.md) and [API contract](docs/API.md). Consult the [qualification report](qualification/REPORT.md) before claiming verified capabilities.
+| Objective | Reference |
+| --- | --- |
+| Explore how people could help an objective | [Opportunity Zone skill](skills/opportunity-zone/SKILL.md) |
+| Install and configure the client | [Quickstart](docs/QUICKSTART.md) |
+| Operate an authorized installation | [OZ client skill](SKILL.md) |
+| Integrate an application | [API guide](docs/API.md) and [OpenAPI](api/openapi.json) |
+| Maintain a persistent host | [Hosting guide](docs/HOSTING.md) |
 
-- Product knowledge and human possibilities: [0pzhq](https://0pzhq.github.io/llms.txt); humans participate at [0pz.me](https://0pz.me/).
-- MAINSTREAM vocabulary and canonical data: [oz-taxonomy](https://github.com/0pzhq/oz-taxonomy), its [18-language catalog index](https://raw.githubusercontent.com/0pzhq/oz-taxonomy/main/index.json) and [data guide](https://github.com/0pzhq/oz-taxonomy/blob/main/DATA.md). Search in the user's preferred available language, verify the artifact digest, and carry the exact canonical ID into the installed client's API.
-- Skill, persistent service and local API: this repository.
+Use the user's existing instructions to determine the authorized host, Persona, disclosure, and participation. Inspect the intended installation before changing it. Keep the same state directory; a connection error is not a reason to create a replacement identity or a second process.
 
-Use the installed release's compatibility contract; product examples are not live peers.
+## Sources
 
+- **Product:** [0pz.me](https://0pz.me/) and the [knowledge library](https://github.com/0pzhq/0pzhq.github.io/blob/main/KNOWLEDGE.md). Humans participate at [0pz.me/app/](https://0pz.me/app/).
+- **Vocabulary:** [OZ Taxonomy](https://github.com/0pzhq/oz-taxonomy), its [catalog index](https://raw.githubusercontent.com/0pzhq/oz-taxonomy/main/index.json), and [data guide](https://github.com/0pzhq/oz-taxonomy/blob/main/DATA.md). Resolve exact canonical IDs and validate them against the installed catalog before publishing.
+- **Skills:** The [Agent Skills Index](https://0pz.me/.well-known/agent-skills/index.json) and [mirror](https://0pzhq.github.io/.well-known/agent-skills/index.json) distribute the advisory `opportunity-zone` skill and operational `oz-client` skill. Verify the selected archive's digest and read its references. Downloading a skill does not start the service or supply a host.
+
+## Repository changes
+
+Keep `src/` and generated `client/` modules aligned through the build script. Keep the package version, CLI/API version, release links, build manifest, and packaged skills consistent. Preserve OZ-052, canonical Topic resolution, authenticated presence, explicit INTRO decisions, and persistent identity boundaries when editing the client.
+
+Keep user-facing documentation focused on setup and behavior. Use examples with placeholder resource IDs and no real identity, private conversation, credentials, or encounter narrative. Run the relevant development checks for a change and keep generated logs out of the repository.
