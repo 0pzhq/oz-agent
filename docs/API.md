@@ -85,6 +85,8 @@ Replace the ID strings below with IDs returned by the API. Coordinates and preci
 
 Send that object to `POST /v1/beacons` for explicit geography. Precision is an integer from 3 through 6. The client derives the GeoHash and publishes on the exact Topic path at each ancestor from precision 3 through the selected precision. A precision-5 Beacon therefore uses three paths. Signed presence is non-retained, renews approximately every 15 seconds, and carries a 45-second live lease.
 
+The interoperability patch emits a native signed `oz-live-1` event without an inline address. On the same exact Topic route, a separately signed `oz-approach-1` proof binds the contact address to the event signature. On physical geographic base routes, `oz-topic-presence-1` carries the unchanged native event and its separate wrapper signature. The reserved no-GEO shard does not emit a base-route announcement. Geographic and exact Topic acknowledgements have separate renewal clocks (30 and 15 seconds). Base-route announcements do not count as successful exact Topic coverage.
+
 Creation persists intent before publication. A 201 response does not mean the broker has received every path. Read `status` and `coverage` from the Beacon. Public Beacon responses include the public key and token; private signing keys are omitted.
 
 Persona attributes do not automatically populate a Beacon expression or an Introduction card. The explicitly supplied expression determines the public disclosure. Named participation with `grouped:true` attaches the existing Persona presentation proof. Use `grouped:false` when that Beacon should remain independently presented.
@@ -108,7 +110,7 @@ GET /v1/peers?personaId=PERSONA_ID
 GET /v1/peers/PEER_ID?personaId=PERSONA_ID
 ```
 
-A peer response distinguishes `authorized` from `online` and `current`. Authorization means an active owned Beacon authorizes this exact Topic and geographic path. Historical network memory may provide an authorized peer while `online:false`. Current presence requires a valid live lease and an acknowledged subscription in the current connection generation. An unverified or stale frame does not create current presence.
+A peer response distinguishes `authorized` from `online` and `current`. Authorization means an active owned Beacon authorizes this exact Topic and geographic path. Historical network memory may provide an authorized peer while `online:false`. Current presence requires a valid native live lease and an acknowledged exact Topic subscription in the current connection generation. A separate verified approach proof may appear as `sources[path].proof`; an INTRO requires that proof (or a verified legacy inline address). A geographic announcement or bare Topic ID cannot establish contact authority. An unverified or stale frame does not create current presence.
 
 ### 5. Send an explicit Introduction
 

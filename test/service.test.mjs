@@ -124,7 +124,7 @@ async function pair(t){
   const alice=await a.createPersona({name:'Alice'}),bob=await b.createPersona({name:'Bob'});
   const beaconA=await a.discovery.create(beaconInput(a,alice.id)),beaconB=await b.discovery.create(beaconInput(b,bob.id));
   await a.transport.start();await b.transport.start();
-  await until(()=>a.discovery.peers(alice.id).some(p=>p.online)&&b.discovery.peers(bob.id).some(p=>p.online),'mutual signed presence');
+  await until(()=>a.discovery.peers(alice.id).some(p=>p.online&&p.sources[p.path]?.proof)&&b.discovery.peers(bob.id).some(p=>p.online&&p.sources[p.path]?.proof),'mutual signed presence and contact proof');
   return {...env,a,b,alice,bob,beaconA,beaconB};
 }
 
@@ -144,7 +144,7 @@ test('real service keeps Persona identities and shared leases separate; status b
   assert.ok(endpoints.every(e=>Buffer.from(service.store.data.installation.publicKey,'base64url').toString('hex')!==e.sign));
   await service.discovery.remove(first.id);await drain(service);
   assert.equal(service.discovery.list(work.id).length,1);
-  assert.equal(service.transport.status()[0].subscriptions.filter(s=>s.topic.startsWith('/oz/geohash/')).length,3);
+  assert.equal(service.transport.status()[0].subscriptions.filter(s=>s.topic.startsWith('/oz/geohash/')).length,6);
   service.transport.disconnect();await service.transport.start();
   await until(()=>service.transport.participation('upsert').filter(row=>row.generation===2).length===3,'one renewal after reconnect');
   for(let i=0;i<25;i++)service.transport.changed();await drain(service);
@@ -276,10 +276,8 @@ test('Persona restore verifies signed peer grouping and recomputes derived peer 
   payload.peers[0].peerKey='untrusted derived identifier';payload.peers[0].groupId='untrusted grouping';
   const restored=await x.open('peer-restore');await restored.importPersona(await sealBackup(payload,passphrase),passphrase);
   assert.equal(restored.store.data.peers[payload.peers[0].id].peerKey,expected);
-  const {signer}=await import('../src/identity.mjs');const {signParticipation}=await import('../src/vendor/live-codec.mjs');
-  const forged=structuredClone(payload),source=Object.values(forged.peers[0].sources)[0];
-  const unsigned={...source.event,intro:{...source.event.intro,groupSig:'0'.repeat(128)}};delete unsigned.sig;
-  source.event=await signParticipation(unsigned,await signer(x.b.store.data.beacons[x.beaconB.id].identity));
+  const forged=structuredClone(payload),source=Object.values(forged.peers[0].sources).find(s=>s.proof);
+  assert.ok(source?.proof?.groupSig);source.proof.groupSig='0'.repeat(128);
   const rejected=await x.open('forged-restore');
   await assert.rejects(rejected.importPersona(await sealBackup(forged,passphrase),passphrase),error=>error.code==='INVALID_BACKUP');
   assert.equal(rejected.personas().length,0);assert.equal(Object.keys(rejected.store.data.peers).length,0);

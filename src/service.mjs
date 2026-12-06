@@ -1,3 +1,4 @@
+import { verifyApproach, bindsApproach } from './peer-presence.mjs';
 import { EventEmitter } from 'node:events';
 import { join } from 'node:path';
 import { readFile } from 'node:fs/promises';
@@ -166,12 +167,14 @@ export class AgentService extends EventEmitter {
           const material=new TextEncoder().encode(JSON.stringify(['oz-address-1',event.publicKey,event.intro.box,event.key,event.revision,event.intro.group]));
           requireThat(await verifySignature(event.intro.group,event.intro.groupSig,material),'INVALID_BACKUP','Peer presentation proof failed.');
         }
-        sources[path]={event,server:source.server,seenAt:source.seenAt,historical:source.historical,expiry:source.expiry};
+        if(source.proof!==undefined)requireThat(bindsApproach(source.proof,event,path)&&await verifyApproach(source.proof,path,event.at),'INVALID_BACKUP','Peer approach proof failed.');
+        sources[path]={event,server:source.server,seenAt:source.seenAt,historical:source.historical,expiry:source.expiry,...(source.proof?{proof:source.proof}:{})};
         maxRevision=Math.max(maxRevision,event.revision);maxSequence=Math.max(maxSequence,event.sequence);
       }
       requireThat(Object.keys(sources).length>0&&Object.keys(sources).length<=4&&sources[row.path]&&time(row.firstSeen)&&time(row.lastSeen)&&typeof row.withdrawn==='boolean'&&typeof row.peerKey==='string'&&row.peerKey.length<=1024&&typeof row.groupId==='string'&&row.groupId.length<=128,'INVALID_BACKUP','Invalid peer context.');
       const selected=sources[row.path];
-      const groupId=selected.event.intro?.group?'persona:'+sha256(Buffer.from(selected.event.intro.group,'hex')):'';
+      const group=selected.event.intro?.group||selected.proof?.group;
+      const groupId=group?'persona:'+sha256(Buffer.from(group,'hex')):'';
       const peerKey=groupId||'scope:'+JSON.stringify([selected.event.kind,selected.event.source,selected.event.key,selected.event.token]);
       const watermark=row.watermark??{revision:maxRevision,sequence:maxSequence};
       requireThat(Number.isSafeInteger(watermark.revision)&&watermark.revision>=maxRevision&&Number.isSafeInteger(watermark.sequence)&&watermark.sequence>=maxSequence,'INVALID_BACKUP','Invalid peer replay watermark.');

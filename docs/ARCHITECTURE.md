@@ -62,6 +62,10 @@ Changing geography records withdrawal work for the old routes. Removing a Beacon
 
 Publications use the actual extracted participation codec, 15-second renewal scheduling and a 45-second signed live lease by default. Before advertising a directed address, the private client waits for the corresponding QoS 1 mailbox subscription acknowledgement; a sender likewise prepares its reply inbox before sending INTRO. A Beacon's reported coverage is tracked per server, exact path, lease expiry, and connection generation. MQTT QoS 0 publication is a transport submission; it is not an application receipt from a remote peer.
 
+### CLIENT-155 interoperability patch
+
+Native participation events are signed without an inline `intro` field. An `oz-approach-1` proof is separately signed on the exact Topic route and bound to the unchanged event signature, path, identity, revision and lease. The physical base route uses the existing `oz-topic-presence-1` wrapper; it never includes the approach address. Base-route and exact-route renewal clocks are independent. Incoming wrappers must verify both signatures and pass current exact-route authorization and native lease checks; standalone contact proofs cannot create peers. Legacy inline-address packets remain supported on ingress. The existing replay checks and encrypted state format remain intact.
+
 ## Peer memory and authorization
 
 Incoming records must pass the existing signature, identity-token, Topic hash, field-schema, GEO path, disclosure, and time validators. Grouped presentation adds the existing signed address proof. Retained MQTT messages are rejected. Receiving is bounded and serialized for live frames; each acceptance is fenced by the running lifecycle, un-aborted memory context, active server epoch, and acknowledged exact subscription, before and after asynchronous cryptographic work.

@@ -9,6 +9,7 @@ import {encode,decode,paths,districtGrid,validPins,geographyFor,beaconPaths,NO_G
 import {lookupGeoIp,validGeoIpResult,planFromGeoIp,GeoIpBootstrap,REQUEST,REPLY} from '../src/geoip.mjs';
 import {AgentService} from '../src/service.mjs';
 import {Discovery} from '../src/discovery.mjs';
+import {signApproach} from '../src/peer-presence.mjs';
 import {serve} from '../src/http.mjs';
 import {createIdentity,signer} from '../src/identity.mjs';
 import {topic,unsignedParticipation,signParticipation,decodeParticipation} from '../src/vendor/live-codec.mjs';
@@ -30,7 +31,7 @@ class Broker extends EventEmitter {
   async start(){return this.status();}async stop(){this.row.state='STOPPED';this.emit('status',this.status());}
 }
 async function eventually(predicate){for(let i=0;i<300;i++){const value=await predicate();if(value)return value;await delay(10);}throw Error('Timed out');}
-async function fixture(t){const transport=new Broker(),store={data:{personas:{p:{id:'p'},q:{id:'q'}},beacons:{},peers:{}},async save(){if(this.failSave)throw Error('Synthetic persistence failure');this.saved=structuredClone(this.data);}};const catalog={get:id=>id===topicId?chess:null};const privateClient={addressMaterial:async({identity})=>({v:'oz-address-1',box:identity.publicKey,group:'',groupSig:''})};const discovery=new Discovery({store,catalog,transport,privateClient});await discovery.start();t.after(()=>discovery.stop());return {transport,store,discovery};}
+async function fixture(t){const transport=new Broker(),store={data:{personas:{p:{id:'p'},q:{id:'q'}},beacons:{},peers:{}},async save(){if(this.failSave)throw Error('Synthetic persistence failure');this.saved=structuredClone(this.data);}};const catalog={get:id=>id===topicId?chess:null};const privateClient={approachMaterial:async({identity,event,path})=>signApproach(event,path,identity.publicKey,'',await signer(identity))};const discovery=new Discovery({store,catalog,transport,privateClient});await discovery.start();t.after(()=>discovery.stop());return {transport,store,discovery};}
 async function create(f,input={}){return f.discovery.create({personaId:'p',topicId,participation,...input});}
 async function drain(f){await delay(10);await Promise.allSettled([...f.discovery.jobs.values()]);await f.discovery.incoming;}
 const plan=()=>planFromGeoIp(response('fixture'));
@@ -62,7 +63,7 @@ test('002 GeoIP plan migrates only auto Beacons, withdraws 00000, maintains expl
   const f=await fixture(t);const auto=await create(f),none=await create(f,{personaId:'q',geoMode:'none'}),explicit=await create(f,{latitude:52.52,longitude:13.405,precision:6});await drain(f);
   assert.equal(auto.geography.reserved,true);assert.equal(none.geography.reserved,true);const offset=f.transport.sent.length;await f.discovery.applyGeoIpPlan(plan());await eventually(()=>f.discovery.get(auto.id).status==='published');await drain(f);
   const migrated=f.discovery.get(auto.id);assert.equal(migrated.revision,2);assert.equal(migrated.token,auto.token);assert.equal(migrated.geography.cells.length,4);assert.equal(migrated.latitude,null);assert.equal(f.discovery.get(none.id).geohash,NO_GEO);assert.equal(f.discovery.get(explicit.id).revision,1);
-  const packets=f.transport.sent.slice(offset).filter(p=>p.body.token===auto.token);assert(packets.some(p=>p.body.action==='withdraw'&&p.body.prefix===NO_GEO));assert.deepEqual(new Set(packets.filter(p=>p.body.action==='upsert').map(p=>p.body.prefix)),new Set(plan().pins.map(p=>p.geohash)));for(const p of packets)assert(await decodeParticipation(Buffer.from(JSON.stringify(p.body)),p.topic,false));assert.equal(f.transport.refs.get(paths(NO_GEO,chess.hash)[0]).size,1);
+  const packets=f.transport.sent.slice(offset).filter(p=>p.body.kind==='participant'&&p.body.token===auto.token);assert(packets.some(p=>p.body.action==='withdraw'&&p.body.prefix===NO_GEO));assert.deepEqual(new Set(packets.filter(p=>p.body.action==='upsert').map(p=>p.body.prefix)),new Set(plan().pins.map(p=>p.geohash)));for(const p of packets)assert(await decodeParticipation(Buffer.from(JSON.stringify(p.body)),p.topic,false));assert.equal(f.transport.refs.get(paths(NO_GEO,chess.hash)[0]).size,1);
   const again=await create(f);assert.equal(again.geography.cells.length,4);await f.discovery.update(auto.id,{geoMode:'none'});await drain(f);assert.equal(f.discovery.get(auto.id).geography.reserved,true);await f.discovery.remove(auto.id);await drain(f);assert.equal(f.discovery.get(auto.id).intended,false);assert.equal(f.store.saved.geoip.pins.length,4);
 });
 test('002 reserved peer receipts cannot be seen through a physical-only Beacon',async t=>{

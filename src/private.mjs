@@ -1,3 +1,4 @@
+import { signApproach, approachAddress } from './peer-presence.mjs';
 /** Persistent programmatic OZ-052 INTRO and private communication.
  * Protocol authority: CLIENT-082 data.js vd and app.js sendIntro/tb/resolveIntro.
  */
@@ -118,6 +119,13 @@ export class PrivateClient extends EventEmitter {
     await Promise.all(this.transport.status().filter(connected).map(server=>this.transport.waitForSubscription(mailbox(endpoint.sign),{server:server.id,timeoutMs:10000,signal:this.abort.signal})));
     return makeAddress(endpoint,presentation,event);
   }
+  async approachMaterial({personaId,identity,event,path,grouped=true}){
+    assert(event?.action==='upsert'&&event.publicKey===identity.publicKey&&event.token===identity.token,'Invalid Beacon identity.');
+    const endpoint=await this.endpoint(personaId,'scope',identity.token,identity);
+    const presentation=grouped&&event.expression?.name?await this.endpoint(personaId,'presentation','selected'):undefined;
+    await Promise.all(this.transport.status().filter(connected).map(server=>this.transport.waitForSubscription(mailbox(endpoint.sign),{server:server.id,timeoutMs:10000,signal:this.abort.signal})));
+    return signApproach(event,path,endpoint.box,presentation?.sign??'',endpoint.signer,presentation?.signer);
+  }
   _validateOwnCard(personaId,input){const card=normalizeCard(input);const persona=this.getPersona(personaId);assert(persona,'Owning Persona is unavailable.');if(card.presentation==='persona'&&typeof persona==='object')assert(card.name===persona.name,'Card name must match the owning Persona.');return card;}
   _event(owner,request,kind,data){
     assert(Object.keys(owner.outbox).length<512,'Private outbox is full.');
@@ -128,7 +136,7 @@ export class PrivateClient extends EventEmitter {
     const card=this._validateOwnCard(personaId,input);this._owner(personaId);
     const event=target?.event,path=target?.path??(event?'/oz/geohash/'+event.prefix+'/'+event.hash:'');
     assert(await this.verifyParticipation(event,path),'Introduction target participation is not authentic.');
-    const address=await verifyAddress(event,target.server);assert(address,'Introduction address is invalid.');
+    const address=event.intro?await verifyAddress(event,target.server):await approachAddress(target.sources?.[path]?.proof,event,path,target.server);assert(address,'Introduction address is invalid.');
     const peerKey=address.peerKey,id=randomUUID();
     const endpoint=await this.endpoint(personaId,'pair',id);
     const local={sign:endpoint.sign,box:endpoint.box,server:target.server};

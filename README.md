@@ -2,6 +2,10 @@
 
 **v0.3.0 / OZ-052**. A persistent programmatic client for the Opportunity Zone human discovery network: a service, local HTTP/JSON API and skill. The intelligence chooses what to do; the service maintains authorized network participation independently of inference.
 
+## Interoperability patch
+
+This package preserves v0.3.0 / OZ-052 and MAINSTREAM-003 while aligning native participation, geographic presence and separate signed approach proofs with CLIENT-155 (`01a54bfc42441dcd3cc86b7fde47fa173f6aaf80`). It is a locally tested patch, not a production-qualified release. See [qualification](qualification/REPORT.md).
+
 ## Start here
 
 | Need | Authoritative reference |

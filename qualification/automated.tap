@@ -1,92 +1,532 @@
 TAP version 13
+# Subtest: actual shipped MAINSTREAM preserves all 7,625 identities, hashes and duplicate labels
 ok 1 - actual shipped MAINSTREAM preserves all 7,625 identities, hashes and duplicate labels
+  ---
+  duration_ms: 495.185471
+  type: 'test'
+  ...
+# Subtest: HTTPS refresh saves atomic verified cache, restart works offline, and conditional 304 preserves content
 ok 2 - HTTPS refresh saves atomic verified cache, restart works offline, and conditional 304 preserves content
+  ---
+  duration_ms: 45.491832
+  type: 'test'
+  ...
+# Subtest: failed or malformed updates retain the last usable authoritative snapshot and cached bytes
 ok 3 - failed or malformed updates retain the last usable authoritative snapshot and cached bytes
+  ---
+  duration_ms: 14.78067
+  type: 'test'
+  ...
+# Subtest: a valid catalog update replaces lookup/search atomically and does not keep retired ids
 ok 4 - a valid catalog update replaces lookup/search atomically and does not keep retired ids
+  ---
+  duration_ms: 10.000855
+  type: 'test'
+  ...
+# Subtest: corrupt cache cannot become authority; bundled fallback stays usable and repairs cache
 ok 5 - corrupt cache cannot become authority; bundled fallback stays usable and repairs cache
+  ---
+  duration_ms: 10.070467
+  type: 'test'
+  ...
+# Subtest: cached catalog for a different configured URL is never substituted
 ok 6 - cached catalog for a different configured URL is never substituted
+  ---
+  duration_ms: 11.405771
+  type: 'test'
+  ...
+# Subtest: downloads enforce byte limits with or without Content-Length
 ok 7 - downloads enforce byte limits with or without Content-Length
+  ---
+  duration_ms: 1.628367
+  type: 'test'
+  ...
+# Subtest: catalog network timeout is bounded and concurrent refresh requests coalesce
 ok 8 - catalog network timeout is bounded and concurrent refresh requests coalesce
+  ---
+  duration_ms: 25.767057
+  type: 'test'
+  ...
+# Subtest: catalog rejects insecure URLs, empty-cache 304 and invalid search inputs
 ok 9 - catalog rejects insecure URLs, empty-cache 304 and invalid search inputs
+  ---
+  duration_ms: 1.532067
+  type: 'test'
+  ...
+# Subtest: GeoHash matches independent published vectors and every supported precision
 ok 10 - GeoHash matches independent published vectors and every supported precision
+  ---
+  duration_ms: 1.22342
+  type: 'test'
+  ...
+# Subtest: geographic paths reproduce OZ-CLIENT ancestor routing and reject malformed scopes
 ok 11 - geographic paths reproduce OZ-CLIENT ancestor routing and reject malformed scopes
+  ---
+  duration_ms: 1.026364
+  type: 'test'
+  ...
+# Subtest: publication uses exact existing signed codec, all ancestor routes, distinct identities and durable counters
 ok 12 - publication uses exact existing signed codec, all ancestor routes, distinct identities and durable counters
+  ---
+  duration_ms: 45.539612
+  type: 'test'
+  ...
+# Subtest: incoming scope, Persona isolation, signatures, retained frames and semantic namespace are enforced
 ok 13 - incoming scope, Persona isolation, signatures, retained frames and semantic namespace are enforced
+  ---
+  duration_ms: 31.614864
+  type: 'test'
+  ...
+# Subtest: higher revision discards redacted fields from every old GEO source and rejects delayed old disclosure
 ok 14 - higher revision discards redacted fields from every old GEO source and rejects delayed old disclosure
+  ---
+  duration_ms: 15.148194
+  type: 'test'
+  ...
+# Subtest: a signed equal-sequence equivocation cannot revive a withdrawn route
 ok 15 - a signed equal-sequence equivocation cannot revive a withdrawn route
+  ---
+  duration_ms: 10.564382
+  type: 'test'
+  ...
+# Subtest: global revision/sequence watermark survives a path withdrawal and cannot roll back through a new route
 ok 16 - global revision/sequence watermark survives a path withdrawal and cannot roll back through a new route
+  ---
+  duration_ms: 25.338173
+  type: 'test'
+  ...
+# Subtest: peer projection cannot expose a fine scope after the local Beacon narrows its authorization
 ok 17 - peer projection cannot expose a fine scope after the local Beacon narrows its authorization
+  ---
+  duration_ms: 17.273516
+  type: 'test'
+  ...
+# Subtest: equal packet replay does not refresh live observation time; a later valid sequence does
 ok 18 - equal packet replay does not refresh live observation time; a later valid sequence does
+  ---
+  duration_ms: 8.456314
+  type: 'test'
+  ...
+# Subtest: live receive fences reject obsolete transport epochs, unacknowledged scopes and post-stop work
 ok 19 - live receive fences reject obsolete transport epochs, unacknowledged scopes and post-stop work
+  ---
+  duration_ms: 34.803946
+  type: 'test'
+  ...
+# Subtest: network-memory history is verified at packet time, never appears live, and cannot supersede live withdrawal
 ok 20 - network-memory history is verified at packet time, never appears live, and cannot supersede live withdrawal
+  ---
+  duration_ms: 20.052587
+  type: 'test'
+  ...
+# Subtest: removed offline participation stays removed across restart and reconnect emits only withdrawal
 ok 21 - removed offline participation stays removed across restart and reconnect emits only withdrawal
+  ---
+  duration_ms: 9.599958
+  type: 'test'
+  ...
+# Subtest: shared route ownership survives removing another Persona Beacon
 ok 22 - shared route ownership survives removing another Persona Beacon
+  ---
+  duration_ms: 8.479095
+  type: 'test'
+  ...
+# Subtest: explicit null geography is rejected and concurrent creates cannot exceed capacity
 ok 23 - explicit null geography is rejected and concurrent creates cannot exceed capacity
+  ---
+  duration_ms: 4.365794
+  type: 'test'
+  ...
+# Subtest: failed persistence cannot create uncommitted participation that later publishes
 ok 24 - failed persistence cannot create uncommitted participation that later publishes
+  ---
+  duration_ms: 1.717642
+  type: 'test'
+  ...
+# Subtest: updating while a signed publication is pending fences the superseded disclosure
 ok 25 - updating while a signed publication is pending fences the superseded disclosure
-ok 26 - 002 reserved scope is exact and never uses 000 or 0000 ancestors
-ok 27 - 002 exact four-cell grid stays distinct and adjacent at ordinary, polar and antimeridian coordinates
-ok 28 - 002 authentic contract: complete and country-only replies, malformed geometry rejected
-ok 29 - 002 MQTT bootstrap waits for SUBACK, correlates exact reply and releases lease
-ok 30 - 002 cancelled lookup ignores late replies and releases resources
-ok 31 - 002 GeoIP plan migrates only auto Beacons, withdraws 00000, maintains explicit and none
-ok 32 - 002 reserved peer receipts cannot be seen through a physical-only Beacon
-ok 33 - 002 failed plan commit leaves reserved intent and lease intact
-ok 34 - 002 background bootstrap runs only once after durable success
-ok 35 - 002 HTTP API exposes persistent Pins and restores auto and no-geo Beacons
-ok 36 - loopback HTTP API enforces authentication, explicit ownership and schema validation
-ok 37 - approved catalog bytes, English inventory, and canonical eligibility are exact
-ok 38 - a valid-looking but unapproved remote or self-checksummed cache cannot replace the approved catalog
-ok 39 - service rejects a noncanonical configured catalog URL before touching state
-ok 40 - restart retires unlisted saved participation while preserving eligible identity, keys and geography
-ok 41 - unmodified memory controller accepts out-of-order multipart history only after all parts arrive
-ok 42 - memory row validation rejects wrong source, expired, mismatched timestamps and withdrawals
-ok 43 - memory ignores retained and unauthorized historical deliveries
-ok 44 - memory request uses existing exact topic at QoS 0 after listen-first interval
-ok 45 - actual server policy gates memory capability and uses advertised broadcast interval
-ok 46 - connection generation loss cancels incomplete memory scope
-ok 47 - bundled CLI launches alone without node_modules, persists state, and shuts down its detached service
-ok 48 - agent envelope decrypts in exact human CLIENT-082 source; human envelope decrypts in agent
-ok 49 - signature, HPKE mailbox binding, ciphertext tampering, and custody binding fail closed
-ok 50 - multi-Persona ownership, INTRO acceptance, message receipts, and restart persistence
-ok 51 - decline creates no conversation and repeated mismatched-origin introduction is not admitted
-ok 52 - offline INTRO custody, consolidated recovery, durable receipt, and acknowledged cleanup
-ok 53 - card and message validators reject overbroad disclosure and malformed payloads
-ok 54 - Persona backup preserves only owned cryptographic state and rejects altered key/owner
-ok 55 - partial cleanup receipt leaves unresolved IDs in durable cleanup queue
-ok 56 - private input rejects stale connections, lost mailbox grants, and wrong encryption ownership
-ok 57 - shutdown fences in-flight decryption and drains pending broker publish before store closure
-ok 58 - validate-only Persona restore checks complete snapshot without changing state or runtime
-ok 59 - new advertised addresses and private sends wait for their exact mailbox SUBACK
-ok 60 - real service keeps Persona identities and shared leases separate; status bursts do not spam Beacons
-ok 61 - two complete services discover, explicitly accept an Introduction, exchange messages, and restore encrypted private state
-ok 62 - offline Persona deletion survives restart and sends only pending withdrawals
-ok 63 - encrypted Persona backup restores stable identities paused, rejects corruption, and resumes only on explicit demand
-ok 64 - backup rejects inconsistent geography and private ownership before creating a Persona
-ok 65 - connection generation fences prevent stale signed presence becoming current after reconnect
-ok 66 - state lock, missing original key, and authenticated-state tampering fail without replacing saved bytes
-ok 67 - Persona restore verifies signed peer grouping and recomputes derived peer identity
-ok 68 - encrypted state survives ordered saves and rejects a second process owner
-ok 69 - existing state fails closed when its key is missing or ciphertext is altered
-ok 70 - Persona backups require passphrase and integrity; identity private key must match
-ok 71 - admission signature uses exact OZ-CLIENT V1 bytes and persistent key
-ok 72 - admission fails closed for audience, version, nonce, body and identity mismatch
-ok 73 - admission preserves Retry-After without exposing response body
-ok 74 - exact subscription leases refcount and adapt requested QoS after SUBACK
-ok 75 - reconnect obtains fresh challenge, preserves installation key, restores leases
-ok 76 - failed subscription does not retire transport or block another topic
-ok 77 - lease released after lost SUBACK still sends unsubscribe
-ok 78 - canceled SUBACK wait immediately releases timer and status listener without releasing owned lease
-ok 79 - publication receipt distinguishes QoS 0 sent from QoS 1 broker custody
-ok 80 - in-flight publication aborts on generation change and is not silently queued
-ok 81 - RX silence uses a bounded QoS 1 health transaction; ordinary traffic avoids it
-ok 82 - bounded public API rejects wildcard routes and malformed configuration
-ok 83 - proxy configuration honors HTTPS_PROXY and explicit NO_PROXY scopes
-1..83
-# tests 83
+  ---
+  duration_ms: 6.728412
+  type: 'test'
+  ...
+# Subtest: CLIENT-155 strict native and geographic wire formats, no inline INTRO or address leakage
+ok 26 - CLIENT-155 strict native and geographic wire formats, no inline INTRO or address leakage
+  ---
+  duration_ms: 22.407149
+  type: 'test'
+  ...
+# Subtest: geographic wrapper is accepted only inside the matching exact Topic and current epoch; forged wrappers are ignored
+ok 27 - geographic wrapper is accepted only inside the matching exact Topic and current epoch; forged wrappers are ignored
+  ---
+  duration_ms: 10.324756
+  type: 'test'
+  ...
+# Subtest: separate contact proof before native packet and late proof after withdrawal cannot create or resurrect a peer
+ok 28 - separate contact proof before native packet and late proof after withdrawal cannot create or resurrect a peer
+  ---
+  duration_ms: 19.812236
+  type: 'test'
+  ...
+# Subtest: base-only acknowledgements publish once without pretending exact coverage is ready
+ok 29 - base-only acknowledgements publish once without pretending exact coverage is ready
+  ---
+  duration_ms: 3.485904
+  type: 'test'
+  ...
+# Subtest: 002 reserved scope is exact and never uses 000 or 0000 ancestors
+ok 30 - 002 reserved scope is exact and never uses 000 or 0000 ancestors
+  ---
+  duration_ms: 6.148485
+  type: 'test'
+  ...
+# Subtest: 002 exact four-cell grid stays distinct and adjacent at ordinary, polar and antimeridian coordinates
+ok 31 - 002 exact four-cell grid stays distinct and adjacent at ordinary, polar and antimeridian coordinates
+  ---
+  duration_ms: 2.147317
+  type: 'test'
+  ...
+# Subtest: 002 authentic contract: complete and country-only replies, malformed geometry rejected
+ok 32 - 002 authentic contract: complete and country-only replies, malformed geometry rejected
+  ---
+  duration_ms: 1.7852
+  type: 'test'
+  ...
+# Subtest: 002 MQTT bootstrap waits for SUBACK, correlates exact reply and releases lease
+ok 33 - 002 MQTT bootstrap waits for SUBACK, correlates exact reply and releases lease
+  ---
+  duration_ms: 7.660138
+  type: 'test'
+  ...
+# Subtest: 002 cancelled lookup ignores late replies and releases resources
+ok 34 - 002 cancelled lookup ignores late replies and releases resources
+  ---
+  duration_ms: 1.088463
+  type: 'test'
+  ...
+# Subtest: 002 GeoIP plan migrates only auto Beacons, withdraws 00000, maintains explicit and none
+ok 35 - 002 GeoIP plan migrates only auto Beacons, withdraws 00000, maintains explicit and none
+  ---
+  duration_ms: 109.941312
+  type: 'test'
+  ...
+# Subtest: 002 reserved peer receipts cannot be seen through a physical-only Beacon
+ok 36 - 002 reserved peer receipts cannot be seen through a physical-only Beacon
+  ---
+  duration_ms: 31.777245
+  type: 'test'
+  ...
+# Subtest: 002 failed plan commit leaves reserved intent and lease intact
+ok 37 - 002 failed plan commit leaves reserved intent and lease intact
+  ---
+  duration_ms: 14.791482
+  type: 'test'
+  ...
+# Subtest: 002 background bootstrap runs only once after durable success
+ok 38 - 002 background bootstrap runs only once after durable success
+  ---
+  duration_ms: 32.357081
+  type: 'test'
+  ...
+# Subtest: 002 HTTP API exposes persistent Pins and restores auto and no-geo Beacons
+ok 39 - 002 HTTP API exposes persistent Pins and restores auto and no-geo Beacons
+  ---
+  duration_ms: 1154.798856
+  type: 'test'
+  ...
+# Subtest: loopback HTTP API enforces authentication, explicit ownership and schema validation
+ok 40 - loopback HTTP API enforces authentication, explicit ownership and schema validation
+  ---
+  duration_ms: 879.140554
+  type: 'test'
+  ...
+# Subtest: approved catalog bytes, English inventory, and canonical eligibility are exact
+ok 41 - approved catalog bytes, English inventory, and canonical eligibility are exact
+  ---
+  duration_ms: 350.667326
+  type: 'test'
+  ...
+# Subtest: a valid-looking but unapproved remote or self-checksummed cache cannot replace the approved catalog
+ok 42 - a valid-looking but unapproved remote or self-checksummed cache cannot replace the approved catalog
+  ---
+  duration_ms: 608.938829
+  type: 'test'
+  ...
+# Subtest: service rejects a noncanonical configured catalog URL before touching state
+ok 43 - service rejects a noncanonical configured catalog URL before touching state
+  ---
+  duration_ms: 2.210867
+  type: 'test'
+  ...
+# Subtest: restart retires unlisted saved participation while preserving eligible identity, keys and geography
+ok 44 - restart retires unlisted saved participation while preserving eligible identity, keys and geography
+  ---
+  duration_ms: 545.128814
+  type: 'test'
+  ...
+# Subtest: unmodified memory controller accepts out-of-order multipart history only after all parts arrive
+ok 45 - unmodified memory controller accepts out-of-order multipart history only after all parts arrive
+  ---
+  duration_ms: 15.202739
+  type: 'test'
+  ...
+# Subtest: memory row validation rejects wrong source, expired, mismatched timestamps and withdrawals
+ok 46 - memory row validation rejects wrong source, expired, mismatched timestamps and withdrawals
+  ---
+  duration_ms: 7.26632
+  type: 'test'
+  ...
+# Subtest: memory ignores retained and unauthorized historical deliveries
+ok 47 - memory ignores retained and unauthorized historical deliveries
+  ---
+  duration_ms: 7.864548
+  type: 'test'
+  ...
+# Subtest: memory request uses existing exact topic at QoS 0 after listen-first interval
+ok 48 - memory request uses existing exact topic at QoS 0 after listen-first interval
+  ---
+  duration_ms: 21.381301
+  type: 'test'
+  ...
+# Subtest: actual server policy gates memory capability and uses advertised broadcast interval
+ok 49 - actual server policy gates memory capability and uses advertised broadcast interval
+  ---
+  duration_ms: 3.882894
+  type: 'test'
+  ...
+# Subtest: connection generation loss cancels incomplete memory scope
+ok 50 - connection generation loss cancels incomplete memory scope
+  ---
+  duration_ms: 11.351334
+  type: 'test'
+  ...
+# Subtest: bundled CLI launches alone without node_modules, persists state, and shuts down its detached service
+ok 51 - bundled CLI launches alone without node_modules, persists state, and shuts down its detached service
+  ---
+  duration_ms: 2426.545332
+  type: 'test'
+  ...
+# Subtest: agent envelope decrypts in exact human CLIENT-082 source; human envelope decrypts in agent
+ok 52 - agent envelope decrypts in exact human CLIENT-082 source; human envelope decrypts in agent
+  ---
+  duration_ms: 47.137524
+  type: 'test'
+  ...
+# Subtest: signature, HPKE mailbox binding, ciphertext tampering, and custody binding fail closed
+ok 53 - signature, HPKE mailbox binding, ciphertext tampering, and custody binding fail closed
+  ---
+  duration_ms: 50.425016
+  type: 'test'
+  ...
+# Subtest: multi-Persona ownership, INTRO acceptance, message receipts, and restart persistence
+ok 54 - multi-Persona ownership, INTRO acceptance, message receipts, and restart persistence
+  ---
+  duration_ms: 363.011524
+  type: 'test'
+  ...
+# Subtest: decline creates no conversation and repeated mismatched-origin introduction is not admitted
+ok 55 - decline creates no conversation and repeated mismatched-origin introduction is not admitted
+  ---
+  duration_ms: 183.73367
+  type: 'test'
+  ...
+# Subtest: offline INTRO custody, consolidated recovery, durable receipt, and acknowledged cleanup
+ok 56 - offline INTRO custody, consolidated recovery, durable receipt, and acknowledged cleanup
+  ---
+  duration_ms: 365.284112
+  type: 'test'
+  ...
+# Subtest: card and message validators reject overbroad disclosure and malformed payloads
+ok 57 - card and message validators reject overbroad disclosure and malformed payloads
+  ---
+  duration_ms: 0.663423
+  type: 'test'
+  ...
+# Subtest: Persona backup preserves only owned cryptographic state and rejects altered key/owner
+ok 58 - Persona backup preserves only owned cryptographic state and rejects altered key/owner
+  ---
+  duration_ms: 335.769158
+  type: 'test'
+  ...
+# Subtest: partial cleanup receipt leaves unresolved IDs in durable cleanup queue
+ok 59 - partial cleanup receipt leaves unresolved IDs in durable cleanup queue
+  ---
+  duration_ms: 15.948833
+  type: 'test'
+  ...
+# Subtest: private input rejects stale connections, lost mailbox grants, and wrong encryption ownership
+ok 60 - private input rejects stale connections, lost mailbox grants, and wrong encryption ownership
+  ---
+  duration_ms: 92.140049
+  type: 'test'
+  ...
+# Subtest: shutdown fences in-flight decryption and drains pending broker publish before store closure
+ok 61 - shutdown fences in-flight decryption and drains pending broker publish before store closure
+  ---
+  duration_ms: 84.20341
+  type: 'test'
+  ...
+# Subtest: validate-only Persona restore checks complete snapshot without changing state or runtime
+ok 62 - validate-only Persona restore checks complete snapshot without changing state or runtime
+  ---
+  duration_ms: 188.37267
+  type: 'test'
+  ...
+# Subtest: new advertised addresses and private sends wait for their exact mailbox SUBACK
+ok 63 - new advertised addresses and private sends wait for their exact mailbox SUBACK
+  ---
+  duration_ms: 202.662955
+  type: 'test'
+  ...
+# Subtest: real service keeps Persona identities and shared leases separate; status bursts do not spam Beacons
+ok 64 - real service keeps Persona identities and shared leases separate; status bursts do not spam Beacons
+  ---
+  duration_ms: 530.456838
+  type: 'test'
+  ...
+# Subtest: two complete services discover, explicitly accept an Introduction, exchange messages, and restore encrypted private state
+ok 65 - two complete services discover, explicitly accept an Introduction, exchange messages, and restore encrypted private state
+  ---
+  duration_ms: 985.440625
+  type: 'test'
+  ...
+# Subtest: offline Persona deletion survives restart and sends only pending withdrawals
+ok 66 - offline Persona deletion survives restart and sends only pending withdrawals
+  ---
+  duration_ms: 533.642404
+  type: 'test'
+  ...
+# Subtest: encrypted Persona backup restores stable identities paused, rejects corruption, and resumes only on explicit demand
+ok 67 - encrypted Persona backup restores stable identities paused, rejects corruption, and resumes only on explicit demand
+  ---
+  duration_ms: 1136.641405
+  type: 'test'
+  ...
+# Subtest: backup rejects inconsistent geography and private ownership before creating a Persona
+ok 68 - backup rejects inconsistent geography and private ownership before creating a Persona
+  ---
+  duration_ms: 1163.136549
+  type: 'test'
+  ...
+# Subtest: connection generation fences prevent stale signed presence becoming current after reconnect
+ok 69 - connection generation fences prevent stale signed presence becoming current after reconnect
+  ---
+  duration_ms: 502.975355
+  type: 'test'
+  ...
+# Subtest: state lock, missing original key, and authenticated-state tampering fail without replacing saved bytes
+ok 70 - state lock, missing original key, and authenticated-state tampering fail without replacing saved bytes
+  ---
+  duration_ms: 15.672827
+  type: 'test'
+  ...
+# Subtest: Persona restore verifies signed peer grouping and recomputes derived peer identity
+ok 71 - Persona restore verifies signed peer grouping and recomputes derived peer identity
+  ---
+  duration_ms: 1603.064255
+  type: 'test'
+  ...
+# Subtest: encrypted state survives ordered saves and rejects a second process owner
+ok 72 - encrypted state survives ordered saves and rejects a second process owner
+  ---
+  duration_ms: 26.358848
+  type: 'test'
+  ...
+# Subtest: existing state fails closed when its key is missing or ciphertext is altered
+ok 73 - existing state fails closed when its key is missing or ciphertext is altered
+  ---
+  duration_ms: 21.997366
+  type: 'test'
+  ...
+# Subtest: Persona backups require passphrase and integrity; identity private key must match
+ok 74 - Persona backups require passphrase and integrity; identity private key must match
+  ---
+  duration_ms: 502.621151
+  type: 'test'
+  ...
+# Subtest: admission signature uses exact OZ-CLIENT V1 bytes and persistent key
+ok 75 - admission signature uses exact OZ-CLIENT V1 bytes and persistent key
+  ---
+  duration_ms: 16.265599
+  type: 'test'
+  ...
+# Subtest: admission fails closed for audience, version, nonce, body and identity mismatch
+ok 76 - admission fails closed for audience, version, nonce, body and identity mismatch
+  ---
+  duration_ms: 5.978063
+  type: 'test'
+  ...
+# Subtest: admission preserves Retry-After without exposing response body
+ok 77 - admission preserves Retry-After without exposing response body
+  ---
+  duration_ms: 1.62562
+  type: 'test'
+  ...
+# Subtest: exact subscription leases refcount and adapt requested QoS after SUBACK
+ok 78 - exact subscription leases refcount and adapt requested QoS after SUBACK
+  ---
+  duration_ms: 10.483155
+  type: 'test'
+  ...
+# Subtest: reconnect obtains fresh challenge, preserves installation key, restores leases
+ok 79 - reconnect obtains fresh challenge, preserves installation key, restores leases
+  ---
+  duration_ms: 15.349889
+  type: 'test'
+  ...
+# Subtest: failed subscription does not retire transport or block another topic
+ok 80 - failed subscription does not retire transport or block another topic
+  ---
+  duration_ms: 5.587049
+  type: 'test'
+  ...
+# Subtest: lease released after lost SUBACK still sends unsubscribe
+ok 81 - lease released after lost SUBACK still sends unsubscribe
+  ---
+  duration_ms: 48.173333
+  type: 'test'
+  ...
+# Subtest: canceled SUBACK wait immediately releases timer and status listener without releasing owned lease
+ok 82 - canceled SUBACK wait immediately releases timer and status listener without releasing owned lease
+  ---
+  duration_ms: 2.944289
+  type: 'test'
+  ...
+# Subtest: publication receipt distinguishes QoS 0 sent from QoS 1 broker custody
+ok 83 - publication receipt distinguishes QoS 0 sent from QoS 1 broker custody
+  ---
+  duration_ms: 3.327103
+  type: 'test'
+  ...
+# Subtest: in-flight publication aborts on generation change and is not silently queued
+ok 84 - in-flight publication aborts on generation change and is not silently queued
+  ---
+  duration_ms: 2.868841
+  type: 'test'
+  ...
+# Subtest: RX silence uses a bounded QoS 1 health transaction; ordinary traffic avoids it
+ok 85 - RX silence uses a bounded QoS 1 health transaction; ordinary traffic avoids it
+  ---
+  duration_ms: 36.310465
+  type: 'test'
+  ...
+# Subtest: bounded public API rejects wildcard routes and malformed configuration
+ok 86 - bounded public API rejects wildcard routes and malformed configuration
+  ---
+  duration_ms: 1.511185
+  type: 'test'
+  ...
+# Subtest: proxy configuration honors HTTPS_PROXY and explicit NO_PROXY scopes
+ok 87 - proxy configuration honors HTTPS_PROXY and explicit NO_PROXY scopes
+  ---
+  duration_ms: 0.313975
+  type: 'test'
+  ...
+1..87
+# tests 87
 # suites 0
-# pass 83
+# pass 87
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
+# duration_ms 9037.758342
