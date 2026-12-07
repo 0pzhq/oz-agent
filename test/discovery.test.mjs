@@ -232,9 +232,11 @@ test('removed offline participation stays removed across restart and reconnect e
   await restart.discovery.tick(); await drain(restart.discovery);
   assert.equal(restart.discovery.list('p1').length, 0);
   assert.equal(restart.transport.refs.size, 0);
-  assert.equal(restart.transport.sent.length, 4);
-  assert.ok(restart.transport.sent.every(row => row.event.action === 'withdraw'));
-  assert.ok(restart.transport.sent.every(row => row.event.revision > beacon.revision));
+  const exact=restart.transport.sent.filter(row=>row.event.kind==='participant');
+  const envelopes=restart.transport.sent.filter(row=>row.event.v==='oz-topic-presence-1');
+  assert.equal(restart.transport.sent.length,8);assert.equal(exact.length,4);assert.equal(envelopes.length,4);
+  assert.ok(exact.every(row=>row.event.action==='withdraw'&&row.event.revision>beacon.revision));
+  assert.ok(envelopes.every(row=>row.event.peer.action==='withdraw'&&row.event.peer.revision>beacon.revision&&row.event.topics.length===0&&exact.some(native=>native.event.sig===row.event.peer.sig)));
   assert.deepEqual(restart.store.saved.beacons[beacon.id].pendingWithdrawal, []);
 });
 

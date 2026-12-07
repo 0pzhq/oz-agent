@@ -281,12 +281,13 @@
   "client179Candidate": {
     "clientCommit": "c4be95559b2bc33cd7b70458b1e5425e5450d74b",
     "agentBase": "732a401a80f944b2a792774f644ea5efd33b8801",
-    "scope": "Topic Beacon announcement pacing, inline address material, signed geographic wrappers and RAM-only scoped online evidence. No browser HUD, Spots API, or private custody changes in this candidate.",
+    "scope": "Topic Beacon announcement pacing, inline address material, signed geographic wrappers, RAM-only scoped online evidence and direct asynchronous INTRO custody. Browser HUD and full Spot API are outside this candidate.",
     "reference": [
       "src/network/announcement-traffic.js",
       "src/live/protocol.ts",
       "src/live/peer-presence.js",
-      "docs/CURRENT-STATE-NETWORK.md"
+      "docs/CURRENT-STATE-NETWORK.md",
+      "src/social/private.ts"
     ]
   }
 }

@@ -208,8 +208,8 @@
       "bytes": 7725
     },
     "client/private.mjs": {
-      "sha256": "c9478b8d65bc39de5624749e4838d5557ea8295cb6ce51bff47e16f93abf0553",
-      "bytes": 45661
+      "sha256": "e1a8d52ad23878f96b9a75ebfdd90766bf6bfb01088aefe01ee24b8cbfac0240",
+      "bytes": 46683
     },
     "client/service.mjs": {
       "sha256": "9297b156776be069e400c4e9e1f530db0717dd7cfb422f3c701e26ffb1f804ac",

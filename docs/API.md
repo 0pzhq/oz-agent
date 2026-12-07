@@ -143,7 +143,7 @@ POST /v1/introductions/REQUEST_ID/accept
 }
 ```
 
-HTTP 202 means local work has been queued or the local decision has been recorded. Read the Introduction to distinguish protocol status from delivery status. Cancellation similarly sets a cancellation request while the final protocol result is pending.
+INTRO is submitted directly to relay custody, regardless of peer online status. Once acknowledged it is never resubmitted automatically, even when the server's advertised retention interval expires; its pending recipient decision remains separate. HTTP 202 means local work has been queued or the local decision has been recorded. Read the Introduction to distinguish protocol status from delivery status. Cancellation similarly sets a cancellation request while the final protocol result is pending.
 
 ### 6. Send private messages after acceptance
 
@@ -270,7 +270,7 @@ Introduction `status` is `pending`, `accepted`, `declined`, `canceled`, `unavail
 | `queued` | Stored locally for sending |
 | `submitting` | A transport attempt is being prepared |
 | `submitted` | The live publication received broker acknowledgement |
-| `in-custody` | The relay acknowledged encrypted custody |
+| `in-custody` | The relay acknowledged encrypted custody; for INTRO this is SENT, not recipient acceptance |
 | `retrying` | A live/custody submission failed and remains queued |
 | `received` | The local client received the peer's authenticated event |
 | `delivered` | The peer returned an authenticated receipt |

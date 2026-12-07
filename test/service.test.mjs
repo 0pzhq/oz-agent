@@ -154,7 +154,8 @@ test('real service keeps Persona identities and shared leases separate; status b
 test('two complete services discover, explicitly accept an Introduction, exchange messages, and restore encrypted private state',async t=>{
   const x=await pair(t),peer=x.a.discovery.peers(x.alice.id)[0];
   const request=await x.a.private.sendIntro(x.alice.id,peer,{presentation:'persona',name:'Alice'});
-  await until(()=>x.b.private.introductions(x.bob.id).length===1,'incoming Introduction').catch(error=>{
+  await until(()=>['in-custody','delivered'].includes(x.a.private.introduction(x.alice.id,request.id)?.delivery),'acknowledged INTRO deposit');
+  await until(async()=>{await x.b.private.recover('test');return x.b.private.introductions(x.bob.id).length===1;},'incoming Introduction').catch(error=>{
     t.diagnostic(JSON.stringify({aError:x.a.private.lastError,bError:x.b.private.lastError,
       aPending:x.a.private.state.owners[x.alice.id]?.outbox,bRequests:x.b.private.state.owners[x.bob.id]?.requests,
       published:x.a.transport.published.map(row=>({topic:row.topic,qos:row.qos})),leases:[...x.b.transport.leases.keys()]}));throw error;

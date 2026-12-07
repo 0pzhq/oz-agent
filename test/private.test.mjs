@@ -60,9 +60,15 @@ async function setup(){
  return {bus,a,b,ta,tb,states,grants,target,options,commits:()=>commits};
 }
 
+async function recoverIntro(x,id){
+ await until(()=>['in-custody','delivered'].includes(x.a.introduction('a',id)?.delivery));
+ for(let n=0;n<3&&!x.b.introduction('b',id);n++)await x.b.recover('test');
+ return until(()=>x.b.introduction('b',id));
+}
+
 test('multi-Persona ownership, INTRO acceptance, message receipts, and restart persistence',async t=>{
  const x=await setup();t.after(async()=>{await x.a.stop();await x.b.stop();});
- const sent=await x.a.sendIntro('a',x.target,{presentation:'persona',name:'Alice'});await until(()=>x.b.introductions('b').length);const received=x.b.introduction('b',sent.id);assert.equal(received.direction,'received');assert.equal(received.status,'pending');assert.equal(x.b.conversations('b').length,0);
+ const sent=await x.a.sendIntro('a',x.target,{presentation:'persona',name:'Alice'});await recoverIntro(x,sent.id);const received=x.b.introduction('b',sent.id);assert.equal(received.direction,'received');assert.equal(received.status,'pending');assert.equal(x.b.conversations('b').length,0);
  await assert.rejects(x.b.accept('a',sent.id,{presentation:'persona',name:'Alice'}),/Persona/);
  await x.b.accept('b',sent.id,{presentation:'persona',name:'Bob'});await until(()=>x.a.introduction('a',sent.id).status==='accepted');
  const message=await x.a.sendMessage('a',sent.id,{text:'Hello from the Node client'});await until(()=>x.b.messages('b',sent.id).length===1);await until(()=>x.a.messages('a',sent.id)[0].delivery==='delivered');assert.equal(x.b.messages('b',sent.id)[0].text,'Hello from the Node client');
@@ -73,7 +79,7 @@ test('multi-Persona ownership, INTRO acceptance, message receipts, and restart p
 
 test('decline creates no conversation and repeated mismatched-origin introduction is not admitted',async t=>{
  const x=await setup();t.after(async()=>{await x.a.stop();await x.b.stop();});
- const sent=await x.a.sendIntro('a',x.target,{presentation:'anonymous'});await until(()=>x.b.introductions('b').length);
+ const sent=await x.a.sendIntro('a',x.target,{presentation:'anonymous'});await recoverIntro(x,sent.id);
  await x.b.decline('b',sent.id);await until(()=>x.a.introduction('a',sent.id).status==='declined');assert.equal(x.a.conversations('a').length,0);assert.equal(x.b.conversations('b').length,0);
  await assert.rejects(x.a.sendMessage('a',sent.id,'No admission'),/accepted/);
  const altered=structuredClone(x.target);altered.event.revision++;await assert.rejects(x.a.sendIntro('a',altered,{presentation:'anonymous'}),/authentic/);
@@ -94,7 +100,7 @@ test('card and message validators reject overbroad disclosure and malformed payl
 
 test('Persona backup preserves only owned cryptographic state and rejects altered key/owner',async t=>{
  const x=await setup();t.after(async()=>{await x.a.stop();await x.b.stop();});
- const sent=await x.a.sendIntro('a',x.target,{presentation:'persona',name:'Alice'});await until(()=>x.b.introductions('b').length);
+ const sent=await x.a.sendIntro('a',x.target,{presentation:'persona',name:'Alice'});await recoverIntro(x,sent.id);
  const backup=x.a.exportPersona('a');assert.equal(backup.personaId,'a');assert.ok(backup.endpoints.every(e=>e.owner==='a'));assert.equal(backup.owner.requests[sent.id].id,sent.id);
  await x.a.stop();const restored=new PrivateClient({...x.options(0,x.ta),state:{}});await restored.start();t.after(()=>restored.stop());
  await restored.importPersona('a',backup);assert.deepEqual(restored.introduction('a',sent.id),x.a.introduction('a',sent.id));
@@ -132,7 +138,7 @@ test('shutdown fences in-flight decryption and drains pending broker publish bef
  const packet=await codec.seal(sender,e);
  x.tb.emit('message',{server:'test',topic:packet.topic,payload:Buffer.from(packet.payload),retain:false,generation:x.tb.generation,connection:x.tb.connection});
  await x.b.stop();assert.equal(x.b.introductions('b').length,0);assert.equal(x.b.tasks.size,0);
- let finishPublish;const original=x.ta.publish;x.ta.publish=async(path,payload)=>path.startsWith('/oz/private/')?new Promise(resolve=>{finishPublish=()=>resolve({qos:1});}):original(path,payload);
+ let finishPublish;const original=x.ta.publish;x.ta.publish=async(path,payload)=>path==='/oz/time/v1/request'&&JSON.parse(payload).op==='put'?new Promise(resolve=>{finishPublish=()=>resolve({qos:1});}):original(path,payload);
  await x.a.sendIntro('a',x.target,{presentation:'anonymous'});await until(()=>finishPublish);
  let stopped=false;const stopping=x.a.stop().then(()=>{stopped=true;});await sleep(20);assert.equal(stopped,false);finishPublish();await stopping;
  const commits=x.commits();await sleep(30);assert.equal(x.commits(),commits);assert.equal(x.a.tasks.size,0);
@@ -140,7 +146,7 @@ test('shutdown fences in-flight decryption and drains pending broker publish bef
 
 test('validate-only Persona restore checks complete snapshot without changing state or runtime',async t=>{
  const x=await setup();t.after(async()=>{await x.a.stop();await x.b.stop();});
- await x.a.sendIntro('a',x.target,{presentation:'anonymous'});await until(()=>x.b.introductions('b').length);
+ const sent=await x.a.sendIntro('a',x.target,{presentation:'anonymous'});await recoverIntro(x,sent.id);
  const backup=x.a.exportPersona('a');const empty={};const restored=new PrivateClient({...x.options(0,x.bus.transport()),state:empty});
  const before=structuredClone(empty),checked=await restored.importPersona('a',backup,{validateOnly:true});assert.deepEqual(checked,backup);assert.deepEqual(empty,before);assert.equal(restored.keys.size,0);assert.equal(restored.leases.size,0);
  const corrupt=structuredClone(backup);corrupt.owner.seq=-1;await assert.rejects(restored.importPersona('a',corrupt,{validateOnly:true}),/collections/);assert.deepEqual(empty,before);
@@ -164,8 +170,20 @@ test('new advertised addresses and private sends wait for their exact mailbox SU
  let addressReady=false;const address=x.b.addressMaterial({personaId:'b',identity,event:publicEvent}).then(value=>{addressReady=true;return value;});
  await until(()=>delayedB.waiters.size===1);await sleep(10);assert.equal(addressReady,false,'an address cannot be advertised while its mailbox grant is pending');
  delayedB.ack([...delayedB.waiters.keys()][0]);assert.equal((await address).v,'oz-address-1');
- const delayedA=delayPrivateGrants(x.ta);let privatePublishes=0;const publish=x.ta.publish;x.ta.publish=async(path,payload)=>{if(path.startsWith('/oz/private/'))privatePublishes++;return publish(path,payload);};
+ const delayedA=delayPrivateGrants(x.ta);let privatePublishes=0,deposits=0;const publish=x.ta.publish;x.ta.publish=async(path,payload)=>{if(path.startsWith('/oz/private/'))privatePublishes++;if(path==='/oz/time/v1/request'&&JSON.parse(payload).op==='put')deposits++;return publish(path,payload);};
  const request=await x.a.sendIntro('a',x.target,{presentation:'anonymous'});await until(()=>delayedA.waiters.size===1);
- assert.equal(privatePublishes,0,'INTRO cannot be sent before its reply mailbox is subscribed');assert.equal(x.b.introduction('b',request.id),null);
- delayedA.ack([...delayedA.waiters.keys()][0]);await until(()=>x.b.introduction('b',request.id));assert.ok(privatePublishes>0);
+ assert.equal(privatePublishes,0);assert.equal(deposits,0,'INTRO cannot be deposited before its reply mailbox is subscribed');assert.equal(x.b.introduction('b',request.id),null);
+ delayedA.ack([...delayedA.waiters.keys()][0]);await recoverIntro(x,request.id);assert.equal(deposits,1);assert.equal(privatePublishes,0);
+});
+
+
+test('INTRO is deposited directly and acknowledged custody is never resubmitted after expiry or restart',async t=>{
+ const x=await setup();t.after(async()=>{await x.a.stop();await x.b.stop();});
+ x.tb.online=false;x.tb.emit('status');
+ let live=0;const publish=x.ta.publish;x.ta.publish=async(path,payload)=>{if(path.startsWith('/oz/private/'))live++;return publish(path,payload);};
+ const req=await x.a.sendIntro('a',x.target,{presentation:'anonymous'});await until(()=>x.a.introduction('a',req.id)?.delivery==='in-custody');
+ assert.equal(live,0);assert.equal(x.bus.puts,1);assert.equal(x.a.introduction('a',req.id).status,'pending');
+ const row=Object.values(x.states[0].owners.a.outbox).find(row=>row.event.requestId===req.id);assert.ok(row.custodyUntil>Date.now());
+ const later=()=>row.custodyUntil+1;const clock=x.a.now;x.a.now=later;await x.a._flush();x.a.now=clock;assert.equal(x.bus.puts,1);
+ await x.a.stop();const restored=new PrivateClient({...x.options(0,x.ta),state:structuredClone(x.states[0]),now:later});t.after(()=>restored.stop());await restored.start();await restored._flush();assert.equal(x.bus.puts,1);assert.equal(live,0);assert.equal(restored.introduction('a',req.id).status,'pending');
 });

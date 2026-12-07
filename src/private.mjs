@@ -236,22 +236,37 @@ export class PrivateClient extends EventEmitter {
     if(this.closed)return;let next=Infinity;
     for(const [personaId,owner]of Object.entries(this.state.owners))for(const [id,row]of Object.entries(owner.outbox)){
       if(this.closed)return;if(this.flushing.has(id))continue;
+      // An acknowledged INTRO deposit is sent, not an unanswered live request.
+      if(row.event.kind==='intro'&&row.custodyUntil>0)continue;
       const due=Math.max(row.nextAt??0,row.custodyUntil??0);if(due>this.now()){next=Math.min(next,due);continue;}
       if(!this.transport.status().some(s=>s.id===row.event.to.server&&connected(s))){next=Math.min(next,this.now()+this.retryMs);continue;}
       this.flushing.add(id);
       try{await this._deliver(personaId,id);}catch(e){this._diagnostic(e,'delivery');}finally{this.flushing.delete(id);}
-      const pending=owner.outbox[id];if(pending)next=Math.min(next,Math.max(pending.nextAt??0,pending.custodyUntil??0));
+      const pending=owner.outbox[id];if(pending&&!(pending.event.kind==='intro'&&pending.custodyUntil>0))next=Math.min(next,Math.max(pending.nextAt??0,pending.custodyUntil??0));
     }
     if(next!==Infinity)this._scheduleFlush(Math.max(250,next-this.now()));
   }
   async _deliver(personaId,id){
-    let row=this._owner(personaId).outbox[id];if(!row)return;const event=clone(row.event);
+    let row=this._owner(personaId).outbox[id];if(!row||(row.event.kind==='intro'&&row.custodyUntil>0))return;const event=clone(row.event);
     const endpoint=this.mail.get(mailbox(event.from.sign));assert(endpoint?.owner===personaId&&endpoint.box===event.from.box,'Private sender is unavailable.');
     await this._transaction(()=>{const pending=this._owner(personaId).outbox[id];if(pending){pending.nextAt=this.now()+this.retryMs;pending.attempts++;pending.delivery='submitting';}});
     const sealed=await seal(endpoint,event);if(this.closed)return;
     // Likewise, subscribe the sender's pair inbox before the recipient can send
     // an application receipt or acceptance back to it.
-    await this.transport.waitForSubscription(mailbox(endpoint.sign),{server:event.to.server,timeoutMs:10000,signal:this.abort.signal});if(this.closed)return;let sent=false;
+    await this.transport.waitForSubscription(mailbox(endpoint.sign),{server:event.to.server,timeoutMs:10000,signal:this.abort.signal});if(this.closed)return;
+    // CLIENT-179: INTRO goes directly to durable relay custody. No live
+    // recipient reachability or mailbox PUBACK is a prerequisite for sending.
+    if(event.kind==='intro'){
+      if(!this._owner(personaId).outbox[id])return;
+      try{
+        const receipt=await this._timeCall(event.to.server,'put',endpoint,{to:event.to.sign,id:custodyId(event),sealed:sealed.payload});
+        assert(Number.isSafeInteger(receipt.expires)&&receipt.expires>this.now(),'Invalid relay custody receipt.');
+        // Preserve the established API value for the Client's SENT state.
+        await this._delivery(personaId,id,'in-custody',receipt.expires);
+      }catch(error){await this._delivery(personaId,id,'retrying');this._diagnostic(error,'custody');}
+      return;
+    }
+    let sent=false;
     try{await this.transport.publish(sealed.topic,sealed.payload,{server:event.to.server,qos:1,retain:false,signal:this.abort.signal});sent=true;if(this.closed)return;await this._delivery(personaId,id,'submitted');}catch{}
     if(sent)await new Promise(resolve=>setTimeout(resolve,150));
     row=this._owner(personaId).outbox[id];if(!row||this.closed)return;
