@@ -31,7 +31,7 @@ class Broker extends EventEmitter {
   async start(){return this.status();}async stop(){this.row.state='STOPPED';this.emit('status',this.status());}
 }
 async function eventually(predicate){for(let i=0;i<300;i++){const value=await predicate();if(value)return value;await delay(10);}throw Error('Timed out');}
-async function fixture(t){const transport=new Broker(),store={data:{personas:{p:{id:'p'},q:{id:'q'}},beacons:{},peers:{}},async save(){if(this.failSave)throw Error('Synthetic persistence failure');this.saved=structuredClone(this.data);}};const catalog={get:id=>id===topicId?chess:null};const privateClient={approachMaterial:async({identity,event,path})=>signApproach(event,path,identity.publicKey,'',await signer(identity))};const discovery=new Discovery({store,catalog,transport,privateClient});await discovery.start();t.after(()=>discovery.stop());return {transport,store,discovery};}
+async function fixture(t){const transport=new Broker(),store={data:{personas:{p:{id:'p'},q:{id:'q'}},beacons:{},peers:{}},async save(){if(this.failSave)throw Error('Synthetic persistence failure');this.saved=structuredClone(this.data);}};const catalog={get:id=>id===topicId?chess:null};const privateClient={addressMaterial:async({identity})=>({v:'oz-address-1',box:identity.publicKey,group:'',groupSig:''})};const discovery=new Discovery({store,catalog,transport,privateClient});await discovery.start();t.after(()=>discovery.stop());return {transport,store,discovery};}
 async function create(f,input={}){return f.discovery.create({personaId:'p',topicId,participation,...input});}
 async function drain(f){await delay(10);await Promise.allSettled([...f.discovery.jobs.values()]);await f.discovery.incoming;}
 const plan=()=>planFromGeoIp(response('fixture'));

@@ -1,4 +1,4 @@
-// Native OZ Client wire contracts: CLIENT-155 (01a54bfc),
+// Native OZ Client wire contracts: CLIENT-179 (c4be9555),
 // src/live/peer-presence.js and src/social/wire.ts. No new wire version.
 import { webcrypto } from 'node:crypto';
 import { decodeParticipation, verifySignature } from './vendor/live-codec.mjs';
@@ -13,30 +13,34 @@ export const PRESENCE_TTL_MS=180000;
 export const exactPath=peer=>'/oz/geohash/'+peer.prefix+'/'+peer.hash;
 export const basePath=path=>path.slice(0,path.lastIndexOf('/'));
 export const physicalBase=path=>/^\/oz\/geohash\/[0123456789bcdefghjkmnpqrstuvwxyz]{3,6}$/.test(path)&&path!='/oz/geohash/00000';
-const presenceBytes=p=>encode([PRESENCE_VERSION,p.peer.sig,p.at,p.until,p.topics]);
+const presenceBytes=p=>encode([PRESENCE_VERSION,p.peer.sig,p.at,p.until,p.topics,...(p.proof?[p.proof]:[])]);
 const sign=async(key,bytes)=>hex(await webcrypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,bytes));
 function validPresence(p,path,now){
- return !!p&&Object.keys(p).length===6&&p.v===PRESENCE_VERSION&&p.peer?.kind==='participant'&&p.peer.action==='upsert'&&!Object.hasOwn(p.peer,'intro')&&
+ return !!p&&Object.keys(p).length===(p.proof?7:6)&&p.v===PRESENCE_VERSION&&p.peer?.kind==='participant'&&['upsert','withdraw'].includes(p.peer.action)&&!(p.peer.action==='withdraw'&&(p.proof||p.topics?.length))&&
   p.at===p.peer.at&&Number.isSafeInteger(p.at)&&Number.isSafeInteger(p.until)&&p.at<=now+5000&&p.until>now&&p.until>p.at&&p.until-p.at<=PRESENCE_TTL_MS&&
   physicalBase(path)&&basePath(exactPath(p.peer))===path&&signature.test(p.sig??'')&&publicKey.test(p.peer.publicKey??'')&&signature.test(p.peer.sig??'')&&
   Array.isArray(p.topics)&&p.topics.length<=1&&p.topics.every(id=>p.peer.source==='semantic'&&id===p.peer.key);
 }
-export async function signTopicPresence(peer,topics,until,key){
- const p={v:PRESENCE_VERSION,peer,at:peer.at,until,topics:[...new Set(topics)]};
+export async function signTopicPresence(peer,topics,until,key,proof){
+ const p={v:PRESENCE_VERSION,peer,at:peer.at,until,topics:[...new Set(topics)],...(proof?{proof}:{})};
  p.sig=await sign(key,presenceBytes(p));
  if(!validPresence(p,basePath(exactPath(peer)),peer.at))throw Error('Invalid scoped presence');
  const payload=JSON.stringify(p);if(Buffer.byteLength(payload)>2*1024*1024-4096)throw Error('Scoped presence exceeds packet limit');return payload;
 }
-export async function verifyTopicPresence(payload,path,now=Date.now()){
+export async function verifyTopicPresenceEnvelope(payload,path,now=Date.now()){
  try{
   if(!payload?.length||payload.length>2*1024*1024-4096)return;
   const p=JSON.parse(decoder.decode(payload));if(!validPresence(p,path,now))return;
   if(!await verifySignature(p.peer.publicKey,p.sig,presenceBytes(p)))return;
-  // Unlike the browser's longer public observation clock, the agent grants
-  // peer currentness only for the native event's own short signed lease.
-  return await decodeParticipation(encode(p.peer),exactPath(p.peer),false,now)?p.peer:undefined;
+  // The envelope has its own signed expiry; the inner native lease is checked
+  // at its signed publication time, not extended or rewritten.
+  const event=await decodeParticipation(encode(p.peer),exactPath(p.peer),false,p.peer.at);if(!event||event.sig!==p.peer.sig)return;
+  if(event.intro?.group&&!await verifySignature(event.intro.group,event.intro.groupSig,encode(['oz-address-1',event.publicKey,event.intro.box,event.key,event.revision,event.intro.group])))return;
+  if(p.proof&&(!bindsApproach(p.proof,event,exactPath(event))||!await verifyApproach(p.proof,exactPath(event),event.at)))return;
+  return p;
  }catch{return undefined;}
 }
+export async function verifyTopicPresence(payload,path,now=Date.now()){return (await verifyTopicPresenceEnvelope(payload,path,now))?.peer;}
 const companionBytes=c=>encode([c.v,c.token,c.event,c.key,c.revision,c.at,c.until,c.path,c.sign,c.box,c.group]);
 export async function signApproach(event,path,box,group,key,groupKey){
  const c={v:APPROACH_VERSION,token:event.token,event:event.sig,key:event.key,revision:event.revision,at:event.at,until:event.until,path,sign:event.publicKey,box,group,sig:'',groupSig:''};

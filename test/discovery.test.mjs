@@ -46,7 +46,7 @@ async function fixture(t, options = {}) {
   };
   const transport = new FakeTransport(options.state);
   const catalog = { get: id => [chess, otherChess].find(row => row.key === id) };
-  const privateClient = { approachMaterial: async ({ identity,event,path }) => signApproach(event,path,identity.publicKey,'',await signer(identity)) }; 
+  const privateClient = { addressMaterial: async ({ identity }) => ({v:'oz-address-1',box:identity.publicKey,group:'',groupSig:''}) }; 
   const discovery = new Discovery({ store, catalog, transport, privateClient, renewMs: 100000, ...options });
   await discovery.start();
   t.after(() => discovery.stop());
@@ -273,8 +273,8 @@ test('updating while a signed publication is pending fences the superseded discl
   let release, reached;
   const gate = new Promise(resolve => { release = resolve; });
   const entered = new Promise(resolve => { reached = resolve; });
-  const real = f.privateClient.approachMaterial;
-  f.privateClient.approachMaterial = async args => { reached(); await gate; return real(args); };
+  const real = f.privateClient.addressMaterial;
+  f.privateClient.addressMaterial = async args => { reached(); await gate; return real(args); };
   f.transport.setState('READY'); await entered;
   await f.discovery.update(beacon.id, { participation: disclosure });
   release(); await drain(f.discovery);
@@ -284,26 +284,25 @@ test('updating while a signed publication is pending fences the superseded discl
   assert.ok(f.transport.sent.filter(row=>row.event.kind==='participant').every(row => !row.event.expression));
 });
 
-// CLIENT-155 native protocol.ts canonical fields and strict envelope shape.
+// CLIENT-179 native protocol.ts canonical fields and strict envelope shape.
 // Use a separate verifier rather than trusting the agent's own signer/decoder.
 const browserFields=['v','kind','action','source','key','hash','prefix','token','publicKey','revision','sequence','at','until','mode','roles','relevants','title'];
-const browserBytes=e=>new TextEncoder().encode(JSON.stringify([...browserFields.map(f=>e[f]),...(Object.hasOwn(e,'expression')?[e.expression]:[])]));
+const browserBytes=e=>new TextEncoder().encode(JSON.stringify([...browserFields.map(f=>e[f]),...(Object.hasOwn(e,'expression')?[e.expression]:[]),...(Object.hasOwn(e,'intro')?[e.intro]:[])]));
 async function browserVerify(e,path){
-  if(Object.keys(e).length!==browserFields.length+1+Number(Object.hasOwn(e,'expression'))||!browserFields.every(f=>Object.hasOwn(e,f))||path!==`/oz/geohash/${e.prefix}/${e.hash}`||e.kind!=='participant'||e.until<=Date.now())return false;
+  if(Object.keys(e).length!==browserFields.length+1+Number(Object.hasOwn(e,'expression'))+Number(Object.hasOwn(e,'intro'))||!browserFields.every(f=>Object.hasOwn(e,f))||path!==`/oz/geohash/${e.prefix}/${e.hash}`||e.kind!=='participant'||e.until<=Date.now())return false;
   const key=await crypto.subtle.importKey('raw',Buffer.from(e.publicKey,'hex'),{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
   return crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,Buffer.from(e.sig,'hex'),browserBytes(e));
 }
-test('CLIENT-155 strict native and geographic wire formats, no inline INTRO or address leakage',async t=>{
+test('CLIENT-179 combined signed native and geographic records, no companion publication',async t=>{
   const f=await fixture(t),b=await create(f);await drain(f.discovery);
   const native=f.transport.sent.filter(x=>x.event.kind==='participant');assert.equal(native.length,4);
   for(const row of native){
-    assert.ok(await browserVerify(row.event,row.path));assert.equal(Object.hasOwn(row.event,'intro'),false);
+    assert.ok(await browserVerify(row.event,row.path));assert.equal(row.event.intro.v,'oz-address-1');assert.equal(row.event.intro.group,'');
     const geo=f.transport.sent.find(x=>x.path===basePath(row.path)&&x.event.v==='oz-topic-presence-1');assert.ok(geo);assert.equal(geo.event.peer.sig,row.event.sig);
     const key=await crypto.subtle.importKey('raw',Buffer.from(row.event.publicKey,'hex'),{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
     assert.ok(await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,Buffer.from(geo.event.sig,'hex'),new TextEncoder().encode(JSON.stringify(['oz-topic-presence-1',row.event.sig,geo.event.at,geo.event.until,geo.event.topics]))));
-    assert.equal(JSON.stringify(geo.event).includes('groupSig'),false);
-    const approach=f.transport.sent.find(x=>x.path===row.path&&x.event.v==='oz-approach-1');assert.ok(approach);assert.equal(approach.options.qos,1);assert.ok(await verifyApproach(approach.event,row.path));assert.ok(bindsApproach(approach.event,row.event,row.path));
-    const c=approach.event;assert.ok(await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,Buffer.from(c.sig,'hex'),new TextEncoder().encode(JSON.stringify([c.v,c.token,c.event,c.key,c.revision,c.at,c.until,c.path,c.sign,c.box,c.group]))));
+    assert.deepEqual(geo.event.peer,row.event);
+    assert.equal(f.transport.sent.some(x=>x.event.v==='oz-approach-1'),false);
   }
   assert.equal(f.discovery.get(b.id).status,'published');
 });
@@ -370,4 +369,25 @@ test('four participation modes are signed and accepted; withdrawals retain the l
   assert.deepEqual(withdrawn.roles, []);
   const path = `/oz/geohash/${withdrawn.prefix}/${withdrawn.hash}`;
   assert.ok(await decodeParticipation(Buffer.from(JSON.stringify(withdrawn)), path, false));
+});
+
+
+test('geographic wrapper remains valid after inner lease expiry, and five-minute liveness does not extend the native lease',async t=>{
+  const f=await fixture(t),b=await create(f);await drain(f.discovery);
+  const identity=await createIdentity(),at=Date.now()-60000,event=await signed({identity,prefix:b.geohash,at,intro:{v:'oz-address-1',box:identity.publicKey,group:'',groupSig:''}});
+  const path=`/oz/geohash/${event.prefix}/${event.hash}`,base=basePath(path);
+  const wrapper=JSON.parse(await signTopicPresence(event,[event.key],at+180000,await signer(identity)));
+  await f.discovery.observe(f.transport.message(event,path));assert.equal(f.discovery.peers('p1').length,0);
+  await f.discovery.observe(f.transport.message(wrapper,base));const peer=f.discovery.peers('p1')[0];assert.ok(peer.online);assert.equal(peer.current,false);assert.equal(peer.event.intro.box,identity.publicKey);
+  const lastSeen=peer.lastSeen;await f.discovery.observe(f.transport.message(wrapper,base));assert.equal(f.discovery.peers('p1')[0].lastSeen,lastSeen);
+  f.discovery.heard.clear();assert.equal(f.discovery.peers('p1')[0].online,false);
+});
+
+test('geographic withdrawal is authenticated and cannot leave an active peer on the same route',async t=>{
+  const f=await fixture(t),b=await create(f);await drain(f.discovery);const identity=await createIdentity();
+  const event=await signed({identity,prefix:b.geohash}),path=`/oz/geohash/${event.prefix}/${event.hash}`,base=basePath(path);
+  await f.discovery.observe(f.transport.message(event,path));assert.equal(f.discovery.peers('p1').length,1);
+  const withdrawal=await signed({identity,prefix:b.geohash,revision:2,sequence:2,action:'withdraw'});
+  const wrapper=JSON.parse(await signTopicPresence(withdrawal,[],withdrawal.until,await signer(identity)));
+  await f.discovery.observe(f.transport.message(wrapper,base));assert.equal(f.discovery.peers('p1').length,0);
 });

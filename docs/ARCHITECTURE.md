@@ -60,11 +60,11 @@ Beacon mutation is serialized. The new intent is saved before publication is all
 
 Changing geography records withdrawal work for the old routes. Removing a Beacon durably sets `intended: false`, releases its discovery leases, and preserves pending withdrawal work across offline periods and restart. Reconnection retries withdrawals without turning that Beacon active again. Shared routes use independently owned leases, so removing one Persona's Beacon preserves another Persona's subscription.
 
-Publications use the actual extracted participation codec, 15-second renewal scheduling and a 45-second signed live lease by default. Before advertising a directed address, the private client waits for the corresponding QoS 1 mailbox subscription acknowledgement; a sender likewise prepares its reply inbox before sending INTRO. A Beacon's reported coverage is tracked per server, exact path, lease expiry, and connection generation. MQTT QoS 0 publication is a transport submission; it is not an application receipt from a remote peer.
+Publications use the extracted participation codec and a 45-second signed native lease. Independent exact-route (15-second base) and geographic-route (30-second base) clocks follow BOOTING for the first three minutes, SYNCHING for seven more minutes, and NORMAL thereafter. Renewal intervals use the Client's 1×/2×/3× pacing, jitter and native lease cap. A reconnect does not restart the process clock. Before advertising an address, the private client waits for its QoS 1 mailbox grant; sender reply inbox preparation is also retained. Beacon coverage is tracked per server, route, lease and connection. QoS 0 is transport submission, not a remote receipt.
 
 ### Signed presence and approach proofs
 
-Native participation events are signed without an inline `intro` field. An `oz-approach-1` proof is separately signed on the exact Topic route and bound to the unchanged event signature, path, identity, revision and lease. The physical base route uses the existing `oz-topic-presence-1` wrapper; it never includes the approach address. Base-route and exact-route renewal clocks are independent. Incoming wrappers must verify both signatures and pass current exact-route authorization and native lease checks; standalone contact proofs cannot create peers. Legacy inline-address packets remain supported on ingress. The existing replay checks and encrypted state format remain intact.
+Native participation events include the existing signed OZ-052 inline `intro` address; the physical base route wraps that same signed record with `oz-topic-presence-1`. No separate outgoing `oz-approach-1` packet is needed. Incoming legacy approach proofs and wrappers remain readable. Geographic wrappers have an independently signed expiry and preserve the inner signature; exact-route authorization and epoch checks remain mandatory. Explicit withdrawals are sent to both existing audiences where geographic routing applies.
 
 ## Peer memory and authorization
 
@@ -76,7 +76,7 @@ A peer's replay watermark is independent of the source selected for display. It 
 
 API peer projections contain only sources authorized by the Persona's currently intended Beacons. If a local Beacon changes its geography or precision, previously acquired fine-scope fields are not returned through another coarse source. Selecting a peer for INTRO requires a currently authorized, non-withdrawn projection.
 
-Verified network-memory rows are decoded at their signed packet time and bounded by their supplied historical expiry. They remain historical knowledge: loading a row from memory does not mark the peer online. A live peer additionally needs an unexpired signed lease, a recent observation, the same current transport generation/connection, and an acknowledged route. Restarted or reconnected transport state cannot reuse an old receipt as current presence.
+Verified network-memory rows are decoded at their signed packet time and bounded by their supplied historical expiry. Historical knowledge does not mark a peer online. Online evidence is RAM-only and uses the latest authenticated scoped live publication within five minutes; replay and restart cannot renew it. Exact-route currentness independently requires an unexpired native lease and the current acknowledged transport epoch.
 
 ## Identities, disclosure, and private consent
 

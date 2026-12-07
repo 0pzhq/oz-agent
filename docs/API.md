@@ -110,7 +110,7 @@ GET /v1/peers?personaId=PERSONA_ID
 GET /v1/peers/PEER_ID?personaId=PERSONA_ID
 ```
 
-A peer response distinguishes `authorized` from `online` and `current`. Authorization means an active owned Beacon authorizes this exact Topic and geographic path. Historical network memory may provide an authorized peer while `online:false`. Current presence requires a valid native live lease and an acknowledged exact Topic subscription in the current connection generation. A separate verified approach proof may appear as `sources[path].proof`; an INTRO requires that proof (or a verified legacy inline address). A geographic announcement or bare Topic ID cannot establish contact authority. An unverified or stale frame does not create current presence.
+A peer response distinguishes `authorized`, `online`, and `current`. Authorization means an active owned Beacon authorizes this exact Topic and geographic path. `online` uses the latest authenticated live scoped announcement in process memory, within five minutes; stored or historical memory and replays do not renew it. `current` additionally requires a valid native lease and an acknowledged exact subscription in the current connection generation. Current signed participation contains the inline INTRO address (`event.intro`); a verified legacy `sources[path].proof` is also accepted. An INTRO requires one of those verified addresses; a bare Topic ID never establishes contact authority.
 
 ### 5. Send an explicit Introduction
 

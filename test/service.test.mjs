@@ -124,7 +124,7 @@ async function pair(t){
   const alice=await a.createPersona({name:'Alice'}),bob=await b.createPersona({name:'Bob'});
   const beaconA=await a.discovery.create(beaconInput(a,alice.id)),beaconB=await b.discovery.create(beaconInput(b,bob.id));
   await a.transport.start();await b.transport.start();
-  await until(()=>a.discovery.peers(alice.id).some(p=>p.online&&p.sources[p.path]?.proof)&&b.discovery.peers(bob.id).some(p=>p.online&&p.sources[p.path]?.proof),'mutual signed presence and contact proof');
+  await until(()=>a.discovery.peers(alice.id).some(p=>p.online&&p.event?.intro)&&b.discovery.peers(bob.id).some(p=>p.online&&p.event?.intro),'mutual signed presence and contact proof');
   return {...env,a,b,alice,bob,beaconA,beaconB};
 }
 
@@ -276,8 +276,8 @@ test('Persona restore verifies signed peer grouping and recomputes derived peer 
   payload.peers[0].peerKey='untrusted derived identifier';payload.peers[0].groupId='untrusted grouping';
   const restored=await x.open('peer-restore');await restored.importPersona(await sealBackup(payload,passphrase),passphrase);
   assert.equal(restored.store.data.peers[payload.peers[0].id].peerKey,expected);
-  const forged=structuredClone(payload),source=Object.values(forged.peers[0].sources).find(s=>s.proof);
-  assert.ok(source?.proof?.groupSig);source.proof.groupSig='0'.repeat(128);
+  const forged=structuredClone(payload),source=Object.values(forged.peers[0].sources).find(s=>s.event.intro);
+  assert.ok(source?.event.intro?.groupSig);source.event.intro.groupSig='0'.repeat(128);
   const rejected=await x.open('forged-restore');
   await assert.rejects(rejected.importPersona(await sealBackup(forged,passphrase),passphrase),error=>error.code==='INVALID_BACKUP');
   assert.equal(rejected.personas().length,0);assert.equal(Object.keys(rejected.store.data.peers).length,0);
