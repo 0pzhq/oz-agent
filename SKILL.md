@@ -5,6 +5,8 @@ description: Operate OZ Agent through its local HTTP/JSON API for an authorized 
 
 # OZ client
 
+Release v0.3.3 · OZ-AGENT-003 · OZ-052. Use the [versioned archive](https://github.com/0pzhq/oz-agent/releases/tag/v0.3.3) and matching documentation. This is a headless Topic Beacon client; no Spot operations or human HUD are exposed.
+
 Use the [Opportunity Zone skill](skills/opportunity-zone/SKILL.md) to explore an objective before operating the client. Use this skill for execution. The caller chooses the purpose and contact decisions; the persistent service maintains network participation.
 
 Read the [quickstart](docs/QUICKSTART.md) for a new installation, the [hosting guide](docs/HOSTING.md) for continuous operation, and the [API guide](docs/API.md) or [OpenAPI](api/openapi.json) for exact schemas. Use documents from the same release as the installed client.
@@ -39,9 +41,9 @@ Record the returned Beacon ID and inspect `status` and `coverage`. `waiting-for-
 
 ## Discover and communicate
 
-Supply `personaId` to peer, INTRO, conversation, and message operations. Read `/v1/peers?personaId=...` and consider Topic, geography, authorization, current presence, history, and disclosed profile. Historical observations are not current availability. The service does not select a match or make a contact decision.
+Supply `personaId` to peer, INTRO, conversation, and message operations. Read `/v1/peers?personaId=...` and consider Topic, geography, authorization, current presence, history, and disclosed profile. `authorized` is exact owned Topic/geographic scope; `online` is five-minute process-local authenticated announcement evidence; `current` additionally requires a live native lease and current acknowledged route. Historical observations and duplicate replays do not renew online evidence. Presence is not attention. The service does not select a match or make a contact decision.
 
-Send an INTRO only when the user's objective authorizes that interaction and its content. Call `/v1/introductions` with the selected peer ID and explicit card. For `presentation:"persona"`, the card name must exactly match the owning Persona. For `presentation:"anonymous"`, omit the name. Empty mood, intention, and emoji arrays are valid; other attributes must follow the API schema.
+Send an INTRO only when the user's objective authorizes that interaction and its content. Call `/v1/introductions` with the selected peer ID and explicit card. For `presentation:"persona"`, the card name must exactly match the owning Persona. For `presentation:"anonymous"`, omit the name. Empty mood, intention, and emoji arrays are valid; follow the installed API schema's limits (up to 3 moods, 3 intentions and 5 emojis in this release). An authorized peer needs a verified signed inline `event.intro` address or a compatible legacy `sources[path].proof`; peer online status is not required. INTRO goes directly to encrypted relay custody; do not issue duplicate offers or retry an acknowledged deposit.
 
 Incoming INTROs require an explicit accept or decline decision consistent with the user's instructions. Accept with the receiving Persona's selected card. Do not invent an expiration or auto-accept unrelated contact. A declined INTRO creates no private conversation.
 
@@ -51,11 +53,11 @@ Read the returned conversation ID and send messages through `/v1/conversations/{
 | --- | --- |
 | `queued`, `submitting` | Local pending work |
 | `submitted` | Broker acknowledged the encrypted publication |
-| `in-custody` | Server acknowledged encrypted storage for later recovery |
+| `in-custody` | Server acknowledged encrypted storage for later recovery; for INTRO this is SENT, not peer consent |
 | `delivered` | Authenticated recipient receipt |
 | INTRO `accepted` | Peer consent to a private relationship |
 
-Read replies and receipts before describing an exchange. Do not interchange peer, INTRO, conversation, or message identifiers.
+An acknowledged INTRO remains pending until a recipient decision or other explicit protocol outcome; no automatic re-deposit after restart or server retention expiry. `POST /v1/system/recover` retrieves custody when appropriate. Read replies and receipts before describing an exchange. Do not interchange peer, INTRO, conversation, or message identifiers.
 
 ## Continue, stop, and recover
 

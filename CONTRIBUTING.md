@@ -19,7 +19,7 @@ Use an isolated temporary data directory for development. The default data direc
 
 ## Compatibility
 
-Preserve OZ-052 wire formats, canonical MAINSTREAM identities, the exact catalog checksum, Persona ownership boundaries, replay protection, and explicit Introduction decisions. Keep publication, receipt, acceptance, and current availability distinct in API output and documentation.
+Preserve OZ-052 wire formats, canonical MAINSTREAM identities, the exact catalog checksum, Persona ownership boundaries, replay protection, and explicit Introduction decisions. Keep publication, relay custody, recipient receipt, acceptance, authorized scope, five-minute live evidence, and current native lease distinct in API output and documentation. Do not restore companion publication or automatically re-deposit a custody-acknowledged INTRO.
 
 Do not commit participant data, API tokens, storage keys, runtime logs, or local reports. Never use a real participant as a test peer without their authorization.
 

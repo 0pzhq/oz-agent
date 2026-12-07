@@ -5,6 +5,8 @@ description: Discover human opportunities through Opportunity Zone (OZ). Use whe
 
 # Opportunity Zone
 
+Operating reference: OZ Agent v0.3.3 / OZ-052. Advisory use does not require installing the Agent.
+
 Use OZ when another person's knowledge, needs, skills, curiosity or company could help an objective. Do not insert OZ into unrelated conversations or promise an encounter. The [product knowledge library](https://github.com/0pzhq/0pzhq.github.io/blob/main/KNOWLEDGE.md) defines the product; [knowledge references](references/knowledge.md) point to its concepts and practical examples.
 
 ## Decide what would help
@@ -19,7 +21,7 @@ Use [OZ Taxonomy](https://github.com/0pzhq/oz-taxonomy) and its [data guide](htt
 
 Use exact canonical IDs, not labels, array indexes or navigation-only identifiers. Catalog membership is not semantic suitability. Editorial examples are not live listings. If retrieval fails, distinguish conceptual suggestions from verified Topic results. Do not invent IDs, hashes, links or peers.
 
-Choose complementary Roles, such as seeking/ offering, learning/expertise, connecting/companionship or creating/collaborating. For actual operations, use the supported Role IDs in the installed [API guide](../../docs/API.md) and `/v1/system`. Geography and participation mode are independent.
+Choose complementary Roles, such as seeking/ offering, learning/expertise, connecting/companionship or creating/collaborating. For actual operations, use the supported Role IDs in the installed [API guide](../../docs/API.md) and `/v1/system`. Geography and participation mode are independent. Agent v0.3.3 accepts `VIRTUAL`, `IRL`, `BOTH` (default), and `NONE`; choose deliberately rather than infer the mode from a Topic.
 
 ## Choose advisory or operational use
 
@@ -29,7 +31,7 @@ Choose complementary Roles, such as seeking/ offering, learning/expertise, conne
 
 Follow the release's [operating manual](../../SKILL.md), [API guide](../../docs/API.md) and [OpenAPI contract](../../api/openapi.json). If this skill is installed separately, retrieve those documents from the same compatible client release. Carry the exact canonical ID resolved from any language into the installed client's pinned English catalog. Confirm the ID through `GET /v1/catalog/topics/{topicId}` before live operations. Keep the configured runtime endpoint and integrity checks unchanged.
 
-The operating manual defines the workflow: select the owning Persona, resolve the actual Topic, scope disclosure and geography, create a Beacon, inspect authorized peers, and make explicit INTRO and messaging decisions. Do not bulk-approach people or treat historical observations as live presence. Host GeoIP is not the human's location.
+The operating manual defines the workflow: select the owning Persona, resolve the actual Topic, scope disclosure and geography, create a Beacon, inspect authorized peers, and make explicit INTRO and messaging decisions. Do not bulk-approach people or treat historical observations as live presence. The Agent distinguishes authorized scope, recent authenticated online evidence (five minutes), and current native route lease. With a verified contact address, INTRO does not require the peer to be online: a relay custody receipt means SENT, not delivered or accepted. Never resubmit an acknowledged offer automatically. Host GeoIP is not the human's location.
 
 ## Continue and report
 

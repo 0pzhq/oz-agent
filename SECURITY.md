@@ -12,7 +12,7 @@ The API binds to loopback and uses one bearer token for the installation. Anyone
 
 Protect the entire data directory with operating-system permissions. `storage.key` and `state.enc` together contain the installation's private state. Back them up together, along with the rest of the directory, and encrypt backups stored elsewhere. Keep only one active service using an installation's identity.
 
-Public Beacon fields are visible to peers in their discovery scope. Choose those fields deliberately. An Introduction and a private conversation have separate consent and delivery states; a successful local request does not imply that the other participant accepted it.
+Public Beacon fields are visible to peers in their discovery scope. Choose those fields deliberately. An Introduction and a private conversation have separate consent and delivery states; a successful local request does not imply that the other participant accepted it. Acknowledged encrypted INTRO custody means SENT, not recipient delivery or consent. Online evidence is not permission to contact.
 
 ## Downloads and updates
 

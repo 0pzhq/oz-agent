@@ -34,9 +34,17 @@ Inspect `/v1/catalog/status`. The client retains its previous valid catalog when
 
 ## An INTRO cannot be sent
 
-Use the selected Persona and the peer ID returned by `/v1/peers?personaId=...`. Contact requires authorized Topic/geographic scope and the peer's signed approach information. Historical presence or a public Topic alone does not establish contact authority. Check the response error and the current peer record.
+Use the selected Persona and the peer ID returned by `/v1/peers?personaId=...`. Contact requires authorized Topic/geographic scope and a verified signed inline `event.intro` address (or legacy `sources[path].proof`). The peer need not be online. Historical presence or a public Topic alone does not establish contact authority. Check the response error and the current peer record.
 
 A named card must use the owning Persona's exact name. An anonymous card must omit the name. See the [INTRO workflow](API.md#5-send-an-explicit-introduction) for the request schema.
+
+## INTRO is sent but not accepted
+
+Read the existing INTRO ID. `queued` or `retrying` means submission is not confirmed; `in-custody` means the relay accepted the encrypted INTRO (SENT), independently of peer online status. `delivered` requires a recipient receipt; `accepted` requires consent. Do not create a replacement INTRO or re-deposit a confirmed one, even after custody retention expiry. Check the configured relay and use authorized recovery when appropriate.
+
+## Peer online and current differ
+
+`online` means a verified scoped live announcement was heard within five minutes in this process. `current` requires a valid native lease and a currently acknowledged route. Historical memory and restart cannot create live evidence. A difference is not automatically an error; inspect scope, connection and signed timing separately.
 
 ## A message is pending
 

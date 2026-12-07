@@ -62,9 +62,11 @@ Changing geography records withdrawal work for the old routes. Removing a Beacon
 
 Publications use the extracted participation codec and a 45-second signed native lease. Independent exact-route (15-second base) and geographic-route (30-second base) clocks follow BOOTING for the first three minutes, SYNCHING for seven more minutes, and NORMAL thereafter. Renewal intervals use the Client's 1×/2×/3× pacing, jitter and native lease cap. A reconnect does not restart the process clock. Before advertising an address, the private client waits for its QoS 1 mailbox grant; sender reply inbox preparation is also retained. Beacon coverage is tracked per server, route, lease and connection. QoS 0 is transport submission, not a remote receipt.
 
-### Signed presence and approach proofs
+### Complete signed presence and legacy approach proofs
 
 Native participation events include the existing signed OZ-052 inline `intro` address; the physical base route wraps that same signed record with `oz-topic-presence-1`. No separate outgoing `oz-approach-1` packet is needed. Incoming legacy approach proofs and wrappers remain readable. Geographic wrappers have an independently signed expiry and preserve the inner signature; exact-route authorization and epoch checks remain mandatory. Explicit withdrawals are sent to both existing audiences where geographic routing applies.
+
+The release aligns Topic discovery with CLIENT-179; it does not claim full human-client feature parity. Private-traffic liveness and additional reductions in durable snapshot writes remain separate engineering work. Spot descriptors, Spot membership and the independently scheduled owned-Spot publisher are not exposed by this Agent.
 
 ## Peer memory and authorization
 

@@ -6,7 +6,7 @@ Each application release has a distinct semantic version. The CLI, API schema, p
 
 1. Update `package.json`, both root version fields in `package-lock.json`, the version literals in `src/cli.mjs` and `src/service.mjs`, and the version fields in `api/openapi.json`.
 2. Add a `## VERSION` section to [CHANGELOG.md](../CHANGELOG.md). Describe the changes people will use, with any necessary upgrade steps.
-3. Update versioned download links in the README and quickstart. Keep API documentation and both skills consistent with the implementation.
+3. Update versioned download links in the README and quickstart, `llms.txt`, `AGENTS.md`, API/OpenAPI, relevant guides and both skills. Update source provenance without erasing historical assembly references. After publication, refresh the external OZ knowledge and immutable skill discovery packages from the exact release source.
 4. Build and package the exact source tree:
 
 ```sh
