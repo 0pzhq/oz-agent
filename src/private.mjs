@@ -14,12 +14,22 @@ const list=(v,max)=>Array.isArray(v)&&v.length<=max&&new Set(v).size===v.length&
 const connected=row=>['READY','CONNECTED','RESTORING'].includes(row.state);
 const clone=value=>structuredClone(value);
 const assert=(value,message)=>{if(!value)throw Error(message);};
+export function normalizeHud(input) {
+  assert(object(input),'Invalid private expression sets.');
+  const result={};
+  for(const family of ['moods','intentions','emojis']){
+    assert(Array.isArray(input[family])&&input[family].every(v=>safeText(v)),'Invalid private expression sets.');
+    result[family]=[...new Set(input[family])];
+  }
+  assert(JSON.stringify(result).length<=100000,'Private expression sets exceed the packet limit.');
+  return result;
+}
 export function normalizeCard(input) {
   assert(object(input),'An explicit Introduction card is required.');
   const card={...clone(input),moods:input.moods??[],intentions:input.intentions??[],emojis:input.emojis??[]};
   assert(only(card,['presentation','name','fields','interests','spots','roles','role','moods','intentions','emojis','reference']),'Unsupported Introduction card fields.');
   assert(card.presentation==='anonymous'?card.name===undefined:card.presentation==='persona'&&safeText(card.name),'Invalid Introduction presentation.');
-  assert(list(card.moods,3)&&list(card.intentions,3)&&list(card.emojis,5),'Invalid Introduction card expression.');
+  Object.assign(card,normalizeHud(card));
   if(card.fields!==undefined){
     assert(only(card.fields,['gender','age','relationship','languages','occupation','capabilities']),'Invalid Introduction card fields.');
     for(const [key,value] of Object.entries(card.fields)) assert(['gender','age'].includes(key)?safeText(value):list(value,32),'Invalid Introduction card field value.');
@@ -350,7 +360,8 @@ export class PrivateClient extends EventEmitter {
             const valid=v=>Array.isArray(v)&&v.length<=1000&&v.every(i=>only(i,['id','label'])&&typeof i.id==='string'&&i.id.length<=512&&typeof i.label==='string'&&i.label.length<=512);
             accepted=valid(event.data?.interests)&&valid(event.data?.spots);if(accepted)c.peerContexts={interests:clone(event.data.interests)};
           }else if(event.kind==='hud'){
-            accepted=list(event.data?.moods,3)&&list(event.data?.intentions,3)&&list(event.data?.emojis,5);if(accepted&&(c.peerHudSeq??0)<event.seq){c.peerHud=clone(event.data);c.peerHudSeq=event.seq;}
+            let hud;try{hud=normalizeHud(event.data);}catch{}
+            accepted=!!hud;if(accepted&&(c.peerHudSeq??0)<event.seq){c.peerHud=hud;c.peerHudSeq=event.seq;}
           }else if(['poke','ping','pong'].includes(event.kind)){accepted=true;}
           else accepted=false;
         }

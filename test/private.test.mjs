@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { randomUUID } from 'node:crypto';
-import { PrivateClient, normalizeCard, normalizeMessage } from '../src/private.mjs';
+import { PrivateClient, normalizeCard, normalizeHud, normalizeMessage } from '../src/private.mjs';
 import * as codec from '../src/private-codec.mjs';
 import { HumanDirectedOracle } from './fixtures/client082-directed-oracle.mjs';
 import { topic, unsignedParticipation, signParticipation } from '../src/vendor/live-codec.mjs';
@@ -186,4 +186,24 @@ test('INTRO is deposited directly and acknowledged custody is never resubmitted 
  const row=Object.values(x.states[0].owners.a.outbox).find(row=>row.event.requestId===req.id);assert.ok(row.custodyUntil>Date.now());
  const later=()=>row.custodyUntil+1;const clock=x.a.now;x.a.now=later;await x.a._flush();x.a.now=clock;assert.equal(x.bus.puts,1);
  await x.a.stop();const restored=new PrivateClient({...x.options(0,x.ta),state:structuredClone(x.states[0]),now:later});t.after(()=>restored.stop());await restored.start();await restored._flush();assert.equal(x.bus.puts,1);assert.equal(live,0);assert.equal(restored.introduction('a',req.id).status,'pending');
+});
+
+
+test('complete independent private HUD sets survive signed delivery, clear, and persistence',async t=>{
+ const full={"moods":["neutral","nosy","delulu","gremlin","itchy","in-my-feels","on-read","soggy","heated","buffering","glitching","soft","npc","feral","unhinged","horny","edgelord","cracked","off-leash","toxic","haunted","404","yolo","manic","locked-in","thriller"],"intentions":["neutral","rabbit-hole","dissect","no-filter","seduce","main-character","provoke","get-close","spill","guard-dog","4d-chess","gaslight","submit","sabotage","finesse","lurk","ghost","ally-up","cope","bounce","fafo","pay-up","scorched-earth","roll-the-dice","no-safeword"],"emojis":["👠","🔥","😈","🌹","🎲","🎭","🥊","🫶","💬","🍊","🤝","✨"]};
+ const empty={moods:[],intentions:[],emojis:[]};
+ assert.deepEqual(normalizeHud({...full,moods:[...full.moods,full.moods[0]]}),full);
+ assert.deepEqual(normalizeCard({presentation:'anonymous',...full}),{presentation:'anonymous',...full});
+ assert.throws(()=>normalizeHud({...full,emojis:'🔥'}));
+ const x=await setup();t.after(async()=>{await x.a.stop();await x.b.stop();});
+ const sent=await x.a.sendIntro('a',x.target,{presentation:'anonymous',...full});await recoverIntro(x,sent.id);
+ await x.b.accept('b',sent.id,{presentation:'anonymous'});await until(()=>x.a.introduction('a',sent.id).status==='accepted');
+ const transmit=async hud=>{await x.a._transaction(()=>{const owner=x.a._owner('a');x.a._event(owner,owner.requests[sent.id],'hud',hud);});x.a._scheduleFlush(0);};
+ await transmit(full);
+ await until(()=>x.b.conversations('b')[0]?.peerHudSeq>0);
+ assert.deepEqual(x.b.conversations('b')[0].peerHud,full);
+ const revision=x.b.conversations('b')[0].peerHudSeq;
+ assert.deepEqual(JSON.parse(JSON.stringify(x.states[1])).owners.b.conversations[sent.id].peerHud,full);
+ await transmit(empty);await until(()=>x.b.conversations('b')[0]?.peerHudSeq>revision);
+ assert.deepEqual(x.b.conversations('b')[0].peerHud,empty);
 });
