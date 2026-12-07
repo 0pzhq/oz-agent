@@ -77,7 +77,7 @@ export class Discovery extends EventEmitter {
   }
   participation(input,topic) {
     onlyKeys(input,['mode','roles','relevants','expression'],'participation');
-    const result={mode:input.mode??'VIRTUAL',roles:input.roles??[],relevants:input.relevants??[],...(input.expression!==undefined?{expression:input.expression}:{})};
+    const result={mode:input.mode===undefined?'BOTH':input.mode,roles:input.roles??[],relevants:input.relevants??[],...(input.expression!==undefined?{expression:input.expression}:{})};
     requireThat(validDisclosure(result)&&validAuthoredExpression(result.expression),'INVALID_PARTICIPATION','Participation must satisfy the existing OZ Role, expression, and disclosure contract.');
     requireThat(!result.expression?.badges||result.expression.badges[0].topic===topic.key,'INVALID_PARTICIPATION','A Topic badge must refer to this exact Topic.');
     requireThat(this.eligibleBadges(result.expression),'TOPIC_NOT_FOUND','A disclosed badge must resolve in MAINSTREAM.',404);

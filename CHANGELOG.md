@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.2
+
+- Match CLIENT-158’s independent Virtual/IRL mode contract: accept `VIRTUAL`, `IRL`, `BOTH`, and `NONE` in signed participation and Beacon APIs.
+- Default new Beacon participation to `BOTH`; preserve existing explicit modes and the withdrawal marker.
+- Update the shipped runtime, OpenAPI, operating skill, and signed interoperability tests.
+
 ## 0.3.1
 
 - Align native discovery with separate signed approach proofs and geographic presence wrappers.

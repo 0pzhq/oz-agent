@@ -104,11 +104,11 @@
   "reusedCode": [
     {
       "path": "src/vendor/live-codec.mjs",
-      "bytes": 58686,
-      "sha256": "04db05861b5f5bb602ca7e8056c8e8af93785398e8a465f18146e7fff0146ea2",
+      "bytes": 58695,
+      "sha256": "91e48e571702e03db8d53fcdb2d40eae1e5ed0148bc22ae7b374b4ee2988dba9",
       "source": "app/assets/index.js",
       "sourceSha256": "53077cbffba9aeba44d3f40a3c63301e867a93ab857869739cbebfb84a5f927d",
-      "byteRanges": "UTF-8 byte offsets, zero-based, half-open [start,end). Extracted bytes are unchanged; the local header, separator newlines, and export aliases are additions.",
+      "byteRanges": "Historical CLIENT-082 extraction ranges; subsequent protocol adaptations mean these are not byte offsets in the current codec.",
       "segments": [
         {
           "startMarker": "const mt",
@@ -272,5 +272,10 @@
     "countryFallback": "Bundled IANA 2025b zone.tab first row per country; BV/HM from human reference; not byte-identical to 2026c table",
     "dependencies": "Exact dependency code sections reused from 001 client/oz.mjs; application source retained as ESM modules. No npm download."
   },
-  "parentCommit": "87795eb624eff92ea308bbc963079a1ab776f220"
+  "parentCommit": "87795eb624eff92ea308bbc963079a1ab776f220",
+  "mode158": {
+    "clientCommit": "f8b84059424e901315dc015352bb3a6e05b60d6e",
+    "reference": "ulaf/oz-client src/live/mode.ts and src/live/protocol.ts",
+    "adaptation": "Accept BOTH and NONE alongside legacy VIRTUAL and IRL; preserve signature tuple and withdrawal marker. Agent supports Topic Beacon discovery, not full Spot descriptor handling."
+  }
 }

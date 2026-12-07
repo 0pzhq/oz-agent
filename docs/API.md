@@ -228,7 +228,7 @@ Deleting a Persona retires its Beacons, removes its private relationships/histor
 | `GET /v1/peers` | Required `personaId`; optional `topicId`, `includeWithdrawn=true` | `{items:[peers]}` |
 | `GET /v1/peers/{id}` | Required `personaId` | Authorized peer |
 
-Beacon creation requires `personaId`, `topicId` and a `participation` object. Explicit geography additionally requires `latitude`, `longitude` and `precision`. Longitude is −180 through 180; latitude is −90 through 90. `grouped` defaults to true. Inside participation, omitted values become `mode:"VIRTUAL"`, `roles:[]` and `relevants:[]`. An optional expression must be nonempty and source-valid. Supplying `participation` in PATCH replaces that entire object; other omitted top-level fields retain their values.
+Beacon creation requires `personaId`, `topicId` and a `participation` object. Explicit geography additionally requires `latitude`, `longitude` and `precision`. Longitude is −180 through 180; latitude is −90 through 90. `grouped` defaults to true. Inside participation, omitted values become `mode:"BOTH"`, `roles:[]` and `relevants:[]`. An optional expression must be nonempty and source-valid. Supplying `participation` in PATCH replaces that entire object; other omitted top-level fields retain their values.
 
 The supported Roles are:
 
@@ -241,7 +241,7 @@ connecting, companionship, networking,
 creating, collaborating, organizing
 ```
 
-Participation mode is `VIRTUAL` or `IRL`. Roles and relevant strings must be unique. Relevant strings have a 208-byte bound and the signed protocol packet has an overall size bound. Public expressions can include source-defined `name`, `iam`, `want`, `emojis`, `words`, `gender`, `age`, `traits`, `badges` and `personaBadges`; authored values follow the bundled CLIENT-082 validators. A Topic badge must refer to the Beacon's exact canonical Topic.
+Participation mode uses the same four signed values as CLIENT-158: `VIRTUAL` (virtual only), `IRL` (in person only), `BOTH` (both), and `NONE` (neither). Both enabled modes use one signed participation per route. Existing explicit single-mode Beacons keep their values; the withdrawal marker remains `VIRTUAL`. Older two-value decoders reject the new values, so use `VIRTUAL` or `IRL` explicitly when communicating with an older client. Roles and relevant strings must be unique. Relevant strings have a 208-byte bound and the signed protocol packet has an overall size bound. Public expressions can include source-defined `name`, `iam`, `want`, `emojis`, `words`, `gender`, `age`, `traits`, `badges` and `personaBadges`; authored values follow the bundled CLIENT-082 validators. A Topic badge must refer to the Beacon's exact canonical Topic.
 
 Beacon status is `waiting-for-network`, `pending`, `partial`, `published` or `removed`. A publication is considered complete only across its required paths on the configured servers. A moved Beacon withdraws superseded paths. Ineligible stored Beacons are retired before network startup; withdrawal remains permitted solely for cleanup. Deleting a Beacon persists retirement and queues any remaining withdrawals. The resume endpoint is restricted to a paused imported Beacon.
 

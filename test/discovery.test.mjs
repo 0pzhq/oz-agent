@@ -6,7 +6,7 @@ import { Discovery } from '../src/discovery.mjs';
 import { signApproach, signTopicPresence, verifyTopicPresence, verifyApproach, bindsApproach, basePath } from '../src/peer-presence.mjs';
 import { createIdentity, signer } from '../src/identity.mjs';
 import { encode, paths } from '../src/geo.mjs';
-import { topic, unsignedParticipation, signParticipation, decodeParticipation } from '../src/vendor/live-codec.mjs';
+import { topic, unsignedParticipation, signParticipation, decodeParticipation, validDisclosure } from '../src/vendor/live-codec.mjs';
 
 const chess = await topic('semantic', 'oz:od:40040103000000000', 'Chess');
 const otherChess = await topic('semantic', 'oz:od:20020405009000000', 'Chess');
@@ -331,4 +331,43 @@ test('base-only acknowledgements publish once without pretending exact coverage 
   f.transport.status=()=>real().map(s=>({...s,subscriptions:s.subscriptions.map(x=>({...x,status:x.topic.split('/').length===4?'acknowledged':'pending'}))}));
   f.transport.setState('READY');await drain(f.discovery);assert.equal(f.transport.sent.filter(x=>x.event.v==='oz-topic-presence-1').length,4);assert.equal(f.transport.sent.filter(x=>x.event.kind==='participant').length,0);assert.equal(f.discovery.get(b.id).status,'pending');
   for(let i=0;i<5;i++){await f.discovery.tick();await drain(f.discovery);}assert.equal(f.transport.sent.length,4);
+});
+
+// CLIENT-158 adds two values without changing signature bytes or route identity.
+test('four participation modes are signed and accepted; withdrawals retain the legacy marker', async t => {
+  const f = await fixture(t);
+  const beacon = await create(f, { participation: { roles: [], relevants: [] } });
+  await drain(f.discovery);
+  assert.equal(beacon.participation.mode, 'BOTH');
+  const sent = f.transport.sent.filter(row => row.event.kind === 'participant' && row.event.action === 'upsert');
+  assert.equal(sent.length, paths(beacon.geohash, chess.hash).length);
+  for (const row of sent) {
+    assert.equal(row.event.mode, 'BOTH');
+    assert.ok(await browserVerify(row.event, row.path));
+  }
+  for (const mode of ['VIRTUAL', 'IRL', 'BOTH', 'NONE']) {
+    assert.ok(validDisclosure({ ...disclosure, mode }));
+    const identity = await createIdentity();
+    const event = await signed({ identity, prefix: beacon.geohash, participation: { ...disclosure, mode } });
+    const path = `/oz/geohash/${event.prefix}/${event.hash}`;
+    assert.equal((await decodeParticipation(Buffer.from(JSON.stringify(event)), path, false)).mode, mode);
+    const wrapped = await signTopicPresence(event, [event.key], event.at + 180000, await signer(identity));
+    assert.equal((await verifyTopicPresence(Buffer.from(wrapped), basePath(path))).mode, mode);
+    await f.discovery.observe(f.transport.message(event, path));
+    assert.ok(f.discovery.peers('p1').some(row => row.event.token === event.token && row.event.mode === mode));
+    const tampered = { ...event, mode: mode === 'NONE' ? 'BOTH' : 'NONE' };
+    assert.equal(await decodeParticipation(Buffer.from(JSON.stringify(tampered)), path, false), undefined);
+  }
+  for (const mode of ['both', 'UNKNOWN', null, ['VIRTUAL', 'IRL']]) {
+    assert.equal(validDisclosure({ ...disclosure, mode }), false);
+    await assert.rejects(create(f, { participation: { ...disclosure, mode } }), { code: 'INVALID_PARTICIPATION' });
+  }
+  const updated = await f.discovery.update(beacon.id, { participation: { ...disclosure, mode: 'NONE' } });
+  assert.equal(updated.participation.mode, 'NONE');
+  assert.equal(f.store.saved.beacons[beacon.id].participation.mode, 'NONE');
+  const withdrawn = await signed({ action: 'withdraw', participation: { ...disclosure, mode: 'BOTH' } });
+  assert.equal(withdrawn.mode, 'VIRTUAL');
+  assert.deepEqual(withdrawn.roles, []);
+  const path = `/oz/geohash/${withdrawn.prefix}/${withdrawn.hash}`;
+  assert.ok(await decodeParticipation(Buffer.from(JSON.stringify(withdrawn)), path, false));
 });

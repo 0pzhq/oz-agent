@@ -1418,7 +1418,7 @@ async function Oa() {
 }
 
 function it(e, t = !1) {
-  return (e.mode === "VIRTUAL" || e.mode === "IRL") && Array.isArray(e.roles) && e.roles.length <= Pe.length && new Set(e.roles).size === e.roles.length && e.roles.every(a => Pe.includes(a)) && Array.isArray(e.relevants) && D.encode(JSON.stringify(e.relevants)).length <= et - 8192 && new Set(e.relevants).size === e.relevants.length && e.relevants.every(a => x(a, 208)) && (e.expression === void 0 || Je(e.expression)) && (!t || Dt(e.expression));
+  return ["VIRTUAL", "IRL", "BOTH", "NONE"].includes(e.mode) && Array.isArray(e.roles) && e.roles.length <= Pe.length && new Set(e.roles).size === e.roles.length && e.roles.every(a => Pe.includes(a)) && Array.isArray(e.relevants) && D.encode(JSON.stringify(e.relevants)).length <= et - 8192 && new Set(e.relevants).size === e.relevants.length && e.relevants.every(a => x(a, 208)) && (e.expression === void 0 || Je(e.expression)) && (!t || Dt(e.expression));
 }
 
 const de = ["v", "kind", "action", "source", "key", "hash", "prefix", "token", "publicKey", "revision", "sequence", "at", "until", "mode", "roles", "relevants", "title"],
