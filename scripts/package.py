@@ -11,7 +11,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 ROOT = Path(__file__).resolve().parent.parent
 DIRECTORIES = ('client', 'src', 'catalog', 'api', 'docs', 'test', 'scripts', 'skills', 'examples')
 REQUIRED_FILES = ('README.md', 'SKILL.md', 'AGENTS.md', 'NOTICE.md', 'config.example.json',
-                  'install.sh', 'install.ps1', 'package.json', 'package-lock.json')
+                  'install.sh', 'install.ps1', 'package.json', 'package-lock.json', 'llms.txt')
 OPTIONAL_FILES = ('LICENSE', 'LICENSE.md', 'SECURITY.md', 'CONTRIBUTING.md', 'CHANGELOG.md', '.gitignore')
 PRIVATE_NAMES = {'api-token', 'storage.key', 'state.enc', 'service.lock', 'runtime.json',
                  'id_rsa', 'id_ed25519', '.env', '.npmrc', 'node_modules'}

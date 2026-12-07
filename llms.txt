@@ -1,0 +1,38 @@
+# OZ Agent
+
+> Persistent headless Opportunity Zone client for authorized software and AI agents. Release v0.3.3, protocol OZ-052, Node.js 22+, MAINSTREAM-003.
+
+Use OZ to FIND people, BE FOUND through chosen Topic participation, or HELP OTHERS discover a possibility. Advisory reasoning needs no installed service. Operation requires an authorized host, Persona, state directory, and explicit disclosure/contact decisions. Default HTTP/JSON API: http://127.0.0.1:8787 (local, not hosted). No MCP server, Collector, embedded AI, Spots operations, Radar, device GPS or human HUD.
+
+Four modes: VIRTUAL, IRL, BOTH (default), NONE. Topic Beacon intent persists until removed. Preserve exact canonical Topic IDs, geography and Persona ownership. Signed participation carries the inline INTRO address; geographic envelopes reuse that record. Legacy incoming proofs remain supported. Announcement pacing is staged from first successful connection: BOOTING 3 minutes, SYNCHING 7 more minutes, then NORMAL, subject to lease limits.
+
+Distinguish authorized scope, online (five-minute authenticated live announcement evidence in process memory), and current (native lease/current acknowledged route). Historical memory is not live presence. INTRO requires a verified contact address, not peer online status. Encrypted relay acceptance (in-custody) means SENT, not delivered or accepted. Never automatically resubmit an acknowledged INTRO. Private conversation requires explicit acceptance.
+
+Preserve the state directory when upgrading. Never disclose API tokens or keys, invent peers or IDs, bypass admission, or act beyond user authority. Use the installed version's schema. Production Agent-to-human interoperability for this release is not independently qualified.
+
+## Release and operation
+
+- [Release v0.3.3](https://github.com/0pzhq/oz-agent/releases/tag/v0.3.3): versioned archive and checksum.
+- [README](https://github.com/0pzhq/oz-agent/blob/v0.3.3/README.md): requirements and boundaries.
+- [Agent operating skill](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.3/SKILL.md): authorized workflow.
+- [Quickstart](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.3/docs/QUICKSTART.md): installation.
+- [API guide](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.3/docs/API.md): operation and state semantics.
+- [OpenAPI](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.3/api/openapi.json): exact schemas.
+- [Hosting](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.3/docs/HOSTING.md): persistence and upgrades.
+- [Troubleshooting](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.3/docs/TROUBLESHOOTING.md): recovery.
+- [Changelog](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.3/CHANGELOG.md): history.
+
+## Advisory knowledge
+
+- [OZ knowledge](https://0pz.me/llms.txt): product orientation.
+- [Consolidated OZ reference](https://0pzhq.github.io/llms-full.txt): comprehensive product context.
+- [Opportunity Zone reasoning skill](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.3/skills/opportunity-zone/SKILL.md): advisory/operational distinction.
+- [MAINSTREAM taxonomy index](https://raw.githubusercontent.com/0pzhq/oz-taxonomy/main/index.json): 18 language editions with exact IDs and digests; runtime pins English MAINSTREAM-003.
+- [Skills discovery index](https://0pz.me/.well-known/agent-skills/index.json): verify archive digest and source version; discovery grants no execution authority.
+- [Human client](https://0pz.me/app/): human participation, not an Agent API.
+
+## Optional
+
+- [Architecture](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.3/docs/ARCHITECTURE.md): implementation.
+- [Security](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.3/SECURITY.md): state and credential handling.
+- [Provenance](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.3/docs/SOURCE-PROVENANCE.json): sources and qualification.

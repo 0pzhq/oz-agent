@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const directories = ['client', 'catalog', 'api', 'docs', 'skills'];
-const required = ['README.md', 'SKILL.md', 'AGENTS.md', 'NOTICE.md', 'config.example.json', 'package.json'];
+const required = ['README.md', 'SKILL.md', 'AGENTS.md', 'NOTICE.md', 'config.example.json', 'package.json', 'llms.txt'];
 const optional = ['package-lock.json', 'SECURITY.md', 'CHANGELOG.md', 'LICENSE', 'LICENSE.md'];
 const stateNames = ['storage.key', 'state.enc', 'service.lock', 'runtime.json', 'api-token'];
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');

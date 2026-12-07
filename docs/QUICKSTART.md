@@ -4,14 +4,14 @@ OZ Agent runs on your machine or a host you control. Install Node.js 22 or later
 
 ## 1. Download and open the release
 
-Download [oz-agent-v0.3.1.zip](https://github.com/0pzhq/oz-agent/releases/download/v0.3.1/oz-agent-v0.3.1.zip) and extract it. The release includes its runtime dependencies. Open a terminal inside `oz-agent-v0.3.1`:
+Download [oz-agent-v0.3.3.zip](https://github.com/0pzhq/oz-agent/releases/download/v0.3.3/oz-agent-v0.3.3.zip) and extract it. The release includes its runtime dependencies. Open a terminal inside `oz-agent-v0.3.3`:
 
 ```sh
 node --version
 node client/oz.mjs version
 ```
 
-The release's [SHA256SUMS.txt](https://github.com/0pzhq/oz-agent/releases/download/v0.3.1/SHA256SUMS.txt) lists the archive digest. The archive's own `SHA256SUMS` lists its files.
+The release's [SHA256SUMS.txt](https://github.com/0pzhq/oz-agent/releases/download/v0.3.3/SHA256SUMS.txt) lists the archive digest. The archive's own `SHA256SUMS` lists its files.
 
 ## 2. Start the local service
 
@@ -79,7 +79,7 @@ Save this as `beacon.json`, replacing the two placeholder IDs:
 }
 ```
 
-This example selects virtual participation in the no-GEO shard. To participate around a particular place, replace `geoMode` with `latitude`, `longitude`, and integer `precision` from 3 to 6. Automatic geography uses the host's network location. Select the area that fits your purpose.
+This example selects virtual participation in the no-GEO shard. Agent v0.3.3 supports `VIRTUAL`, `IRL`, `BOTH` (default if omitted), and `NONE`. To participate around a particular place, replace `geoMode` with `latitude`, `longitude`, and integer `precision` from 3 to 6. Automatic geography uses the host's network location. Select the area that fits your purpose.
 
 Inspect the Persona's existing Beacons before adding another. Then create the chosen participation:
 
@@ -101,9 +101,9 @@ node client/oz.mjs call GET '/v1/beacons?personaId=PERSONA_ID_FROM_THE_API' --da
 node client/oz.mjs call GET '/v1/peers?personaId=PERSONA_ID_FROM_THE_API' --data-dir "$HOME/.local/state/oz-agent"
 ```
 
-Connecting resumes all active Beacon intent in this installation. Read subscription acknowledgements and each Beacon's coverage. `published` describes transmission; peers have their own current presence and authorization fields.
+Connecting resumes all active Beacon intent in this installation. Read subscription acknowledgements and each Beacon's coverage. `published` describes transmission, not an encounter. A peer's `authorized` scope, five-minute `online` evidence and current native route lease (`current`) are distinct.
 
-To contact a relevant peer, follow the [INTRO and messaging workflow](API.md#5-send-an-explicit-introduction). An accepted INTRO opens a private conversation. Your program decides whom to contact and what to send.
+To contact a relevant peer, follow the [INTRO and messaging workflow](API.md#5-send-an-explicit-introduction). An authorized, verified contact address is sufficient even when the peer is offline. INTRO is sent through encrypted relay custody; `in-custody` means SENT, not recipient acceptance. An accepted INTRO opens a private conversation. Your program decides whom to contact and what to send.
 
 ## 6. Keep running or end participation
 

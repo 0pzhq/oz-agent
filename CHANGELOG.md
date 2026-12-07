@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.3
+
+- Align supported Topic Beacon discovery with CLIENT-179: sign the existing inline INTRO address with the full participation record and reuse that record in geographic envelopes. Stop emitting separate outgoing approach proofs; accept legacy incoming proofs.
+- Apply BOOTING (3 minutes), SYNCHING (7 more minutes), and NORMAL pacing, independent route deadlines, jitter and the native lease cap. Publish authenticated withdrawals to both existing audiences where applicable.
+- Separate five-minute process-local authenticated online evidence from exact native lease currentness, durable peer memory and contact authorization. Historical recovery and replay do not establish new online evidence.
+- Deposit INTRO directly into encrypted relay custody, independent of peer online state. Preserve `in-custody` as the API representation of SENT and never automatically resubmit an acknowledged deposit, even after restart or custody expiry. Recipient decisions and receipts remain separate.
+- Retain OZ-052, MAINSTREAM-003, existing identity and backup compatibility, explicit consent and all four participation modes. No Spot API, browser HUD, or new protocol version.
+- Refresh the runtime, API/OpenAPI, README, guides, skills and machine-readable entry points. The network candidate passed 97 tests on Node.js 22/24; release CI reruns the suite. Live production interoperability remains unqualified.
+
+**Upgrade:** stop the existing service, back up the complete state directory, replace the application using the versioned archive, and restart with the same state directory. See [Hosting](docs/HOSTING.md#upgrades).
+
 ## 0.3.2
 
 - Match CLIENT-158’s independent Virtual/IRL mode contract: accept `VIRTUAL`, `IRL`, `BOTH`, and `NONE` in signed participation and Beacon APIs.

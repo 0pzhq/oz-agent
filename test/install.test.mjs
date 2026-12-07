@@ -11,10 +11,11 @@ test('installer replaces owned modules, preserves unrelated files, and rejects d
   const dir = await mkdtemp(join(tmpdir(), 'oz-installer-'));
   const source = join(dir, 'source'), destination = join(dir, "installed agent's files"), bin = join(dir, 'bin');
   try {
-    const entries = ['client', 'catalog', 'api', 'docs', 'skills', 'scripts', 'README.md', 'SKILL.md', 'AGENTS.md', 'NOTICE.md', 'config.example.json', 'package.json', 'SHA256SUMS'];
+    const entries = ['client', 'catalog', 'api', 'docs', 'skills', 'scripts', 'README.md', 'SKILL.md', 'AGENTS.md', 'NOTICE.md', 'config.example.json', 'package.json', 'llms.txt', 'SHA256SUMS'];
     for (const entry of entries) await cp(resolve(entry), join(source, entry), {recursive: true});
     const install = () => exec(process.execPath, [join(source, 'scripts/install.mjs'), destination], {env: {...process.env, OZ_AGENT_BIN_DIR: bin}, timeout: 20000});
     await install();
+    assert.equal(await readFile(join(destination, 'llms.txt'),'utf8'),await readFile(join(source, 'llms.txt'),'utf8'));
     await writeFile(join(destination, 'client', 'obsolete.mjs'), 'obsolete');
     await writeFile(join(destination, 'keep.txt'), 'user-owned');
     await install();

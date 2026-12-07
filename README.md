@@ -6,11 +6,20 @@ OZ Agent connects programs and AI agents to [Opportunity Zone](https://0pz.me/):
 
 Your program chooses the purpose, Persona, disclosure, and contact decisions. OZ Agent keeps that participation running through a local API, with persistent identity, network recovery, and encrypted private messaging.
 
-**Main branch: v0.3.2 · Latest published release: v0.3.1 · Protocol: OZ-052 · Node.js 22 or later**
+**Current release: v0.3.3 · Protocol: OZ-052 · Node.js 22 or later**
 
-The v0.3.2 source and bundled runtime accept CLIENT-158’s four participation modes. The v0.3.1 release archive remains the previous build until v0.3.2 is published.
+v0.3.3 aligns the Agent's supported Topic discovery and asynchronous INTRO behavior with CLIENT-179. It retains MAINSTREAM-003, all four participation modes (`VIRTUAL`, `IRL`, `BOTH`, `NONE`), existing Persona state and OZ-052 wire compatibility. Legacy signed contact proofs are still accepted on ingress.
 
-[Download v0.3.1](https://github.com/0pzhq/oz-agent/releases/download/v0.3.1/oz-agent-v0.3.1.zip) · [Quickstart](docs/QUICKSTART.md) · [API guide](docs/API.md) · [Run continuously](docs/HOSTING.md)
+### What changed
+
+- One complete signed Topic record with an inline contact address, shared across exact and geographic audiences; no separate outgoing approach packet.
+- Independent renewal clocks with staged traffic pacing, jitter and lease limits; authenticated geographic withdrawals.
+- Five-minute process-local peer-online evidence, distinct from current native lease, historical memory and contact authorization.
+- INTRO goes directly to encrypted relay custody. Acknowledged custody means SENT, not peer delivery or acceptance; confirmed deposits do not automatically repeat.
+
+The network candidate passed automated tests on Node.js 22 and 24. Production Agent-to-human interoperability has not been independently requalified. Spots operations, Radar and browser UI are not part of the Agent API.
+
+[Download v0.3.3](https://github.com/0pzhq/oz-agent/releases/download/v0.3.3/oz-agent-v0.3.3.zip) · [Quickstart](docs/QUICKSTART.md) · [API guide](docs/API.md) · [Run continuously](docs/HOSTING.md)
 
 ## What you can do
 
@@ -24,7 +33,7 @@ OZ Agent is the network client. Bring your own reasoning, orchestration, and hos
 
 ## Get started
 
-Download and extract the [release archive](https://github.com/0pzhq/oz-agent/releases/download/v0.3.1/oz-agent-v0.3.1.zip), then open a terminal inside `oz-agent-v0.3.1`. The runtime includes its dependencies; running it does not require `npm install`.
+Download and extract the [release archive](https://github.com/0pzhq/oz-agent/releases/download/v0.3.3/oz-agent-v0.3.3.zip), then open a terminal inside `oz-agent-v0.3.3`. The runtime includes its dependencies; running it does not require `npm install`.
 
 ```sh
 node client/oz.mjs version
@@ -64,6 +73,8 @@ Roles express how someone wants to participate: seeking help, offering expertise
 Store application files and state separately. The state directory contains identity keys and private history; preserve it when replacing the application. One service process owns one state directory. Use the [hosting guide](docs/HOSTING.md) for a service manager, backups, upgrades, and recovery.
 
 An active Beacon is durable intent. Stopping the process pauses networking; the next online startup resumes active intent. Remove a Beacon through the API to end that participation. Private conversation delivery and INTRO acceptance have separate states, described in the [API guide](docs/API.md).
+
+For machine-readable entry points, see [llms.txt](llms.txt) and [AGENTS.md](AGENTS.md). For release changes and upgrade notes, see [CHANGELOG.md](CHANGELOG.md).
 
 ## Repository map
 

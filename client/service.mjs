@@ -204,7 +204,7 @@ export class AgentService extends EventEmitter {
   }
   status() {
     const network=this.transport.status();
-    return {release:RELEASE,version:'0.3.2',protocol:'OZ-052',startedAt:this.startedAt,uptimeSeconds:Math.floor((Date.now()-this.startedAt)/1000),network,connected:network.some(row=>['READY','CONNECTED','RESTORING'].includes(row.state)),catalog:this.catalog.status(),personas:Object.keys(this.store.data.personas).length,beacons:Object.values(this.store.data.beacons).filter(row=>row.intended).length,memory:this.memory.status(),geo:this.geoip.status(),lastError:this.lastError,capabilities:{network:true,catalog:true,personas:true,geoPrecisions:[3,4,5,6],geoModes:['explicit','auto','none'],reservedGeoShard:NO_GEO,beacons:true,peers:true,introductions:true,messaging:true,events:true,roles:ROLES},eventCursor:this.store.data.eventSequence};
+    return {release:RELEASE,version:'0.3.3',protocol:'OZ-052',startedAt:this.startedAt,uptimeSeconds:Math.floor((Date.now()-this.startedAt)/1000),network,connected:network.some(row=>['READY','CONNECTED','RESTORING'].includes(row.state)),catalog:this.catalog.status(),personas:Object.keys(this.store.data.personas).length,beacons:Object.values(this.store.data.beacons).filter(row=>row.intended).length,memory:this.memory.status(),geo:this.geoip.status(),lastError:this.lastError,capabilities:{network:true,catalog:true,personas:true,geoPrecisions:[3,4,5,6],geoModes:['explicit','auto','none'],reservedGeoShard:NO_GEO,beacons:true,peers:true,introductions:true,messaging:true,events:true,roles:ROLES},eventCursor:this.store.data.eventSequence};
   }
   close() {
     if(this.closingTask)return this.closingTask;this.stopping=true;clearInterval(this.catalogTimer);

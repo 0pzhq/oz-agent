@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "OZ-AGENT-003 local API",
-    "version": "0.3.2",
+    "version": "0.3.3",
     "description": "Persistent programmatic OZ-052 client. Loopback HTTP control plane for owned Personas, explicit, automatic and no-GEO Beacons, verified peers, Introduction decisions and encrypted private messaging. Uses the canonical English MAINSTREAM JSON. Every route except /health requires the local Bearer token. Browser Origin requests are rejected. This schema describes the implemented release; source validation applies additional canonical and cryptographic constraints."
   },
   "servers": [
@@ -2045,7 +2045,7 @@
           "Private"
         ],
         "summary": "Queue an explicit Introduction card to an authorized peer",
-        "description": "No implicit card fields or automatic acceptance. The peerId must be authorized for this Persona. HTTP 202 indicates queued local work, not peer acceptance or delivery.",
+        "description": "No implicit card fields or automatic acceptance. The peerId must be authorized for this Persona and supply a verified contact address. INTRO is deposited directly in relay custody irrespective of peer online status. HTTP 202 is queued local work; in-custody means SENT, not recipient delivery or acceptance.",
         "requestBody": {
           "required": true,
           "content": {
@@ -4028,7 +4028,7 @@
             "const": "OZ-AGENT-003"
           },
           "version": {
-            "const": "0.3.2"
+            "const": "0.3.3"
           },
           "protocol": {
             "const": "OZ-052"
@@ -4170,7 +4170,8 @@
           },
           "intro": {
             "type": "object",
-            "additionalProperties": true
+            "additionalProperties": true,
+            "description": "Signed OZ-052 inline oz-address-1 contact material; legacy events may omit it."
           },
           "sig": {
             "type": "string"
@@ -4228,7 +4229,8 @@
           "seenAt",
           "historical"
         ],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "description": "Verified scoped source. Legacy separately signed approach proof may be present; new publications carry event.intro."
       },
       "Peer": {
         "type": "object",
@@ -4275,13 +4277,16 @@
             "minimum": 0
           },
           "authorized": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "An intended owned Beacon authorizes this exact Topic and geographic route."
           },
           "online": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Latest authenticated scoped live announcement is within five minutes in this process. Stored or historical records and duplicate replays do not renew liveness."
           },
           "current": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "At least one authorized live source has an unexpired native lease and acknowledged exact subscription in the current transport epoch."
           }
         },
         "required": [
@@ -4295,7 +4300,7 @@
           "current"
         ],
         "additionalProperties": true,
-        "description": "Scoped to the explicit owning Persona. Historical memory can be authorized while online/current are false. A private Introduction still requires the supplied peerId and an explicit card."
+        "description": "Scoped to the owning Persona. Authorization, recent online evidence and current native lease are separate. Historical memory may be authorized without online/current evidence. INTRO requires a verified inline address or legacy approach proof and explicit card, not online status."
       },
       "CardFields": {
         "type": "object",
@@ -4618,7 +4623,7 @@
           },
           "delivery": {
             "type": "string",
-            "description": "Delivery state, independent of Introduction acceptance."
+            "description": "Independent of consent. INTRO is SENT when the relay acknowledges durable encrypted custody (in-custody); delivered requires an authenticated recipient receipt. Acknowledged INTRO deposits are not automatically resubmitted."
           },
           "card": {
             "$ref": "#/components/schemas/IntroductionCard"
