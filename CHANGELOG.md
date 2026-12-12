@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.5
+
+- Correct the INTRO and acceptance card schema to match the shipped private expression validator. Each of the three optional lists is independent. Duplicates collapse in first-seen order. Per-value and serialized size limits remain in force. Public Beacon expression rules are unchanged.
+- Update both skills and the API, installation and agent guides. Distinguish multilingual MAINSTREAM-004 with Role hints, the two web catalogs and the English MAINSTREAM-003 snapshot used by this service.
+- Keep the existing state directory. The OZ-AGENT-003 backup family, OZ-052 protocol, 90-second incoming participant limit and 45-second outgoing lease are unchanged. No data migration or new network permissions are required.
+
 ## 0.3.4
 
 - Receive authenticated CLIENT-202 and later participant announcements with signed leases up to 90 seconds on exact Topic routes and in geographic presence envelopes. Preserve the signed expiry, five-second clock tolerance, signature verification, scope checks and replay protection; leases longer than 90 seconds remain rejected.

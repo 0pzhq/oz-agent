@@ -30,13 +30,17 @@ Read `/v1/geo` and the Beacon's geography. Automatic geography uses the host's n
 
 ## A catalog refresh fails
 
-Inspect `/v1/catalog/status`. The client retains its previous valid catalog when a refresh fails. It accepts its pinned English MAINSTREAM release and runtime URL. Obtain a compatible application release when the catalog changes. Do not alter hashes, invent Topic IDs, or substitute a localized payload as the runtime catalog.
+Inspect `/v1/catalog/status`. The client retains its previous valid catalog when a refresh fails. It accepts pinned English OZ-MAINSTREAM-003 at its runtime URL. Localized MAINSTREAM-004 and the web catalog manifests have different digests. Check `ready` and `sha256` against [the shipped catalog](SOURCE-PROVENANCE.json) before treating a refresh error as loss of the active snapshot. Obtain a compatible application release when the catalog changes. Do not alter hashes, invent Topic IDs, or substitute a localized payload as the runtime catalog.
 
 ## An INTRO cannot be sent
 
 Use the selected Persona and the peer ID returned by `/v1/peers?personaId=...`. Contact requires authorized Topic/geographic scope and a verified signed inline `event.intro` address (or legacy `sources[path].proof`). The peer need not be online. Historical presence or a public Topic alone does not establish contact authority. Check the response error and the current peer record.
 
 A named card must use the owning Persona's exact name. An anonymous card must omit the name. See the [INTRO workflow](API.md#5-send-an-explicit-introduction) for the request schema.
+
+## A card is rejected locally
+
+Use the schema shipped with the installed release. Early schemas imposed obsolete item counts on private mood, intention and emoji lists. Check the individual strings, serialized card size, exact Persona name or anonymous omission, and the [private card contract](API.md#introductions-and-messages). Public Beacon expressions have separate constraints.
 
 ## INTRO is sent but not accepted
 

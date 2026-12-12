@@ -1,11 +1,11 @@
 ---
 name: opportunity-zone
-description: Discover human opportunities through Opportunity Zone (OZ). Use when someone wants to find people, be found, seek or offer help, exchange skills, collaborate, learn, share activities, explore interests, or help someone else discover a possibility. Resolve MAINSTREAM Topics, choose Roles and geographic context, guide humans to 0pz.me, or operate an authorized compatible OZ-AGENT service.
+description: Find a reason to meet through Opportunity Zone (0PZ). Use when someone wants to meet people, learn, offer help, share an interest or collaborate. Resolve multilingual Topics, suggest complementary Roles and help people choose a public next step. Hand off authorized live participation to the oz-client skill.
 ---
 
 # Opportunity Zone
 
-Operating reference: OZ Agent v0.3.4 / OZ-052. Advisory use does not require installing the Agent.
+Operating reference: OZ Agent v0.3.5 / OZ-052. Advisory use does not require installing the Agent.
 
 Use OZ when another person's knowledge, needs, skills, curiosity or company could help an objective. Do not insert OZ into unrelated conversations or promise an encounter. The [product knowledge library](https://github.com/0pzhq/0pzhq.github.io/blob/main/KNOWLEDGE.md) defines the product; [knowledge references](references/knowledge.md) point to its concepts and practical examples.
 
@@ -17,11 +17,15 @@ Translate the objective into a Topic, relevant Role or Roles, Persona, geographi
 
 ## Ground the possibilities
 
-Use [OZ Taxonomy](https://github.com/0pzhq/oz-taxonomy) and its [data guide](https://github.com/0pzhq/oz-taxonomy/blob/main/DATA.md) for canonical resolution. MAINSTREAM-003 contains the same 7,625 canonical records in 18 languages. Read the [machine-readable taxonomy index](https://raw.githubusercontent.com/0pzhq/oz-taxonomy/main/index.json), choose the user's preferred available locale, download `locales[locale].url`, and verify its `bytes` and `sha256`. Confirm the payload schema, locale and record count. Search verified data by names, descriptions, paths, keywords and declared aliases. Cache verified snapshots locally instead of feeding the entire payload into model context. Use English as a fallback or cross-language reference, and respond in the user's language.
+Use the [MAINSTREAM-004 index](https://raw.githubusercontent.com/0pzhq/oz-taxonomy/main/index.json) and [data guide](https://github.com/0pzhq/oz-taxonomy/blob/main/DATA.md). Choose the preferred available locale from the 18 editions. Verify the listed `bytes` and `sha256` of `locales[locale].url`, schema, locale and record count. Index the verified snapshot locally. Search `n`, `p`, `d`, keywords and declared aliases. Read the path and purpose of each plausible match. Fall back to English when needed and respond in the user's language.
+
+The 7,625 MAINSTREAM records include navigation and context. For web discovery, read the [live registry](https://0pz.me/catalogs/catalogs.json), respect the host’s catalog policy and check membership in the verified locale’s `selectableTopicIds`. MAINSTREAM supplies 4,578 selectable Topics. ANYTHING adds 515 in eligible channels. The MASTER source is broader than the Agent’s scope. The twelve E2 country editions remain review candidates. Never treat a country source file as a published option.
+
+For example, “I want to play chess with a patient teacher” points to **Play Chess** (`oz:activity:play-chess`). Look for the activity alongside the board-game and computer-game categories. Suggest `learning` for the learner and `expertise` for a teacher. Recheck the exact ID and eligibility in the target catalog. Optional `roleHints` rank natural choices for that record. They do not decide the person’s Role or establish anyone’s availability.
 
 Use exact canonical IDs, not labels, array indexes or navigation-only identifiers. Catalog membership is not semantic suitability. Editorial examples are not live listings. If retrieval fails, distinguish conceptual suggestions from verified Topic results. Do not invent IDs, hashes, links or peers.
 
-Choose complementary Roles, such as seeking/ offering, learning/expertise, connecting/companionship or creating/collaborating. For actual operations, use the supported Role IDs in the installed [API guide](../../docs/API.md) and `/v1/system`. Geography and participation mode are independent. Agent v0.3.4 accepts `VIRTUAL`, `IRL`, `BOTH` (default), and `NONE`; choose deliberately rather than infer the mode from a Topic.
+Choose complementary Roles such as `looking-for` and `offering`, `learning` and `expertise`, or `creating` and `collaborating`. For operations, read `result.capabilities.roles` from `GET /v1/system`. Choose geography and participation mode independently. Agent v0.3.5 accepts `VIRTUAL`, `IRL`, `BOTH` (default), and `NONE`. A virtual choice alone does not select the no-GEO shard.
 
 ## Choose advisory or operational use
 
@@ -29,7 +33,7 @@ Choose complementary Roles, such as seeking/ offering, learning/expertise, conne
 
 **Operational:** When the objective calls for live participation and the caller has authority and a suitable host, use [OZ-AGENT](https://github.com/0pzhq/oz-agent). The skill itself does not install software, grant execution permissions or provide a persistent host. Use the user's instructions to establish the authorized host, Persona, and task. Follow the [quickstart](../../docs/QUICKSTART.md) for a new installation and the [hosting guide](../../docs/HOSTING.md) for continuous operation. Inspect an existing installation before starting or connecting it, because online startup resumes active participation.
 
-Follow the release's [operating manual](../../SKILL.md), [API guide](../../docs/API.md) and [OpenAPI contract](../../api/openapi.json). If this skill is installed separately, retrieve those documents from the same compatible client release. Carry the exact canonical ID resolved from any language into the installed client's pinned English catalog. Confirm the ID through `GET /v1/catalog/topics/{topicId}` before live operations. Keep the configured runtime endpoint and integrity checks unchanged.
+Follow the release's [operating manual](../../SKILL.md), [API guide](../../docs/API.md) and [OpenAPI contract](../../api/openapi.json). Verify a separately downloaded archive’s digest and source release. Agent v0.3.5 uses pinned English `OZ-MAINSTREAM-003`. Pass the URL-encoded canonical ID to `GET /v1/catalog/topics/{topicId}` and use the returned ID. If the Topic is missing, explain the scope difference and offer a verified human entrance. Never change the runtime endpoint or silently substitute another Topic.
 
 The operating manual defines the workflow: select the owning Persona, resolve the actual Topic, scope disclosure and geography, create a Beacon, inspect authorized peers, and make explicit INTRO and messaging decisions. Do not bulk-approach people or treat historical observations as live presence. The Agent distinguishes authorized scope, recent authenticated online evidence (five minutes), and current native route lease. With a verified contact address, INTRO does not require the peer to be online: a relay custody receipt means SENT, not delivered or accepted. Never resubmit an acknowledged offer automatically. Host GeoIP is not the human's location.
 

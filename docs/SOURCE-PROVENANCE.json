@@ -309,5 +309,16 @@
     "acceptedParticipantLeaseMs": 90000,
     "outgoingParticipantLeaseMs": 45000,
     "regression": "test/discovery.test.mjs exercises signed 45/90-second acceptance, longer-lease rejection, trust/freshness boundaries, native/geographic discovery and unchanged outgoing QoS 0."
+  },
+  "releaseDocumentation": {
+    "version": "0.3.5",
+    "base": "eb923886f2c3beec86a408e7a82eccf48f9e252b",
+    "privateExpressionSource": "src/private.mjs",
+    "privateExpressionRegression": "test/private.test.mjs",
+    "taxonomyReference": "https://github.com/0pzhq/oz-taxonomy/commit/5d5a35b8c67f25a22168b891739b190e83c64315",
+    "advisory": "OZ-MAINSTREAM-004",
+    "webRegistry": "https://0pz.me/catalogs/catalogs.json",
+    "webGenerationChecked": 2026121101,
+    "scope": "Documentation, skills, API schema and package metadata. Runtime catalog, protocol, identity and disclosure behavior are unchanged."
   }
 }

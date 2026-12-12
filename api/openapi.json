@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "OZ-AGENT-003 local API",
-    "version": "0.3.4",
-    "description": "Persistent programmatic OZ-052 client. Loopback HTTP control plane for owned Personas, explicit, automatic and no-GEO Beacons, verified peers, Introduction decisions and encrypted private messaging. Uses the canonical English MAINSTREAM JSON. Every route except /health requires the local Bearer token. Browser Origin requests are rejected. This schema describes the implemented release; source validation applies additional canonical and cryptographic constraints."
+    "version": "0.3.5",
+    "description": "Persistent programmatic OZ-052 client. Loopback HTTP control plane for owned Personas, explicit, automatic and no-GEO Beacons, verified peers, Introduction decisions and encrypted private messaging. Uses pinned English OZ-MAINSTREAM-003. Every route except /health requires the local Bearer token. Browser Origin requests are rejected. This schema describes the implemented release; source validation applies additional canonical and cryptographic constraints."
   },
   "servers": [
     {
@@ -3921,7 +3921,8 @@
           "topicCount",
           "entranceCount"
         ],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "description": "Check ready, release, locale, topicCount and sha256 together. version identifies the payload schema. A refresh error can coexist with a usable verified snapshot."
       },
       "Subscription": {
         "type": "object",
@@ -4028,7 +4029,7 @@
             "const": "OZ-AGENT-003"
           },
           "version": {
-            "const": "0.3.4"
+            "const": "0.3.5"
           },
           "protocol": {
             "const": "OZ-052"
@@ -4190,7 +4191,7 @@
           "until"
         ],
         "additionalProperties": true,
-        "description": "Verified signed network data. This is received protocol content; it is not an API publication request."
+        "description": "Verified received participant record. The signed lease can be up to 90 seconds. Agent publications use 45 seconds and discovery QoS 0. Create an outgoing Beacon with BeaconCreate."
       },
       "PeerSource": {
         "type": "object",
@@ -4287,6 +4288,10 @@
           "current": {
             "type": "boolean",
             "description": "At least one authorized live source has an unexpired native lease and acknowledged exact subscription in the current transport epoch."
+          },
+          "inScope": {
+            "type": "boolean",
+            "description": "At least one source is in the selected Persona’s Beacon scope. A withdrawn peer may still be in scope."
           }
         },
         "required": [
@@ -4474,34 +4479,31 @@
             "type": "array",
             "items": {
               "type": "string",
-              "description": "Trimmed, nonempty text; control characters and bidirectional control characters are rejected.",
+              "description": "Nonblank text up to 256 UTF-16 code units. Controls, unpaired surrogates and bidirectional controls are rejected.",
               "minLength": 1,
               "maxLength": 256
             },
-            "maxItems": 3,
-            "uniqueItems": true
+            "description": "Independent private selection. The service keeps each value once in first-seen order. Defaults to an empty array."
           },
           "intentions": {
             "type": "array",
             "items": {
               "type": "string",
-              "description": "Trimmed, nonempty text; control characters and bidirectional control characters are rejected.",
+              "description": "Nonblank text up to 256 UTF-16 code units. Controls, unpaired surrogates and bidirectional controls are rejected.",
               "minLength": 1,
               "maxLength": 256
             },
-            "maxItems": 3,
-            "uniqueItems": true
+            "description": "Independent private selection. The service keeps each value once in first-seen order. Defaults to an empty array."
           },
           "emojis": {
             "type": "array",
             "items": {
               "type": "string",
-              "description": "Trimmed, nonempty text; control characters and bidirectional control characters are rejected.",
+              "description": "Nonblank text up to 256 UTF-16 code units. Controls, unpaired surrogates and bidirectional controls are rejected.",
               "minLength": 1,
               "maxLength": 256
             },
-            "maxItems": 5,
-            "uniqueItems": true
+            "description": "Independent private selection. The service keeps each value once in first-seen order. Defaults to an empty array."
           },
           "reference": {
             "$ref": "#/components/schemas/CardReference"
@@ -4511,7 +4513,7 @@
           "presentation"
         ],
         "additionalProperties": false,
-        "description": "Explicit private disclosure. anonymous requires name to be absent; persona requires name to equal the owning Persona name. Omitted moods, intentions and emojis normalize to empty arrays. Context IDs must be unique. Serialized card is bounded to 100,000 characters.",
+        "description": "Explicit private disclosure. Omit name for anonymous presentation. For persona presentation use the exact owning Persona name. Context IDs must be unique. The normalized expression sets and the entire normalized card must each fit 100,000 UTF-16 code units when serialized by JSON.stringify.",
         "allOf": [
           {
             "if": {
@@ -4961,7 +4963,42 @@
           },
           "peerHud": {
             "type": "object",
-            "additionalProperties": true
+            "description": "Latest received private expression sets, when present. A later update may clear any set.",
+            "properties": {
+              "moods": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 256,
+                  "minLength": 1
+                },
+                "uniqueItems": true
+              },
+              "intentions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 256,
+                  "minLength": 1
+                },
+                "uniqueItems": true
+              },
+              "emojis": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 256,
+                  "minLength": 1
+                },
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "moods",
+              "intentions",
+              "emojis"
+            ],
+            "additionalProperties": false
           },
           "peerHudSeq": {
             "type": "integer"

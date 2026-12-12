@@ -38,13 +38,13 @@ The process does not need a browser session, extension, Collector, UI, or MCP ru
 
 ## Catalog authority and identity
 
-The distributed `catalog/mainstream.json.gz` decompresses to the exact published English MAINSTREAM bytes. It contains **7,625 canonical items and 17 top-level entrances**. The item's `id` is its canonical key; its routing hash is the first 16 lowercase hexadecimal characters of SHA-256 over the UTF-8 key. The display label never replaces that identity. For example, board-game Chess and computer-game Chess have separate canonical keys and hashes despite sharing a label.
+The distributed `catalog/mainstream.json.gz` decompresses to the pinned English OZ-MAINSTREAM-003 bytes. It contains **7,625 canonical items and 17 top-level entrances**. The item's `id` is its canonical key; its routing hash is the first 16 lowercase hexadecimal characters of SHA-256 over the UTF-8 key. The display label never replaces that identity. For example, board-game Chess and computer-game Chess have separate canonical keys and hashes despite sharing a label.
 
 Search uses the authoritative labels, paths, descriptions, explicit aliases, and keywords. A declared activity alias resolves to its canonical item. Navigation entrances and curated branches remain navigation records; they become joinable Topics only when MAINSTREAM explicitly links them to a canonical item. Parent references, branch indexes, alias collisions, duplicate IDs, and cycles are validated before a replacement catalog becomes usable.
 
 The [18-language taxonomy index](https://raw.githubusercontent.com/0pzhq/oz-taxonomy/main/index.json) supplies verified multilingual advisory data using the same canonical identifiers as the installed English snapshot. For runtime retrieval and compatibility, see the [API guide](API.md#mainstream-catalog), [taxonomy data guide](https://github.com/0pzhq/oz-taxonomy/blob/main/DATA.md) and [operating manual](../SKILL.md).
 
-MAINSTREAM contains no Topic role definitions. Participation uses the existing client role/disclosure validator; the catalog does not invent role membership. The file's SHA-256 is pinned to the approved English release. Status exposes the active digest and catalog release.
+MAINSTREAM-004 adds optional ordered `roleHints` for advisory retrieval. The pinned MAINSTREAM-003 snapshot has no such field. The [web registry](https://0pz.me/catalogs/catalogs.json) publishes explicit selectable sets for separate catalogs. The Agent does not consume those manifests. Participation uses the existing client role/disclosure validator; the catalog does not invent role membership. The file's SHA-256 is pinned to the approved English release. Status exposes the active digest and catalog release.
 
 Startup prefers a valid cache and then the bundled MAINSTREAM, so local state and catalog access remain available without network access. Refresh performs a bounded HTTPS request with ETag and Last-Modified validators. Redirects are rejected. Only the pinned release bytes can become active; failed downloads, invalid UTF-8, malformed JSON, schema failures, or oversized responses leave the last usable snapshot intact. A 304 response is meaningful only when a usable prior snapshot exists.
 
@@ -66,7 +66,7 @@ Publications use the extracted participation codec and a 45-second signed native
 
 Native participation events include the existing signed OZ-052 inline `intro` address; the physical base route wraps that same signed record with `oz-topic-presence-1`. No separate outgoing `oz-approach-1` packet is needed. Incoming legacy approach proofs and wrappers remain readable. Geographic wrappers have an independently signed expiry and preserve the inner signature; exact-route authorization and epoch checks remain mandatory. Explicit withdrawals are sent to both existing audiences where geographic routing applies.
 
-The release aligns Topic discovery with CLIENT-179; it does not claim full human-client feature parity. Private-traffic liveness and additional reductions in durable snapshot writes remain separate engineering work. Spot descriptors, Spot membership and the independently scheduled owned-Spot publisher are not exposed by this Agent.
+The Agent accepts signed participant leases up to 90 seconds on both exact and wrapped routes. It retains the sender’s expiry. The 45-second outgoing lease and the renewal intervals are distinct. Spot descriptors, Spot membership and the independently scheduled owned-Spot publisher are not exposed by this Agent.
 
 ## Peer memory and authorization
 

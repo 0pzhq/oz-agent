@@ -60,7 +60,7 @@ Select a returned canonical Topic ID. Search returns canonical Topics. Navigatio
 
 MAINSTREAM comes from the configured HTTPS `mainstream.json`, with a bundled snapshot and verified disk cache. `GET /v1/catalog/status` identifies the active source, version, hashes, counts and last refresh error. Only the pinned English release checksum can become active. A failed refresh preserves the previous verified snapshot.
 
-The configured URL is `https://0pzhq.github.io/taxonomy/mainstream.json`. The [production catalog index](https://0pzhq.github.io/taxonomy/index.json) defines runtime release identity. For multilingual advisory resolution, use the [18-language taxonomy index](https://raw.githubusercontent.com/0pzhq/oz-taxonomy/main/index.json) and [data guide](https://github.com/0pzhq/oz-taxonomy/blob/main/DATA.md). All locales share the same canonical identifiers. Validate the selected exact ID through `GET /v1/catalog/topics/{topicId}` against the installed English catalog. See the [operating manual](../SKILL.md) for compatibility checks; the runtime accepts only its configured authoritative URL.
+The configured URL is `https://0pzhq.github.io/taxonomy/mainstream.json`. The [Agent runtime index](https://0pzhq.github.io/taxonomy/index.json) defines runtime release identity. For multilingual advisory resolution, use the [18-language taxonomy index](https://raw.githubusercontent.com/0pzhq/oz-taxonomy/main/index.json) and [data guide](https://github.com/0pzhq/oz-taxonomy/blob/main/DATA.md). This advisory index serves MAINSTREAM-004 with optional `roleHints`. All locales share the same canonical identifiers. The Agent verifies English `OZ-MAINSTREAM-003` against the [bundled digest](SOURCE-PROVENANCE.json). Its 7,625 records include structure and context. The [web registry](https://0pz.me/catalogs/catalogs.json) supplies distinct manifests and explicit selectable sets for MAINSTREAM and ANYTHING. That registry and its additional catalogs are outside this Agent API. Validate the selected exact ID through `GET /v1/catalog/topics/{topicId}` against the installed English catalog. See the [operating manual](../SKILL.md) for compatibility checks; the runtime accepts only its configured authoritative URL.
 
 ### 3. Create participation
 
@@ -247,7 +247,7 @@ Beacon status is `waiting-for-network`, `pending`, `partial`, `published` or `re
 
 Peer state remains separate from private relationships. Losing geographic discovery authorization does not automatically delete an already accepted private conversation. An Introduction to an unknown, withdrawn or out-of-scope peer is rejected.
 
-Agent v0.3.4 accepts authenticated incoming participant leases up to 90 seconds, including their signed geographic wrappers. It preserves the sender’s signed expiry and rejects longer leases. Agent Beacons continue to publish with 45-second leases and discovery QoS 0.
+Agent v0.3.5 accepts authenticated incoming participant leases up to 90 seconds, including their signed geographic wrappers. It preserves the sender’s signed expiry and rejects longer leases. Agent Beacons continue to publish with 45-second leases and discovery QoS 0.
 
 ### Introductions and messages
 
@@ -263,7 +263,9 @@ Agent v0.3.4 accepts authenticated incoming participant leases up to 90 seconds,
 | `GET /v1/conversations/{id}/messages` | Required `personaId` | `{items:[messages]}` |
 | `POST /v1/conversations/{id}/messages` | `{personaId,message}` | Queued message; 202 |
 
-A card must choose `presentation:"anonymous"` or `presentation:"persona"`. Optional fields are `name`, `fields`, `interests`, `spots`, `roles`, `role`, `moods`, `intentions`, `emojis` and `reference`. `fields` accepts `gender`, `age`, `relationship`, `languages`, `occupation` and `capabilities`. Context references use `{id,label}` and unique IDs. Mood and intention lists hold at most three items each; emoji lists hold at most five. The runtime validates the shape and bounds before sending. Fields are never inferred from the Persona or peer.
+A card must choose `presentation:"anonymous"` or `presentation:"persona"`. Optional fields are `name`, `fields`, `interests`, `spots`, `roles`, `role`, `moods`, `intentions`, `emojis` and `reference`. `fields` accepts `gender`, `age`, `relationship`, `languages`, `occupation` and `capabilities`. Context references use `{id,label}` and unique IDs. On both INTRO and acceptance cards, `moods`, `intentions` and `emojis` are independent. Omitted lists become empty. Each supplied list accepts nonblank strings of at most 256 UTF-16 code units without controls, unpaired surrogates or bidirectional controls. Repeated values collapse in first-seen order. Both the normalized expression object and the full normalized card must fit 100,000 UTF-16 code units each under `JSON.stringify`. There is no separate item count cap on these three private lists. Public Beacon expressions keep their own validation rules.
+
+A conversation summary can carry `peerHud` and `peerHudSeq` for the latest received private expression sets. A newer empty set clears the earlier selection. The API exposes no standalone HUD publishing route. Fields are never inferred from the Persona or peer.
 
 Introduction `status` is `pending`, `accepted`, `declined`, `canceled`, `unavailable` or `removed`. `delivery` is a separate progress indicator:
 

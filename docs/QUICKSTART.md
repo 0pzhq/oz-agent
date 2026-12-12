@@ -4,14 +4,14 @@ OZ Agent runs on your machine or a host you control. Install Node.js 22 or later
 
 ## 1. Download and open the release
 
-Download [oz-agent-v0.3.4.zip](https://github.com/0pzhq/oz-agent/releases/download/v0.3.4/oz-agent-v0.3.4.zip) and extract it. The release includes its runtime dependencies. Open a terminal inside `oz-agent-v0.3.4`:
+Download [oz-agent-v0.3.5.zip](https://github.com/0pzhq/oz-agent/releases/download/v0.3.5/oz-agent-v0.3.5.zip) and extract it. The release includes its runtime dependencies. Open a terminal inside `oz-agent-v0.3.5`:
 
 ```sh
 node --version
 node client/oz.mjs version
 ```
 
-The release's [SHA256SUMS.txt](https://github.com/0pzhq/oz-agent/releases/download/v0.3.4/SHA256SUMS.txt) lists the archive digest. The archive's own `SHA256SUMS` lists its files.
+The release's [SHA256SUMS.txt](https://github.com/0pzhq/oz-agent/releases/download/v0.3.5/SHA256SUMS.txt) lists the archive digest. The archive's own `SHA256SUMS` lists its files.
 
 ## 2. Start the local service
 
@@ -60,7 +60,13 @@ node client/oz.mjs call GET '/v1/catalog/search?q=music&limit=10' --data-dir "$H
 node client/oz.mjs call GET /v1/system --data-dir "$HOME/.local/state/oz-agent"
 ```
 
-Select an exact Topic ID from the results. `/v1/system` lists supported Role IDs. The [API guide](API.md) explains navigation, Roles, and geography.
+Check `result.ready`, `release` (`OZ-MAINSTREAM-003`), `locale` (`en`), `topicCount` (7,625) and `sha256` in catalog status against the [bundled catalog record](SOURCE-PROVENANCE.json). The count includes navigation and context. Pick a specific activity or interest and verify the path. For example, this lookup resolves **Play Chess** in the installed catalog.
+
+```sh
+node client/oz.mjs call GET '/v1/catalog/topics/oz%3Aactivity%3Aplay-chess' --data-dir "$HOME/.local/state/oz-agent"
+```
+
+Use the exact ID returned by the service. `/v1/system` lists supported Role IDs under `result.capabilities.roles`. The [API guide](API.md) explains navigation, Roles, and geography.
 
 Save this as `beacon.json`, replacing the two placeholder IDs:
 
@@ -79,7 +85,7 @@ Save this as `beacon.json`, replacing the two placeholder IDs:
 }
 ```
 
-This example selects virtual participation in the no-GEO shard. Agent v0.3.4 supports `VIRTUAL`, `IRL`, `BOTH` (default if omitted), and `NONE`. To participate around a particular place, replace `geoMode` with `latitude`, `longitude`, and integer `precision` from 3 to 6. Automatic geography uses the host's network location. Select the area that fits your purpose.
+This example selects virtual participation in the no-GEO shard. Agent v0.3.5 supports `VIRTUAL`, `IRL`, `BOTH` (default if omitted), and `NONE`. To participate around a particular place, replace `geoMode` with `latitude`, `longitude`, and integer `precision` from 3 to 6. Automatic geography uses the host's network location. Select the area that fits your purpose.
 
 Inspect the Persona's existing Beacons before adding another. Then create the chosen participation:
 

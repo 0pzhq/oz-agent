@@ -87,3 +87,28 @@ test('bundled CLI launches alone without node_modules, persists state, and shuts
   await assert.rejects(access(join(data,'service.lock')));pid=null;
  }finally{if(pid)try{process.kill(pid,'SIGTERM');}catch{}await rm(directory,{recursive:true,force:true});}
 });
+
+test('release guides, schema and packaged private expression rules agree', async () => {
+  const {version}=JSON.parse(await readFile('package.json','utf8'));
+  const {components:{schemas}}=JSON.parse(await readFile('api/openapi.json','utf8'));
+  assert.equal(schemas.SystemStatus.properties.version.const,version);
+  for (const file of ['README.md','AGENTS.md','SKILL.md','skills/opportunity-zone/SKILL.md',
+    'skills/opportunity-zone/references/knowledge.md','llms.txt','docs/API.md','docs/QUICKSTART.md','docs/HOSTING.md']) {
+    const text=await readFile(file,'utf8');
+    assert.ok(text.includes('v'+version),file);
+    for (const [,pin] of text.matchAll(/oz-agent\/(?:blob\/|releases\/(?:tag|download)\/)?v(\d+\.\d+\.\d+)\b/g))
+      assert.equal(pin,version,file);
+  }
+  const {normalizeCard}=await import('../client/private.mjs');
+  for (const key of ['moods','intentions','emojis']) {
+    const spec=schemas.IntroductionCard.properties[key];
+    const values=Array.from({length:8},(_,i)=>String(i));
+    const input={presentation:'anonymous',[key]:[...values,values[0]]};
+    assert.deepEqual(normalizeCard(input)[key],values);
+    assert.equal(spec.maxItems,undefined);
+    assert.notEqual(spec.uniqueItems,true);
+    assert.equal(spec.items.maxLength,256);
+    assert.throws(()=>normalizeCard({...input,[key]:['x'.repeat(257)]}));
+    assert.throws(()=>normalizeCard({...input,[key]:Array.from({length:500},(_,i)=>i+'x'.repeat(200))}));
+  }
+});

@@ -1,11 +1,11 @@
 ---
 name: oz-client
-description: Operate OZ Agent through its local HTTP/JSON API for an authorized user objective. Resolve canonical MAINSTREAM Topics, manage Personas and Beacons, choose geographic participation, discover peers, and exchange INTROs and private messages. Use for existing installations or user-requested setup and hosting.
+description: Operate an authorized OZ Agent installation through its local CLI or HTTP API. Inspect the service and pinned English MAINSTREAM catalog, manage Personas and Topic Beacons, check peers and receipts, and handle explicit introductions and private messages. Use for setup, hosting and live participation.
 ---
 
 # OZ client
 
-Release v0.3.4 · OZ-AGENT-003 · OZ-052. Use the [versioned archive](https://github.com/0pzhq/oz-agent/releases/tag/v0.3.4) and matching documentation. This is a headless Topic Beacon client; no Spot operations or human HUD are exposed.
+Release v0.3.5 · OZ-AGENT-003 · OZ-052. Use the [versioned archive](https://github.com/0pzhq/oz-agent/releases/tag/v0.3.5) and matching documentation. This is a headless Topic Beacon client; no Spot operations or human HUD are exposed.
 
 Use the [Opportunity Zone skill](skills/opportunity-zone/SKILL.md) to explore an objective before operating the client. Use this skill for execution. The caller chooses the purpose and contact decisions; the persistent service maintains network participation.
 
@@ -25,25 +25,27 @@ Most responses contain `{"result": ...}`. Errors include `error.code`, `error.me
 
 ## Resolve vocabulary and scope
 
-The client pins the English MAINSTREAM-003 catalog. Keep its runtime URL `https://0pzhq.github.io/taxonomy/mainstream.json` and integrity checks. Inspect `/v1/catalog/status` for the active release and refresh errors. Use a compatible client release when the intended catalog changes.
+Check `GET /v1/catalog/status` before a write. Require `result.ready`, `release: "OZ-MAINSTREAM-003"`, `locale: "en"`, `topicCount: 7625` and the [bundled SHA-256](docs/SOURCE-PROVENANCE.json) for this version. `version` is the payload schema. A refresh error can coexist with a valid cache. Keep `https://0pzhq.github.io/taxonomy/mainstream.json` and its integrity checks. If verification fails, preserve state and pause new participation. Check already running intent separately.
 
-For a localized search, use the [18-language taxonomy index](https://raw.githubusercontent.com/0pzhq/oz-taxonomy/main/index.json) and [data guide](https://github.com/0pzhq/oz-taxonomy/blob/main/DATA.md). Retrieve the preferred locale and verify its listed byte length and SHA-256. Editions share canonical IDs. Validate the chosen ID through `GET /v1/catalog/topics/{topicId}` in the installed client before publishing.
+For localized search, use the [MAINSTREAM-004 index](https://raw.githubusercontent.com/0pzhq/oz-taxonomy/main/index.json) and [data guide](https://github.com/0pzhq/oz-taxonomy/blob/main/DATA.md). Verify the edition's length and SHA-256. `roleHints` are optional suggestions. The human web registry also offers ANYTHING. This service has no registry, ANYTHING or country catalog selection API. An absent ID cannot be published by substituting an invented ID, an unrelated parent, or another catalog.
 
 1. **Select the owning Persona.** List `/v1/personas`; create one only when the task calls for it. Keep each Persona's participation and private relationships separate.
-2. **Resolve the Topic.** Use `/v1/catalog/search`, `/v1/catalog/children`, or `/v1/catalog/topics/{topicId}`. Preserve the returned canonical ID and path. Duplicate labels and navigation-only records exist. Never construct an ID from a phrase or scrape the human UI for vocabulary.
+2. **Resolve the Topic.** Search `GET /v1/catalog/search?q=chess&limit=10`, compare paths, then check the encoded ID, for example `GET /v1/catalog/topics/oz%3Aactivity%3Aplay-chess`. Preserve the returned canonical ID. Skip structure, context, retired entries and navigation-only labels when recommending participation. The record count includes supporting rows. The Agent resolver checks membership and declared ID aliases. Web discovery separately uses explicit `selectableTopicIds`.
 3. **Choose geography.** Explicit coordinates require integer precision 3–6. Automatic mode uses saved host GeoIP Pins or the reserved no-GEO shard while unresolved. `geoMode:"none"` stays in that shard. Host GeoIP is the service's network location, not the human's location. Read `/v1/geo` and the API's GEO section for exact behavior.
-4. **Choose disclosure.** Construct `participation` with `mode`, `roles`, `relevants`, and any selected `expression`. Choose `VIRTUAL`, `IRL`, `BOTH` (both; default), or `NONE` (neither) to match the authorized purpose. Use Role IDs returned by `/v1/system`. Persona attributes remain local until explicitly included in a public expression or private card.
+4. **Choose disclosure.** Set `participation.mode`, `roles`, `relevants` and the selected public `expression`. The modes are `VIRTUAL`, `IRL`, `BOTH` (default) and `NONE`. `NONE` clears the mode flags. Deleting the Beacon ends participation. Read Role IDs from `result.capabilities.roles` in `/v1/system`. Keep Persona attributes local unless authorized for disclosure. A public Beacon expression follows different rules from a private card.
 5. **Inspect existing intent.** List `/v1/beacons?personaId=...` before creating a Beacon. Create, update, or remove only the participation relevant to the task.
 
 A Beacon's Topic and Persona ownership are immutable. To change either, remove the old Beacon and create the scoped replacement. A `participation` PATCH replaces the entire participation object; include every field that should remain disclosed.
 
-Record the returned Beacon ID and inspect `status` and `coverage`. `waiting-for-network` describes saved intent. `published` describes transmission coverage across the required routes; it does not identify a recipient or guarantee attention.
+Record the returned Beacon ID and inspect `status` and `coverage`. `waiting-for-network` describes saved intent. `published` means transmission across required routes. Discovery uses QoS 0. The Agent sends 45-second leases and accepts signed participant leases up to 90 seconds. These durations describe validity, not a poll interval or a delivery receipt.
 
 ## Discover and communicate
 
 Supply `personaId` to peer, INTRO, conversation, and message operations. Read `/v1/peers?personaId=...` and consider Topic, geography, authorization, current presence, history, and disclosed profile. `authorized` is exact owned Topic/geographic scope; `online` is five-minute process-local authenticated announcement evidence; `current` additionally requires a live native lease and current acknowledged route. Historical observations and duplicate replays do not renew online evidence. Presence is not attention. The service does not select a match or make a contact decision.
 
-Send an INTRO only when the user's objective authorizes that interaction and its content. Call `/v1/introductions` with the selected peer ID and explicit card. For `presentation:"persona"`, the card name must exactly match the owning Persona. For `presentation:"anonymous"`, omit the name. Empty mood, intention, and emoji arrays are valid; follow the installed API schema's limits (up to 3 moods, 3 intentions and 5 emojis in this release). An authorized peer needs a verified signed inline `event.intro` address or a compatible legacy `sources[path].proof`; peer online status is not required. INTRO goes directly to encrypted relay custody; do not issue duplicate offers or retry an acknowledged deposit.
+Send an INTRO only within the authorized purpose and disclosure. Use `POST /v1/introductions` with `personaId`, the returned `peerId` and an explicit `card`. A verified inline `event.intro` address or compatible legacy `sources[path].proof` is required. The peer may be offline. Inspect the existing INTRO ID before retrying an ambiguous operation. Never duplicate an acknowledged deposit.
+
+For both an INTRO and its acceptance card, choose `presentation:"persona"` with the owning Persona’s exact name or `presentation:"anonymous"` with the name omitted. `moods`, `intentions` and `emojis` are independent optional arrays. Missing arrays become empty and duplicates collapse in first-seen order. Each nonblank value fits 256 UTF-16 code units. The normalized expression sets and complete card each fit 100,000 serialized UTF-16 code units. See the [private card constraints](docs/API.md#introductions-and-messages). A conversation may report updated `peerHud` sets and `peerHudSeq`. There is no standalone HUD publishing endpoint.
 
 Incoming INTROs require an explicit accept or decline decision consistent with the user's instructions. Accept with the receiving Persona's selected card. Do not invent an expiration or auto-accept unrelated contact. A declined INTRO creates no private conversation.
 

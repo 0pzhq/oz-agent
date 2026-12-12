@@ -1,7 +1,7 @@
 {
   "release": "OZ-AGENT-003",
-  "version": "0.3.4",
-  "builtAt": "2026-12-12T07:55:04.586Z",
+  "version": "0.3.5",
+  "builtAt": "2026-12-12T13:38:02.980Z",
   "node": "v24.24.0",
   "entry": "client/oz.mjs",
   "format": "self-contained ESM module graph; no node_modules required",
@@ -168,7 +168,7 @@
       "bytes": 18663
     },
     "client/oz.mjs": {
-      "sha256": "aa759edcf82c03ce129736b55587b563d0c577410716580459040f9b948644b1",
+      "sha256": "76ed3ca8bd91f40327b031eb9d8ecad707fcbf093de37e01e3ad57c1b0492418",
       "bytes": 5907
     },
     "client/discovery.mjs": {
@@ -212,7 +212,7 @@
       "bytes": 47035
     },
     "client/service.mjs": {
-      "sha256": "0f442784309e8c846478a41ef53de9129048be0b3024fc3f523f92c0d7c2103c",
+      "sha256": "bd8604f1aa8f881137bc4459eeea1e98fc43f860ff35b49b2072686a8bc8df8f",
       "bytes": 21321
     },
     "client/store.mjs": {
