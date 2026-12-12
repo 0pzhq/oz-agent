@@ -61,9 +61,9 @@ async function drain(discovery) {
   await discovery.incoming;
 }
 async function signed({ identity, scope = chess, prefix = encode(berlin.latitude, berlin.longitude, berlin.precision), revision = 1, sequence = 1,
-  action = 'upsert', participation = disclosure, at = Date.now(), intro } = {}) {
+  action = 'upsert', participation = disclosure, at = Date.now(), leaseMs = 45000, intro } = {}) {
   identity ||= await createIdentity();
-  const unsigned = unsignedParticipation(scope, participation, identity, prefix, revision, sequence, at, at + 45000, action);
+  const unsigned = unsignedParticipation(scope, participation, identity, prefix, revision, sequence, at, at + leaseMs, action);
   if (intro) unsigned.intro = intro;
   return signParticipation(unsigned, await signer(identity));
 }
@@ -83,6 +83,7 @@ test('publication uses exact existing signed codec, all ancestor routes, distinc
     assert.deepEqual(sent.map(row => row.path), paths(beacon.geohash, chess.hash));
     for (const row of sent) {
       assert.equal(row.options.qos, 0);
+      assert.equal(row.event.until - row.event.at, 45000, 'Agent outgoing lease remains 45 seconds.');
       assert.equal(row.options.server, f.transport.row.id);
       assert.ok(await decodeParticipation(Buffer.from(JSON.stringify(row.event)), row.path, false));
       assert.ok(f.store.saved.beacons[beacon.id].sequence >= row.event.sequence);
@@ -91,6 +92,50 @@ test('publication uses exact existing signed codec, all ancestor routes, distinc
     assert.equal(f.discovery.get(beacon.id).status, 'published');
   }
   assert.equal(f.discovery.peers('p1').length, 0, 'Own participation is not a remote peer.');
+});
+
+test('participant receive compatibility accepts signed 90-second leases without extending freshness or trust', async () => {
+  const identity = await createIdentity(), at = Date.now();
+  for (const action of ['upsert', 'withdraw']) {
+    for (const leaseMs of [45000, 90000]) {
+      const event = await signed({ identity, action, at, leaseMs });
+      const path = `/oz/geohash/${event.prefix}/${event.hash}`, bytes = Buffer.from(JSON.stringify(event));
+      assert.deepEqual(await decodeParticipation(bytes, path, false, at), event);
+      assert.equal(await decodeParticipation(bytes, path, true, at), undefined, 'Retained frames stay rejected.');
+      assert.equal(await decodeParticipation(bytes, path, false, event.until), undefined, 'Expiry is not extended.');
+      assert.equal(await decodeParticipation(bytes, path, false, at - 5001), undefined, 'Future clock tolerance stays five seconds.');
+      assert.equal(await decodeParticipation(Buffer.from(JSON.stringify({ ...event, sig: '0'.repeat(128) })), path, false, at), undefined);
+      assert.equal(await decodeParticipation(bytes, `/oz/geohash/${event.prefix}/0000000000000000`, false, at), undefined);
+    }
+    for (const leaseMs of [90001, 180000]) {
+      const event = await signed({ identity, action, at, leaseMs });
+      assert.equal(await decodeParticipation(Buffer.from(JSON.stringify(event)), `/oz/geohash/${event.prefix}/${event.hash}`, false, at), undefined);
+    }
+  }
+});
+
+test('90-second Client announcements reach native and geographic discovery while longer leases do not', async t => {
+  const f = await fixture(t); await create(f); await drain(f.discovery);
+  const native = await signed({ leaseMs: 90000 });
+  await f.discovery.observe(f.transport.message(native));
+  assert.equal(f.discovery.peers('p1').length, 1);
+  assert.equal(f.discovery.peers('p1')[0].current, true);
+  assert.equal(f.discovery.peers('p1')[0].event.sig, native.sig);
+  const identity = await createIdentity(), event = await signed({ identity, leaseMs: 90000 });
+  const path = `/oz/geohash/${event.prefix}/${event.hash}`;
+  const payload = await signTopicPresence(event, [], event.until, await signer(identity));
+  assert.deepEqual(await verifyTopicPresence(Buffer.from(payload), basePath(path)), event);
+  await f.discovery.observe({ ...f.transport.message(event, basePath(path)), payload: Buffer.from(payload) });
+  assert.equal(f.discovery.peers('p1').length, 2);
+  for (const leaseMs of [90001, 180000]) {
+    const overlong = await signed({ identity, sequence: 2, leaseMs });
+    await f.discovery.observe(f.transport.message(overlong));
+    const wrapper = await signTopicPresence(overlong, [], overlong.until, await signer(identity));
+    assert.equal(await verifyTopicPresence(Buffer.from(wrapper), basePath(path)), undefined);
+    await f.discovery.observe({ ...f.transport.message(overlong, basePath(path)), payload: Buffer.from(wrapper) });
+  }
+  assert.equal(f.discovery.peers('p1').length, 2);
+  assert.ok(f.discovery.peers('p1').every(peer => peer.event.sequence === 1));
 });
 
 test('incoming scope, Persona isolation, signatures, retained frames and semantic namespace are enforced', async t => {

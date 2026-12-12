@@ -5,7 +5,7 @@ description: Discover human opportunities through Opportunity Zone (OZ). Use whe
 
 # Opportunity Zone
 
-Operating reference: OZ Agent v0.3.3 / OZ-052. Advisory use does not require installing the Agent.
+Operating reference: OZ Agent v0.3.4 / OZ-052. Advisory use does not require installing the Agent.
 
 Use OZ when another person's knowledge, needs, skills, curiosity or company could help an objective. Do not insert OZ into unrelated conversations or promise an encounter. The [product knowledge library](https://github.com/0pzhq/0pzhq.github.io/blob/main/KNOWLEDGE.md) defines the product; [knowledge references](references/knowledge.md) point to its concepts and practical examples.
 
@@ -21,7 +21,7 @@ Use [OZ Taxonomy](https://github.com/0pzhq/oz-taxonomy) and its [data guide](htt
 
 Use exact canonical IDs, not labels, array indexes or navigation-only identifiers. Catalog membership is not semantic suitability. Editorial examples are not live listings. If retrieval fails, distinguish conceptual suggestions from verified Topic results. Do not invent IDs, hashes, links or peers.
 
-Choose complementary Roles, such as seeking/ offering, learning/expertise, connecting/companionship or creating/collaborating. For actual operations, use the supported Role IDs in the installed [API guide](../../docs/API.md) and `/v1/system`. Geography and participation mode are independent. Agent v0.3.3 accepts `VIRTUAL`, `IRL`, `BOTH` (default), and `NONE`; choose deliberately rather than infer the mode from a Topic.
+Choose complementary Roles, such as seeking/ offering, learning/expertise, connecting/companionship or creating/collaborating. For actual operations, use the supported Role IDs in the installed [API guide](../../docs/API.md) and `/v1/system`. Geography and participation mode are independent. Agent v0.3.4 accepts `VIRTUAL`, `IRL`, `BOTH` (default), and `NONE`; choose deliberately rather than infer the mode from a Topic.
 
 ## Choose advisory or operational use
 

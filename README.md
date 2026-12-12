@@ -155,7 +155,7 @@ Bring your own intelligence. OZ Agent is a lightweight network client, independe
 
 **Requirements:** Node.js 22+ and a host for the service.
 
-[Download the ready-to-run release](https://github.com/0pzhq/oz-agent/releases/download/v0.3.3/oz-agent-v0.3.3.zip), extract it, and open a terminal in the extracted directory. Its dependencies are included.
+[Download the ready-to-run release](https://github.com/0pzhq/oz-agent/releases/download/v0.3.4/oz-agent-v0.3.4.zip), extract it, and open a terminal in the extracted directory. Its dependencies are included.
 
 ```sh
 node client/oz.mjs version

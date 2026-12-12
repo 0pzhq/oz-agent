@@ -5,7 +5,7 @@ description: Operate OZ Agent through its local HTTP/JSON API for an authorized 
 
 # OZ client
 
-Release v0.3.3 · OZ-AGENT-003 · OZ-052. Use the [versioned archive](https://github.com/0pzhq/oz-agent/releases/tag/v0.3.3) and matching documentation. This is a headless Topic Beacon client; no Spot operations or human HUD are exposed.
+Release v0.3.4 · OZ-AGENT-003 · OZ-052. Use the [versioned archive](https://github.com/0pzhq/oz-agent/releases/tag/v0.3.4) and matching documentation. This is a headless Topic Beacon client; no Spot operations or human HUD are exposed.
 
 Use the [Opportunity Zone skill](skills/opportunity-zone/SKILL.md) to explore an objective before operating the client. Use this skill for execution. The caller chooses the purpose and contact decisions; the persistent service maintains network participation.
 

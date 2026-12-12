@@ -104,8 +104,8 @@
   "reusedCode": [
     {
       "path": "src/vendor/live-codec.mjs",
-      "bytes": 58695,
-      "sha256": "91e48e571702e03db8d53fcdb2d40eae1e5ed0148bc22ae7b374b4ee2988dba9",
+      "bytes": 58940,
+      "sha256": "7a947ed7c9601ff564733ae56ca113c9e856b1ac5edf107de0b25dfb710364c7",
       "source": "app/assets/index.js",
       "sourceSha256": "53077cbffba9aeba44d3f40a3c63301e867a93ab857869739cbebfb84a5f927d",
       "byteRanges": "Historical CLIENT-082 extraction ranges; subsequent protocol adaptations mean these are not byte offsets in the current codec.",
@@ -300,5 +300,14 @@
       "localTests": 97,
       "productionInteroperability": "not independently qualified"
     }
+  },
+  "client203LeaseCompatibility": {
+    "version": "0.3.4",
+    "agentBase": "00d80c8b3f8d7e3fa852603126a72beedcb910b0",
+    "clientReference": "d637bda5213a35d49b852325b3390c1bf5d0d907",
+    "scope": "Accept signed participant leases through 90 seconds on exact Topic routes and in existing geographic presence envelopes; keep outgoing Agent leases at 45 seconds and every other codec limit unchanged.",
+    "acceptedParticipantLeaseMs": 90000,
+    "outgoingParticipantLeaseMs": 45000,
+    "regression": "test/discovery.test.mjs exercises signed 45/90-second acceptance, longer-lease rejection, trust/freshness boundaries, native/geographic discovery and unchanged outgoing QoS 0."
   }
 }

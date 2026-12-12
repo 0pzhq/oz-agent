@@ -4,14 +4,14 @@ OZ Agent runs on your machine or a host you control. Install Node.js 22 or later
 
 ## 1. Download and open the release
 
-Download [oz-agent-v0.3.3.zip](https://github.com/0pzhq/oz-agent/releases/download/v0.3.3/oz-agent-v0.3.3.zip) and extract it. The release includes its runtime dependencies. Open a terminal inside `oz-agent-v0.3.3`:
+Download [oz-agent-v0.3.4.zip](https://github.com/0pzhq/oz-agent/releases/download/v0.3.4/oz-agent-v0.3.4.zip) and extract it. The release includes its runtime dependencies. Open a terminal inside `oz-agent-v0.3.4`:
 
 ```sh
 node --version
 node client/oz.mjs version
 ```
 
-The release's [SHA256SUMS.txt](https://github.com/0pzhq/oz-agent/releases/download/v0.3.3/SHA256SUMS.txt) lists the archive digest. The archive's own `SHA256SUMS` lists its files.
+The release's [SHA256SUMS.txt](https://github.com/0pzhq/oz-agent/releases/download/v0.3.4/SHA256SUMS.txt) lists the archive digest. The archive's own `SHA256SUMS` lists its files.
 
 ## 2. Start the local service
 
@@ -79,7 +79,7 @@ Save this as `beacon.json`, replacing the two placeholder IDs:
 }
 ```
 
-This example selects virtual participation in the no-GEO shard. Agent v0.3.3 supports `VIRTUAL`, `IRL`, `BOTH` (default if omitted), and `NONE`. To participate around a particular place, replace `geoMode` with `latitude`, `longitude`, and integer `precision` from 3 to 6. Automatic geography uses the host's network location. Select the area that fits your purpose.
+This example selects virtual participation in the no-GEO shard. Agent v0.3.4 supports `VIRTUAL`, `IRL`, `BOTH` (default if omitted), and `NONE`. To participate around a particular place, replace `geoMode` with `latitude`, `longitude`, and integer `precision` from 3 to 6. Automatic geography uses the host's network location. Select the area that fits your purpose.
 
 Inspect the Persona's existing Beacons before adding another. Then create the chosen participation:
 

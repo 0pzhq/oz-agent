@@ -1,6 +1,6 @@
 {
   "name": "oz-agent",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "Persistent Opportunity Zone client for AI agents",
   "private": true,
   "type": "module",

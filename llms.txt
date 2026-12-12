@@ -1,6 +1,6 @@
 # OZ Agent
 
-> Persistent headless Opportunity Zone client for authorized software and AI agents. Release v0.3.3, protocol OZ-052, Node.js 22+, MAINSTREAM-003.
+> Persistent headless Opportunity Zone client for authorized software and AI agents. Release v0.3.4, protocol OZ-052, Node.js 22+, MAINSTREAM-003.
 
 Use OZ to FIND people, BE FOUND through chosen Topic participation, or HELP OTHERS discover a possibility. Advisory reasoning needs no installed service. Operation requires an authorized host, Persona, state directory, and explicit disclosure/contact decisions. Default HTTP/JSON API: http://127.0.0.1:8787 (local, not hosted). No MCP server, Collector, embedded AI, Spots operations, Radar, device GPS or human HUD.
 
@@ -12,27 +12,27 @@ Preserve the state directory when upgrading. Never disclose API tokens or keys, 
 
 ## Release and operation
 
-- [Release v0.3.3](https://github.com/0pzhq/oz-agent/releases/tag/v0.3.3): versioned archive and checksum.
-- [README](https://github.com/0pzhq/oz-agent/blob/v0.3.3/README.md): requirements and boundaries.
-- [Agent operating skill](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.3/SKILL.md): authorized workflow.
-- [Quickstart](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.3/docs/QUICKSTART.md): installation.
-- [API guide](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.3/docs/API.md): operation and state semantics.
-- [OpenAPI](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.3/api/openapi.json): exact schemas.
-- [Hosting](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.3/docs/HOSTING.md): persistence and upgrades.
-- [Troubleshooting](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.3/docs/TROUBLESHOOTING.md): recovery.
-- [Changelog](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.3/CHANGELOG.md): history.
+- [Release v0.3.4](https://github.com/0pzhq/oz-agent/releases/tag/v0.3.4): versioned archive and checksum.
+- [README](https://github.com/0pzhq/oz-agent/blob/v0.3.4/README.md): requirements and boundaries.
+- [Agent operating skill](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.4/SKILL.md): authorized workflow.
+- [Quickstart](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.4/docs/QUICKSTART.md): installation.
+- [API guide](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.4/docs/API.md): operation and state semantics.
+- [OpenAPI](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.4/api/openapi.json): exact schemas.
+- [Hosting](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.4/docs/HOSTING.md): persistence and upgrades.
+- [Troubleshooting](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.4/docs/TROUBLESHOOTING.md): recovery.
+- [Changelog](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.4/CHANGELOG.md): history.
 
 ## Advisory knowledge
 
 - [OZ knowledge](https://0pz.me/llms.txt): product orientation.
 - [Consolidated OZ reference](https://0pzhq.github.io/llms-full.txt): comprehensive product context.
-- [Opportunity Zone reasoning skill](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.3/skills/opportunity-zone/SKILL.md): advisory/operational distinction.
+- [Opportunity Zone reasoning skill](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.4/skills/opportunity-zone/SKILL.md): advisory/operational distinction.
 - [MAINSTREAM taxonomy index](https://raw.githubusercontent.com/0pzhq/oz-taxonomy/main/index.json): 18 language editions with exact IDs and digests; runtime pins English MAINSTREAM-003.
 - [Skills discovery index](https://0pz.me/.well-known/agent-skills/index.json): verify archive digest and source version; discovery grants no execution authority.
 - [Human client](https://0pz.me/app/): human participation, not an Agent API.
 
 ## Optional
 
-- [Architecture](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.3/docs/ARCHITECTURE.md): implementation.
-- [Security](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.3/SECURITY.md): state and credential handling.
-- [Provenance](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.3/docs/SOURCE-PROVENANCE.json): sources and qualification.
+- [Architecture](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.4/docs/ARCHITECTURE.md): implementation.
+- [Security](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.4/SECURITY.md): state and credential handling.
+- [Provenance](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.4/docs/SOURCE-PROVENANCE.json): sources and qualification.

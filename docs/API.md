@@ -110,7 +110,7 @@ GET /v1/peers?personaId=PERSONA_ID
 GET /v1/peers/PEER_ID?personaId=PERSONA_ID
 ```
 
-In v0.3.3, a peer response distinguishes `authorized`, `online`, and `current`. Authorization means an active owned Beacon authorizes this exact Topic and geographic path. `online` uses the latest authenticated live scoped announcement in process memory, within five minutes; stored or historical memory and replays do not renew it. `current` additionally requires a valid native lease and an acknowledged exact subscription in the current connection generation. Current signed participation contains the inline INTRO address (`event.intro`); a verified legacy `sources[path].proof` is also accepted. An INTRO requires one of those verified addresses; a bare Topic ID never establishes contact authority.
+A peer response distinguishes `authorized`, `online`, and `current`. Authorization means an active owned Beacon authorizes this exact Topic and geographic path. `online` uses the latest authenticated live scoped announcement in process memory, within five minutes; stored or historical memory and replays do not renew it. `current` additionally requires a valid native lease and an acknowledged exact subscription in the current connection generation. Current signed participation contains the inline INTRO address (`event.intro`); a verified legacy `sources[path].proof` is also accepted. An INTRO requires one of those verified addresses; a bare Topic ID never establishes contact authority.
 
 ### 5. Send an explicit Introduction
 
@@ -246,6 +246,8 @@ Participation mode uses the same four signed values as CLIENT-158: `VIRTUAL` (vi
 Beacon status is `waiting-for-network`, `pending`, `partial`, `published` or `removed`. A publication is considered complete only across its required paths on the configured servers. A moved Beacon withdraws superseded paths. Ineligible stored Beacons are retired before network startup; withdrawal remains permitted solely for cleanup. Deleting a Beacon persists retirement and queues any remaining withdrawals. The resume endpoint is restricted to a paused imported Beacon.
 
 Peer state remains separate from private relationships. Losing geographic discovery authorization does not automatically delete an already accepted private conversation. An Introduction to an unknown, withdrawn or out-of-scope peer is rejected.
+
+Agent v0.3.4 accepts authenticated incoming participant leases up to 90 seconds, including their signed geographic wrappers. It preserves the sender’s signed expiry and rejects longer leases. Agent Beacons continue to publish with 45-second leases and discovery QoS 0.
 
 ### Introductions and messages
 

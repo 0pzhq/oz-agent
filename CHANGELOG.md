@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.4
+
+- Receive authenticated CLIENT-202 and later participant announcements with signed leases up to 90 seconds on exact Topic routes and in geographic presence envelopes. Preserve the signed expiry, five-second clock tolerance, signature verification, scope checks and replay protection; leases longer than 90 seconds remain rejected.
+- Keep Agent outgoing Beacon leases at 45 seconds, existing announcement pacing and discovery QoS 0. Existing state directories, Personas and OZ-052 wire formats remain compatible.
+
 ## 0.3.3
 
 - Align supported Topic Beacon discovery with CLIENT-179: sign the existing inline INTRO address with the full participation record and reuse that record in geographic envelopes. Stop emitting separate outgoing approach proofs; accept legacy incoming proofs.
