@@ -111,3 +111,13 @@ test('HTTP route is read-only, authenticated and matches the CLI result',async()
   const post=await fetch(api.url+'/v1/discovery-links/resolve?link='+encodeURIComponent(link),{method:'POST',headers:{authorization:'Bearer '+service.apiToken,'content-type':'application/json'},body:'{}'});assert.equal(post.status,404);
  }finally{await api?.close();await service?.close();await rm(dir,{recursive:true,force:true});}
 });
+
+test('CLI resolves a RAW coordinate offline and never substitutes context',async()=>{
+ const env={...process.env,HTTPS_PROXY:'http://127.0.0.1:9',HTTP_PROXY:'http://127.0.0.1:9',OZ_AGENT_DATA_DIR:join(tmpdir(),'oz-no-such-dir-raw-'+process.pid)};
+ const {stdout}=await exec(process.execPath,['src/cli.mjs','resolve-link','ozd1.27cfae89f3291c82.u33dc'],{env,timeout:20000});
+ const r=JSON.parse(stdout);assert.equal(r.topic.id,'oz:od:40040103000000000');assert.equal(r.beacon.topicId,'oz:od:40040103000000000');assert.equal(r.beacon.geoMode,'explicit');
+ const cell=JSON.stringify(r);assert.ok(cell.includes('u33dc'));assert.ok(/precision/i.test(cell));
+ for(const bad of ['ozd1.zz.u33dc','ozd1.0000000000000000.u33dc']){
+  await assert.rejects(exec(process.execPath,['src/cli.mjs','resolve-link',bad],{env}),error=>{const e=JSON.parse(error.stderr);return error.code===1&&/^OZD_/.test(e.error)&&!error.stdout&&!e.topic&&!e.beacon;});
+ }
+});

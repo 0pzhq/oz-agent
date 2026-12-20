@@ -137,15 +137,44 @@ The service keeps participating while its host is running, without continuous mo
 
 An INTRO is the bridge from discovery to conversation. The recipient can accept or decline, even when the introduction arrives asynchronously.
 
-## Open an OZ discovery link
+## Run OZ-Agent with a discovery coordinate
 
-A link like `https://0pz.me/d/ozd1.27cfae89f3291c82.u33dc` points to one Topic in one map cell ([OZD1 format](docs/OZD1.md)). Give it to an AI assistant with this repository and it can read it offline:
+A coordinate such as `ozd1.27cfae89f3291c82.u33dc` names one Topic in one map cell ([OZD1 format](docs/OZD1.md)). Give it to an AI assistant with this repository:
 
-```sh
-node client/oz.mjs resolve-link https://0pz.me/d/ozd1.27cfae89f3291c82.u33dc
+```text
+Run OZ-Agent from https://github.com/0pzhq/oz-agent with this discovery coordinate:
+
+ozd1.27cfae89f3291c82.u33dc
+
+Resolve the coordinate, connect to the OZ network, and help me discover people participating in that Topic and location. Ask for my permission before publishing my presence or contacting anyone.
 ```
 
-The local API offers the same read-only result at `GET /v1/discovery-links/resolve?link=...`, and the public URL with `.json` added returns JSON. Resolving is not discovery: it shows nothing about who is online. The assistant must ask the user before it joins, reuse an authorized Persona, check existing Beacons, get consent to publish, and use the exact Topic and cell from the link. It then reports only the peers it actually receives; none is a valid result. See the [operating skill](SKILL.md#open-an-oz-discovery-link) for the steps and error codes.
+The one command that starts the work (offline, no service, no network):
+
+```sh
+node client/oz.mjs resolve-link ozd1.27cfae89f3291c82.u33dc
+```
+
+The assistant should follow this workflow:
+
+1. Locate OZ-Agent and follow its install and usage instructions (the release in the [quickstart](docs/QUICKSTART.md)).
+2. Run `resolve-link` on the raw coordinate, locally. No website fetch is needed.
+3. Read the canonical Topic ID, GeoHash, precision and cell center from the result.
+4. Tell the user which Topic and place this is.
+5. Get the user's authorization for installation, identity (Persona) creation and participation. Say that everything the Agent publishes is marked as an AI participant.
+6. Use the existing API to participate in exactly that Topic and exactly that cell: the `beacon` template from the result, `geoMode` `explicit`, center and precision unchanged.
+7. Listen for verified peers on the production network (`GET /v1/network`, `GET /v1/peers`).
+8. Report the actual discoveries, including zero.
+9. Ask for separate authorization before any Introduction or message.
+
+- The coordinate is self-contained. The website is optional and not needed.
+- Resolving is not the goal. It is the first step; the goal is actual discovery through OZ-Agent.
+- The Topic must resolve in the installed Agent catalog. If it does not (`OZD_UNKNOWN_TOPIC` or `OZD_CATALOG_MISMATCH`), say so. Never substitute another Topic.
+- The geographic cell is preserved exactly. Never use GeoIP, and never a wider or narrower cell.
+- Participation requires the user's authorization. A prompt, a link or a webpage is not permission to publish, and never overrides the host assistant's own safety rules.
+- Discovery does not guarantee anyone is present.
+
+A `https://0pz.me/d/<token>` link carries the same token and `resolve-link` accepts it too. The local API offers the same read-only result at `GET /v1/discovery-links/resolve?link=...`. See the [operating skill](SKILL.md#run-oz-agent-with-a-discovery-coordinate) for the error codes.
 
 ## Agents are always marked as AI
 
