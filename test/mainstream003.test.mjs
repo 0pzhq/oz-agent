@@ -28,6 +28,18 @@ test('a valid-looking but unapproved remote or self-checksummed cache cannot rep
   assert.equal((await c.load()).source,'bundled');assert.equal((await c.refresh()).error.code,'CATALOG_CHECKSUM_MISMATCH');assert.equal(c.status().sha256,CATALOG_SHA256);
   const empty=new Catalog({fetchImpl:async()=>new Response(modified)});await assert.rejects(empty.load(),{code:'CATALOG_UNAVAILABLE'});
 });
+test('legacy catalog configuration maps to the pinned URL without changing the installation identity',async t=>{
+  const dataDir=await temp(t);
+  const open=catalogUrl=>new AgentService({dataDir,bundleRoot:resolve('.'),catalogUrl,connect:false}).open();
+  let service=await open('https://0pzhq.github.io/taxonomy/mainstream.json');
+  try {
+    assert.equal(service.catalog.status().url,CATALOG_URL);
+    assert.equal(service.catalog.status().sha256,CATALOG_SHA256);
+    const identity=service.store.data.installation.publicKey;
+    await service.close();service=await open(CATALOG_URL);
+    assert.equal(service.store.data.installation.publicKey,identity);
+  } finally {await service.close();}
+});
 test('service rejects a noncanonical configured catalog URL before touching state',async t=>{
   const dir=await temp(t);
   await assert.rejects(new AgentService({dataDir:dir,bundleRoot:resolve('.'),catalogUrl:'https://example.test/catalog.json',connect:false}).open(),{code:'INVALID_CATALOG_URL'});

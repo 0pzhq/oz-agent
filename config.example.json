@@ -1,7 +1,7 @@
 {
   "host": "127.0.0.1",
   "port": 8787,
-  "catalogUrl": "https://0pzhq.github.io/taxonomy/mainstream.json",
+  "catalogUrl": "https://raw.githubusercontent.com/0pzhq/oz-agent/26c606c642f1e3075b94025d6eff52ec4fbd2bf5/catalog/mainstream.json.gz",
   "servers": [
     {
       "id": "oz001",

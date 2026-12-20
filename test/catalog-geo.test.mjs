@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { gunzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -183,6 +183,31 @@ test('downloads enforce byte limits with or without Content-Length', async () =>
     assert.equal(catalog.status().ready, false);
     assert.match(catalog.status().error.message, /byte limit/);
   }
+});
+
+test('compressed remote catalog preserves the pinned release and rejects corrupt updates', async () => {
+  const gzip = await readFile(join(root, 'catalog/mainstream.json.gz'));
+  let bytes = gzip;
+  const catalog = new Catalog({ fetchImpl: async () => new Response(bytes) });
+  const ready = await catalog.load();
+  assert.equal(ready.source, 'remote');
+  assert.equal(ready.release, 'OZ-MAINSTREAM-003');
+  assert.equal(ready.topicCount, 7625);
+  assert.equal(ready.sha256, '0cfc0cd6f936a1b48c633c84790291483b24f1a984792b49381540bb06a314f6');
+  bytes = Buffer.from([0x1f, 0x8b, 0x00]);
+  const failed = await catalog.refresh();
+  assert.ok(failed.error);
+  assert.equal(failed.sha256, ready.sha256);
+  assert.equal(failed.ready, true);
+});
+
+test('compressed catalog cannot exceed the decompressed byte limit', async () => {
+  const gzip = gzipSync(fixtureBody);
+  const maxBytes = Buffer.byteLength(fixtureBody) - 1;
+  assert.ok(gzip.length < maxBytes);
+  const catalog = new Catalog({ expectedSha256: null, maxBytes, fetchImpl: async () => new Response(gzip) });
+  await assert.rejects(catalog.load(), { code: 'CATALOG_UNAVAILABLE' });
+  assert.equal(catalog.status().ready, false);
 });
 
 test('catalog network timeout is bounded and concurrent refresh requests coalesce', async () => {

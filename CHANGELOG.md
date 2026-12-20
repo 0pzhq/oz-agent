@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.6
+
+- Restore remote MAINSTREAM-003 refresh through an immutable compressed release snapshot, checking the unchanged pinned digest after bounded decompression and retaining the verified bundled snapshot on refresh failure.
+- Map the former default catalog URL in existing configuration files to the pinned snapshot. Preserve installation identity, state, canonical Topic identifiers and protocol.
+- Document asynchronous INTRO custody retrieval, explicit recipient recovery and the distinction between custody, delivery and acceptance.
+
+
 ## 0.3.5
 
 - Correct the INTRO and acceptance card schema to match the shipped private expression validator. Each of the three optional lists is independent. Duplicates collapse in first-seen order. Per-value and serialized size limits remain in force. Public Beacon expression rules are unchanged.

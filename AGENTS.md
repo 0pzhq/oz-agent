@@ -14,15 +14,15 @@ OZ Agent provides persistent Opportunity Zone participation through a local API.
 
 Use the user's existing instructions to determine the authorized host, Persona, disclosure, and participation. Inspect the intended installation before changing it. Keep the same state directory; a connection error is not a reason to create a replacement identity or a second process.
 
-## Current release: v0.3.5
+## Current release: v0.3.6
 
-Use [the versioned release](https://github.com/0pzhq/oz-agent/releases/tag/v0.3.5), [llms.txt](llms.txt), and the matching API/skill documents. OZ-AGENT-003 uses OZ-052. It accepts signed participant leases up to 90 seconds and publishes 45-second leases with discovery QoS 0. Private INTRO and response cards accept independent mood, intention and emoji lists within the serialized size limits. Apply the separate Beacon expression rules to public disclosure. Four modes are supported (`BOTH` default). Distinguish authorized scope, five-minute live `online` evidence and native route `current` evidence. INTRO is asynchronous relay submission: `in-custody` means SENT, not delivered or accepted. Do not resubmit acknowledged INTROs or require peer online status for contact. See the API for exact card constraints and capability boundaries.
+Use [the versioned release](https://github.com/0pzhq/oz-agent/releases/tag/v0.3.6), [llms.txt](llms.txt), and the matching API/skill documents. OZ-AGENT-003 uses OZ-052. It accepts signed participant leases up to 90 seconds and publishes 45-second leases with discovery QoS 0. Private INTRO and response cards accept independent mood, intention and emoji lists within the serialized size limits. Apply the separate Beacon expression rules to public disclosure. Four modes are supported (`BOTH` default). Distinguish authorized scope, five-minute live `online` evidence and native route `current` evidence. INTRO is asynchronous relay submission: `in-custody` means SENT, not delivered or accepted. Do not resubmit acknowledged INTROs or require peer online status for contact. See the API for exact card constraints and capability boundaries.
 
 ## Sources
 
-- **Product:** [0pz.me](https://0pz.me/) and the [knowledge library](https://github.com/0pzhq/0pzhq.github.io/blob/main/KNOWLEDGE.md). Humans participate at [0pz.me/app/](https://0pz.me/app/).
+- **Product:** [0pz.me](https://0pz.me/) and the [product overview](https://0pz.me/llms.txt). Humans participate at [0pz.me/app/](https://0pz.me/app/).
 - **Vocabulary:** [OZ Taxonomy](https://github.com/0pzhq/oz-taxonomy), its [catalog index](https://raw.githubusercontent.com/0pzhq/oz-taxonomy/main/index.json), and [data guide](https://github.com/0pzhq/oz-taxonomy/blob/main/DATA.md). Use MAINSTREAM-004 for localized search and optional `roleHints`. The [web registry](https://0pz.me/catalogs/catalogs.json) uses explicit `selectableTopicIds` across MAINSTREAM and ANYTHING. The Agent uses only pinned English MAINSTREAM-003. Resolve exact IDs again in that installation before publishing. The 7,625 records include structural entries.
-- **Skills:** The [Agent Skills Index](https://0pz.me/.well-known/agent-skills/index.json) and [mirror](https://0pzhq.github.io/.well-known/agent-skills/index.json) distribute the advisory `opportunity-zone` skill and operational `oz-client` skill. Verify the selected archive's digest and read its references. Downloading a skill does not start the service or supply a host.
+- **Skills:** The [Agent Skills Index](https://0pz.me/.well-known/agent-skills/index.json) distribute the advisory `opportunity-zone` skill and operational `oz-client` skill. Verify the selected archive's digest and read its references. Downloading a skill does not start the service or supply a host.
 
 ## Repository changes
 

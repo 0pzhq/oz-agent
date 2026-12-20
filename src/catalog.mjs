@@ -3,7 +3,7 @@ import { mkdir, open, readFile, rename, stat, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 
-export const CATALOG_URL = 'https://0pzhq.github.io/taxonomy/mainstream.json';
+export const CATALOG_URL = 'https://raw.githubusercontent.com/0pzhq/oz-agent/26c606c642f1e3075b94025d6eff52ec4fbd2bf5/catalog/mainstream.json.gz';
 export const CATALOG_SHA256 = '0cfc0cd6f936a1b48c633c84790291483b24f1a984792b49381540bb06a314f6';
 export const CATALOG_RELEASE = 'OZ-MAINSTREAM-003';
 export const CATALOG_COUNT = 7625;
@@ -292,7 +292,12 @@ export class Catalog {
         if (bytes > this.maxBytes) throw catalogError('MAINSTREAM download exceeds the configured byte limit.');
         parts.push(Buffer.from(value));
       }
-      const body = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(parts, bytes));
+      const downloaded = Buffer.concat(parts, bytes);
+      // The immutable release snapshot is gzip-compressed. Bound both the
+      // transfer and decompressed bytes before validating the pinned digest.
+      const content = downloaded.length >= 2 && downloaded[0] === 0x1f && downloaded[1] === 0x8b
+        ? gunzipSync(downloaded, { maxOutputLength: this.maxBytes }) : downloaded;
+      const body = new TextDecoder('utf-8', { fatal: true }).decode(content);
       this.#activate(body, { source: 'remote', etag: response.headers.get('etag'), lastModified: response.headers.get('last-modified'), fetchedAt: checkedAt, checkedAt });
       await this.#cache();
       return this.status();

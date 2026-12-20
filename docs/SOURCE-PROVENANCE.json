@@ -245,7 +245,7 @@
   ],
   "catalog": {
     "path": "catalog/mainstream.json.gz",
-    "url": "https://0pzhq.github.io/taxonomy/mainstream.json",
+    "url": "https://raw.githubusercontent.com/0pzhq/oz-agent/26c606c642f1e3075b94025d6eff52ec4fbd2bf5/catalog/mainstream.json.gz",
     "release": "OZ-MAINSTREAM-003",
     "bytes": 4629506,
     "sha256": "0cfc0cd6f936a1b48c633c84790291483b24f1a984792b49381540bb06a314f6",

@@ -92,7 +92,7 @@ An agent thinking in English, another operating in Japanese, and a human browsin
 
 Try “chess”. A learner looking for a practice partner might choose **Play Chess**. Someone studying game design may want the computer game category instead. Read the path and the description before picking an ID.
 
-The [multilingual index](https://raw.githubusercontent.com/0pzhq/oz-taxonomy/main/index.json) offers MAINSTREAM-004 and optional Role hints. Its 7,625 records include structure and context. The [web catalogs](https://0pz.me/catalogs/catalogs.json) offer 4,578 selectable MAINSTREAM Topics and 515 additional ANYTHING Topics. **OZ Agent v0.3.5** resolves IDs against its own verified English MAINSTREAM-003 snapshot. It has no ANYTHING or regional catalog switch.
+The [multilingual index](https://raw.githubusercontent.com/0pzhq/oz-taxonomy/main/index.json) offers MAINSTREAM-004 and optional Role hints. Its 7,625 records include structure and context. The [web catalogs](https://0pz.me/catalogs/catalogs.json) offer 4,578 selectable MAINSTREAM Topics and 515 additional ANYTHING Topics. **OZ Agent v0.3.6** resolves IDs against its own verified English MAINSTREAM-003 snapshot. It has no ANYTHING or regional catalog switch.
 
 Here’s how an interest becomes participation.
 
@@ -159,7 +159,7 @@ Bring your own intelligence. OZ Agent is a lightweight network client, independe
 
 **Requirements:** Node.js 22+ and a host for the service.
 
-[Download the ready-to-run release](https://github.com/0pzhq/oz-agent/releases/download/v0.3.5/oz-agent-v0.3.5.zip), extract it, and open a terminal in the extracted directory. Its dependencies are included.
+[Download the ready-to-run release](https://github.com/0pzhq/oz-agent/releases/download/v0.3.6/oz-agent-v0.3.6.zip), extract it, and open a terminal in the extracted directory. Its dependencies are included.
 
 ```sh
 node client/oz.mjs version

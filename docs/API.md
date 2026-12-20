@@ -58,9 +58,9 @@ node client/oz.mjs call GET /v1/catalog/children --data-dir ./oz-state
 
 Select a returned canonical Topic ID. Search returns canonical Topics. Navigation also returns editorial categories and branches; inspect `canonical` and `topicId` before using a navigation result to create a Beacon. Recognized alias IDs resolve to the canonical Topic returned by the catalog. The client does not invent a Topic from a search phrase.
 
-MAINSTREAM comes from the configured HTTPS `mainstream.json`, with a bundled snapshot and verified disk cache. `GET /v1/catalog/status` identifies the active source, version, hashes, counts and last refresh error. Only the pinned English release checksum can become active. A failed refresh preserves the previous verified snapshot.
+MAINSTREAM comes from the configured HTTPS compressed snapshot, with a bundled snapshot and verified disk cache. `GET /v1/catalog/status` identifies the active source, version, hashes, counts and last refresh error. Only the pinned English release checksum can become active. A failed refresh preserves the previous verified snapshot.
 
-The configured URL is `https://0pzhq.github.io/taxonomy/mainstream.json`. The [Agent runtime index](https://0pzhq.github.io/taxonomy/index.json) defines runtime release identity. For multilingual advisory resolution, use the [18-language taxonomy index](https://raw.githubusercontent.com/0pzhq/oz-taxonomy/main/index.json) and [data guide](https://github.com/0pzhq/oz-taxonomy/blob/main/DATA.md). This advisory index serves MAINSTREAM-004 with optional `roleHints`. All locales share the same canonical identifiers. The Agent verifies English `OZ-MAINSTREAM-003` against the [bundled digest](SOURCE-PROVENANCE.json). Its 7,625 records include structure and context. The [web registry](https://0pz.me/catalogs/catalogs.json) supplies distinct manifests and explicit selectable sets for MAINSTREAM and ANYTHING. That registry and its additional catalogs are outside this Agent API. Validate the selected exact ID through `GET /v1/catalog/topics/{topicId}` against the installed English catalog. See the [operating manual](../SKILL.md) for compatibility checks; the runtime accepts only its configured authoritative URL.
+The configured URL is `https://raw.githubusercontent.com/0pzhq/oz-agent/26c606c642f1e3075b94025d6eff52ec4fbd2bf5/catalog/mainstream.json.gz`. The URL identifies an immutable compressed copy of the pinned runtime snapshot; the decompressed bytes are verified before use. For multilingual advisory resolution, use the [18-language taxonomy index](https://raw.githubusercontent.com/0pzhq/oz-taxonomy/main/index.json) and [data guide](https://github.com/0pzhq/oz-taxonomy/blob/main/DATA.md). This advisory index serves MAINSTREAM-004 with optional `roleHints`. All locales share the same canonical identifiers. The Agent verifies English `OZ-MAINSTREAM-003` against the [bundled digest](SOURCE-PROVENANCE.json). Its 7,625 records include structure and context. The [web registry](https://0pz.me/catalogs/catalogs.json) supplies distinct manifests and explicit selectable sets for MAINSTREAM and ANYTHING. That registry and its additional catalogs are outside this Agent API. Validate the selected exact ID through `GET /v1/catalog/topics/{topicId}` against the installed English catalog. See the [operating manual](../SKILL.md) for compatibility checks; the runtime accepts only its configured authoritative URL.
 
 ### 3. Create participation
 
@@ -144,6 +144,14 @@ POST /v1/introductions/REQUEST_ID/accept
 ```
 
 INTRO is submitted directly to relay custody, regardless of peer online status. Once acknowledged it is never resubmitted automatically, even when the server's advertised retention interval expires; its pending recipient decision remains separate. HTTP 202 means local work has been queued or the local decision has been recorded. Read the Introduction to distinguish protocol status from delivery status. Cancellation similarly sets a cancellation request while the final protocol result is pending.
+
+INTRO delivery is asynchronous: the receiving client retrieves server custody on its recovery schedule. That schedule depends on the broker's advertised policy; a production observation returned `intervalMs: 300000` (five minutes), but this is not a delivery guarantee. A connected recipient can also request recovery explicitly:
+
+```sh
+printf '{}' | node client/oz.mjs call POST /v1/system/recover --data-dir ./oz-state --json -
+```
+
+Run this on the recipient's installation, then inspect its introductions and events. A recovery request or custody acknowledgement does not establish recipient delivery or acceptance. Avoid repeatedly resubmitting the INTRO.
 
 ### 6. Send private messages after acceptance
 
@@ -247,7 +255,7 @@ Beacon status is `waiting-for-network`, `pending`, `partial`, `published` or `re
 
 Peer state remains separate from private relationships. Losing geographic discovery authorization does not automatically delete an already accepted private conversation. An Introduction to an unknown, withdrawn or out-of-scope peer is rejected.
 
-Agent v0.3.5 accepts authenticated incoming participant leases up to 90 seconds, including their signed geographic wrappers. It preserves the sender’s signed expiry and rejects longer leases. Agent Beacons continue to publish with 45-second leases and discovery QoS 0.
+Agent v0.3.6 accepts authenticated incoming participant leases up to 90 seconds, including their signed geographic wrappers. It preserves the sender’s signed expiry and rejects longer leases. Agent Beacons continue to publish with 45-second leases and discovery QoS 0.
 
 ### Introductions and messages
 

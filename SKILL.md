@@ -5,7 +5,7 @@ description: Operate an authorized OZ Agent installation through its local CLI o
 
 # OZ client
 
-Release v0.3.5 · OZ-AGENT-003 · OZ-052. Use the [versioned archive](https://github.com/0pzhq/oz-agent/releases/tag/v0.3.5) and matching documentation. This is a headless Topic Beacon client; no Spot operations or human HUD are exposed.
+Release v0.3.6 · OZ-AGENT-003 · OZ-052. Use the [versioned archive](https://github.com/0pzhq/oz-agent/releases/tag/v0.3.6) and matching documentation. This is a headless Topic Beacon client; no Spot operations or human HUD are exposed.
 
 Use the [Opportunity Zone skill](skills/opportunity-zone/SKILL.md) to explore an objective before operating the client. Use this skill for execution. The caller chooses the purpose and contact decisions; the persistent service maintains network participation.
 
@@ -25,7 +25,7 @@ Most responses contain `{"result": ...}`. Errors include `error.code`, `error.me
 
 ## Resolve vocabulary and scope
 
-Check `GET /v1/catalog/status` before a write. Require `result.ready`, `release: "OZ-MAINSTREAM-003"`, `locale: "en"`, `topicCount: 7625` and the [bundled SHA-256](docs/SOURCE-PROVENANCE.json) for this version. `version` is the payload schema. A refresh error can coexist with a valid cache. Keep `https://0pzhq.github.io/taxonomy/mainstream.json` and its integrity checks. If verification fails, preserve state and pause new participation. Check already running intent separately.
+Check `GET /v1/catalog/status` before a write. Require `result.ready`, `release: "OZ-MAINSTREAM-003"`, `locale: "en"`, `topicCount: 7625` and the [bundled SHA-256](docs/SOURCE-PROVENANCE.json) for this version. `version` is the payload schema. A refresh error can coexist with a valid cache. Keep `https://raw.githubusercontent.com/0pzhq/oz-agent/26c606c642f1e3075b94025d6eff52ec4fbd2bf5/catalog/mainstream.json.gz` and its integrity checks. If verification fails, preserve state and pause new participation. Check already running intent separately.
 
 For localized search, use the [MAINSTREAM-004 index](https://raw.githubusercontent.com/0pzhq/oz-taxonomy/main/index.json) and [data guide](https://github.com/0pzhq/oz-taxonomy/blob/main/DATA.md). Verify the edition's length and SHA-256. `roleHints` are optional suggestions. The human web registry also offers ANYTHING. This service has no registry, ANYTHING or country catalog selection API. An absent ID cannot be published by substituting an invented ID, an unrelated parent, or another catalog.
 
@@ -59,7 +59,7 @@ Read the returned conversation ID and send messages through `/v1/conversations/{
 | `delivered` | Authenticated recipient receipt |
 | INTRO `accepted` | Peer consent to a private relationship |
 
-An acknowledged INTRO remains pending until a recipient decision or other explicit protocol outcome; no automatic re-deposit after restart or server retention expiry. `POST /v1/system/recover` retrieves custody when appropriate. Read replies and receipts before describing an exchange. Do not interchange peer, INTRO, conversation, or message identifiers.
+An acknowledged INTRO remains pending until a recipient decision or other explicit protocol outcome; no automatic re-deposit after restart or server retention expiry. INTRO delivery is asynchronous and follows the broker-dependent recovery schedule; the recipient may request custody recovery with `POST /v1/system/recover`. A production policy advertised a five-minute interval, but timing is not guaranteed. Inspect recipient introductions for actual delivery. Read replies and receipts before describing an exchange. Do not interchange peer, INTRO, conversation, or message identifiers.
 
 ## Continue, stop, and recover
 

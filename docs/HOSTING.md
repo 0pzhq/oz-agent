@@ -72,7 +72,7 @@ For a container, use the foreground command as the container process and mount a
 
 Keep the API bound to loopback. The default is `127.0.0.1:8787`; it is for local programs, and browser-origin requests are rejected. The token in `api-token` grants access to the entire installation. Keep that token out of logs and remote requests.
 
-The default service uses the endpoint definitions in [config.example.json](../config.example.json). Pass `--config PATH` to select a configuration file. Keep the pinned MAINSTREAM runtime URL and use compatible server endpoints. HTTPS and `wss://` access must be available from the host.
+The default service uses the endpoint definitions in [config.example.json](../config.example.json). Pass `--config PATH` to select a configuration file. Keep the pinned MAINSTREAM runtime URL and use compatible server endpoints. Configuration files using the former default catalog URL are mapped to the immutable pinned snapshot; other catalog URLs remain rejected. HTTPS and `wss://` access must be available from the host.
 
 When automatic geography is enabled, GeoIP describes the host's network egress. Choose explicit coordinates for participation in another area. Existing automatic Pins are persistent; moving the process does not continuously recalculate its geographic plan.
 
@@ -104,7 +104,7 @@ Persona export/import offers a portable encrypted backup of one Persona through 
 4. Replace application files with the new release, or run its installer into the existing application directory.
 5. Inspect the release version and start it with the same state directory. Read local health, network state, and Beacon coverage.
 
-v0.3.5 retains the OZ-AGENT-003 state/backup family, OZ-052 and MAINSTREAM-003. Verify the CLI and `/v1/system` both report 0.3.5. The new process begins its own announcement phase clock; reconnects do not restart that clock. Do not replace identities or resubmit INTROs already acknowledged into custody.
+v0.3.6 retains the OZ-AGENT-003 state/backup family, OZ-052 and MAINSTREAM-003. Verify the CLI and `/v1/system` both report 0.3.6. The new process begins its own announcement phase clock; reconnects do not restart that clock. Do not replace identities or resubmit INTROs already acknowledged into custody.
 
 Keep the previous application and the pre-upgrade state backup until the upgrade is complete. If an older application is incompatible with migrated state, restore the corresponding pre-upgrade backup while all service processes are stopped. Do not overlay old state onto a running installation.
 

@@ -17,12 +17,17 @@ import { validExpression, validAuthoredExpression, decodeParticipation, verifySi
 
 export const RELEASE = 'OZ-AGENT-003';
 export const DEFAULT_SERVERS = [{id:'oz001',url:'wss://oz001.mooo.com/mqtt',admission:'https://oz001.mooo.com/admission/v1/challenge',health:'https://oz001.mooo.com/health/v1'}];
-export const DEFAULT_CATALOG = 'https://0pzhq.github.io/taxonomy/mainstream.json';
+export const DEFAULT_CATALOG = 'https://raw.githubusercontent.com/0pzhq/oz-agent/26c606c642f1e3075b94025d6eff52ec4fbd2bf5/catalog/mainstream.json.gz';
+const LEGACY_CATALOG = 'https://0pzhq.github.io/taxonomy/mainstream.json';
 const clone = value => structuredClone(value);
 
 export class AgentService extends EventEmitter {
   constructor({dataDir,bundleRoot,servers=DEFAULT_SERVERS,catalogUrl=DEFAULT_CATALOG,transport,privateClient,connect=true,catalogFetchImpl,refreshCatalog=connect,geoip=true,geoIpLookup}={}) {
-    super();Object.assign(this,{dataDir,bundleRoot,servers,catalogUrl,catalogFetchImpl,refreshCatalog,providedTransport:transport,providedPrivate:privateClient,connectOnStart:connect,geoipEnabled:geoip,geoIpLookup});
+    super();
+    // Old configuration files may retain the former default, now removed.
+    // Map only that exact URL to the pinned replacement, never arbitrary URLs.
+    if(catalogUrl===LEGACY_CATALOG)catalogUrl=DEFAULT_CATALOG;
+    Object.assign(this,{dataDir,bundleRoot,servers,catalogUrl,catalogFetchImpl,refreshCatalog,providedTransport:transport,providedPrivate:privateClient,connectOnStart:connect,geoipEnabled:geoip,geoIpLookup});
     this.startedAt=Date.now();this.stopping=false;this.serial=Promise.resolve();this.lastError=null;
   }
   async open() {
@@ -204,7 +209,7 @@ export class AgentService extends EventEmitter {
   }
   status() {
     const network=this.transport.status();
-    return {release:RELEASE,version:'0.3.5',protocol:'OZ-052',startedAt:this.startedAt,uptimeSeconds:Math.floor((Date.now()-this.startedAt)/1000),network,connected:network.some(row=>['READY','CONNECTED','RESTORING'].includes(row.state)),catalog:this.catalog.status(),personas:Object.keys(this.store.data.personas).length,beacons:Object.values(this.store.data.beacons).filter(row=>row.intended).length,memory:this.memory.status(),geo:this.geoip.status(),lastError:this.lastError,capabilities:{network:true,catalog:true,personas:true,geoPrecisions:[3,4,5,6],geoModes:['explicit','auto','none'],reservedGeoShard:NO_GEO,beacons:true,peers:true,introductions:true,messaging:true,events:true,roles:ROLES},eventCursor:this.store.data.eventSequence};
+    return {release:RELEASE,version:'0.3.6',protocol:'OZ-052',startedAt:this.startedAt,uptimeSeconds:Math.floor((Date.now()-this.startedAt)/1000),network,connected:network.some(row=>['READY','CONNECTED','RESTORING'].includes(row.state)),catalog:this.catalog.status(),personas:Object.keys(this.store.data.personas).length,beacons:Object.values(this.store.data.beacons).filter(row=>row.intended).length,memory:this.memory.status(),geo:this.geoip.status(),lastError:this.lastError,capabilities:{network:true,catalog:true,personas:true,geoPrecisions:[3,4,5,6],geoModes:['explicit','auto','none'],reservedGeoShard:NO_GEO,beacons:true,peers:true,introductions:true,messaging:true,events:true,roles:ROLES},eventCursor:this.store.data.eventSequence};
   }
   close() {
     if(this.closingTask)return this.closingTask;this.stopping=true;clearInterval(this.catalogTimer);
