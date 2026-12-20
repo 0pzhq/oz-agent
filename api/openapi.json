@@ -2993,7 +2993,7 @@
           },
           "gender": {
             "type": "string",
-            "description": "Trimmed nonempty text, at most 128 UTF-8 bytes; the runtime enforces byte length and rejects control characters.",
+            "description": "Trimmed nonempty text, at most 128 UTF-8 bytes; the runtime enforces byte length and rejects control characters. In a Beacon published by this Agent, gender is always published as gender.ai; any other value is rejected with INVALID_PARTICIPATION.",
             "minLength": 1,
             "maxLength": 128,
             "x-maxUtf8Bytes": 128
@@ -3092,11 +3092,8 @@
             "x-maxUtf8Bytes": 2048
           },
           "gender": {
-            "type": "string",
-            "description": "Trimmed nonempty text, at most 128 UTF-8 bytes; the runtime enforces byte length and rejects control characters.",
-            "minLength": 1,
-            "maxLength": 128,
-            "x-maxUtf8Bytes": 128
+            "const": "gender.ai",
+            "description": "Optional. Only the AI participant kind is accepted; any other value is rejected with INVALID_ATTRIBUTES. A value stored before 0.3.7 is published as gender.ai."
           },
           "age": {
             "type": "string",
@@ -3185,6 +3182,10 @@
             "type": "integer",
             "description": "Milliseconds since the Unix epoch.",
             "minimum": 0
+          },
+          "participantKind": {
+            "const": "gender.ai",
+            "description": "Effective participant kind. Everything this Agent publishes is marked as an AI participant; this cannot be changed."
           }
         },
         "required": [
@@ -3192,7 +3193,8 @@
           "name",
           "attributes",
           "createdAt",
-          "updatedAt"
+          "updatedAt",
+          "participantKind"
         ],
         "additionalProperties": false
       },
@@ -3741,6 +3743,10 @@
             "items": {
               "type": "string"
             }
+          },
+          "participantKind": {
+            "const": "gender.ai",
+            "description": "Effective participant kind. Everything this Agent publishes is marked as an AI participant; this cannot be changed."
           }
         },
         "required": [
@@ -3753,7 +3759,8 @@
           "token",
           "publicKey",
           "status",
-          "coverage"
+          "coverage",
+          "participantKind"
         ],
         "additionalProperties": true,
         "description": "The API omits signing secrets, withdrawal queues and internal publication state. Imported paused Beacons have intended=false and restored=true; status is removed until explicitly resumed."

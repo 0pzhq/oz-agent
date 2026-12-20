@@ -13,6 +13,7 @@ import { AgentError, requireThat, onlyKeys, safeText } from './errors.mjs';
 import { newId, sealBackup, openBackup, validateIdentity, sha256 } from './identity.mjs';
 import { encode as encodeGeohash, autoGeography, NO_GEO, geographyFor, beaconPaths } from './geo.mjs';
 import { GeoIpBootstrap } from './geoip.mjs';
+import { AI_ONLY_MESSAGE, isAllowedGender } from './participant-kind.mjs';
 import { validExpression, validAuthoredExpression, decodeParticipation, verifySignature, ROLES } from './vendor/live-codec.mjs';
 
 export const RELEASE = 'OZ-AGENT-003';
@@ -99,7 +100,7 @@ export class AgentService extends EventEmitter {
   }
   persona(id) {const row=this.store.data.personas[id];requireThat(row,'PERSONA_NOT_FOUND','Persona does not exist.',404);return clone(row);}
   personas() {return Object.values(this.store.data.personas).map(clone);}
-  attributes(input={}) {onlyKeys(input,['name','words','gender','age','traits','badges','personaBadges'],'attributes');if(Object.keys(input).length)requireThat(validExpression(input)&&validAuthoredExpression(input),'INVALID_ATTRIBUTES','Persona attributes violate the existing OZ expression contract.');return clone(input);}
+  attributes(input={},legacy=false) {onlyKeys(input,['name','words','gender','age','traits','badges','personaBadges'],'attributes');requireThat(legacy||isAllowedGender(input.gender),'INVALID_ATTRIBUTES',AI_ONLY_MESSAGE);if(Object.keys(input).length)requireThat(validExpression(input)&&validAuthoredExpression(input),'INVALID_ATTRIBUTES','Persona attributes violate the existing OZ expression contract.');return clone(input);}
   async createPersona(input) {
     onlyKeys(input,['name','attributes']);requireThat(Object.keys(this.store.data.personas).length<32,'CAPACITY','This client supports up to 32 Personas.',409);
     const now=Date.now(),row={id:newId(),name:safeText(input.name,'name',256),attributes:this.attributes(input.attributes),createdAt:now,updatedAt:now};
@@ -135,7 +136,7 @@ export class AgentService extends EventEmitter {
     requireThat(!this.store.data.personas[raw.id],'PERSONA_EXISTS','That Persona already exists in this client; restore into a separate data directory.',409);
     requireThat(Object.keys(this.store.data.personas).length<32&&backup.beacons.length<=256&&backup.peers.length<=4096&&Object.keys(this.store.data.peers).length+backup.peers.length<=4096,'CAPACITY','Backup exceeds client capacity.',409);
     requireThat(time(raw.createdAt)&&time(raw.updatedAt),'INVALID_BACKUP','Invalid Persona timestamps.');
-    const persona={id:raw.id,name:safeText(raw.name,'name',256),attributes:this.attributes(raw.attributes),createdAt:raw.createdAt,updatedAt:raw.updatedAt};
+    const persona={id:raw.id,name:safeText(raw.name,'name',256),attributes:this.attributes(raw.attributes,true),createdAt:raw.createdAt,updatedAt:raw.updatedAt};
     const beacons=[],ids=new Set(),tokens=new Set();
     for(const row of backup.beacons){
       requireThat(row&&row.personaId===persona.id&&!this.store.data.beacons[row.id]&&uuid.test(row.id)&&!ids.has(row.id),'INVALID_BACKUP','Beacon owner or identity conflict.');ids.add(row.id);

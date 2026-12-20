@@ -5,6 +5,7 @@ import { signApproach, approachAddress } from './peer-presence.mjs';
 import { EventEmitter } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import { generateKey, importPrivate, sign, verify, encode, digest, mailbox, sameRoute, validRoute, validEvent, seal, open, custodyId, addressMaterial as makeAddress, verifyAddress, presentationProof, verifyPresentation } from './private-codec.mjs';
+import { AI_KIND, AI_ONLY_MESSAGE, isAllowedGender } from './participant-kind.mjs';
 import { decodeParticipation } from './vendor/live-codec.mjs';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const safeText=(v,max=256)=>typeof v==='string'&&!!v.trim()&&v.length<=max&&!/[\p{Cc}\p{Cs}\p{Bidi_Control}]/u.test(v);
@@ -136,7 +137,7 @@ export class PrivateClient extends EventEmitter {
     await Promise.all(this.transport.status().filter(connected).map(server=>this.transport.waitForSubscription(mailbox(endpoint.sign),{server:server.id,timeoutMs:10000,signal:this.abort.signal})));
     return signApproach(event,path,endpoint.box,presentation?.sign??'',endpoint.signer,presentation?.signer);
   }
-  _validateOwnCard(personaId,input){const card=normalizeCard(input);const persona=this.getPersona(personaId);assert(persona,'Owning Persona is unavailable.');if(card.presentation==='persona'&&typeof persona==='object')assert(card.name===persona.name,'Card name must match the owning Persona.');return card;}
+  _validateOwnCard(personaId,input){const card=normalizeCard(input);assert(isAllowedGender(card.fields?.gender),AI_ONLY_MESSAGE);card.fields={...card.fields,gender:AI_KIND};const persona=this.getPersona(personaId);assert(persona,'Owning Persona is unavailable.');if(card.presentation==='persona'&&typeof persona==='object')assert(card.name===persona.name,'Card name must match the owning Persona.');return card;}
   _event(owner,request,kind,data){
     assert(Object.keys(owner.outbox).length<512,'Private outbox is full.');
     const event={id:randomUUID(),requestId:request.id,kind,at:this.now(),seq:++owner.seq,from:clone(request.local),to:clone(request.remote),data:clone(data)};

@@ -1,7 +1,7 @@
 {
   "release": "OZ-AGENT-003",
   "version": "0.3.7",
-  "builtAt": "2026-12-20T15:09:20.626Z",
+  "builtAt": "2026-12-20T15:28:18.900Z",
   "node": "v22.23.5",
   "entry": "client/oz.mjs",
   "format": "self-contained ESM module graph; no node_modules required",
@@ -176,8 +176,8 @@
       "bytes": 6579
     },
     "client/discovery.mjs": {
-      "sha256": "6b52f74c9a874ab85bc677615877b363264589462dac3058523ce335be9fc2c1",
-      "bytes": 31261
+      "sha256": "a954fbadabfdf0db0af7709ba7d7af9045195e8d07badfbf0167473286237328",
+      "bytes": 31532
     },
     "client/errors.mjs": {
       "sha256": "13f16f761e55186d0e22cd549f6fdcc6b36b148ff6c7e19224ba96bffe8a8451",
@@ -192,8 +192,8 @@
       "bytes": 8049
     },
     "client/http.mjs": {
-      "sha256": "183e518d38e6785e4384546223783c95c3cc2a9eb7ae8c07f3eab6b7e46a37f5",
-      "bytes": 12525
+      "sha256": "a4a2d23a0d95078e8c637ce948d5689b76442ada4c5f8972d47ff7d560743002",
+      "bytes": 12665
     },
     "client/identity.mjs": {
       "sha256": "9277bc4e325579d85f4c6f7663ce429ca7a5f575b3761a6dda3901a192d3ba6c",
@@ -202,6 +202,10 @@
     "client/memory.mjs": {
       "sha256": "a68a73c7169a0fe36a26e2515fcb5af1669f6bc480ea66e3af82a983b4cce45b",
       "bytes": 6911
+    },
+    "client/participant-kind.mjs": {
+      "sha256": "87b567b25a9ee72d95ebed8adeea1febf4f4933c85bb981708ba6e2860ff1ef3",
+      "bytes": 704
     },
     "client/peer-presence.mjs": {
       "sha256": "7fe27302796a1035907a98d3870a428110cc099eb15ff6bdd081161be8dfa616",
@@ -212,12 +216,12 @@
       "bytes": 7725
     },
     "client/private.mjs": {
-      "sha256": "fa8679711deb1b752515874e78bfa7a071d3bb02f8ba7859f6138836187e199f",
-      "bytes": 47035
+      "sha256": "4f8e74ecbcfbe66ecf66a2a932ab9b02bd16f90a89e047245d0f624f1d4065b1",
+      "bytes": 47224
     },
     "client/service.mjs": {
-      "sha256": "2feee5a464855ac36f3f9f101111772fe01fce917259f280d028e4c585c9886e",
-      "bytes": 21687
+      "sha256": "aecfd21d517b74af0e38146dd55e5ec9fa275269640c79f67527d131e5785d98",
+      "bytes": 21868
     },
     "client/store.mjs": {
       "sha256": "c97955bf638bb49046f1ef1bb0100ddc60a726f2e7ba79549b2aeb1494e7e855",

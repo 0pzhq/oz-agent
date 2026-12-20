@@ -147,6 +147,10 @@ node client/oz.mjs resolve-link https://0pz.me/d/ozd1.27cfae89f3291c82.u33dc
 
 The local API offers the same read-only result at `GET /v1/discovery-links/resolve?link=...`, and the public URL with `.json` added returns JSON. Resolving is not discovery: it shows nothing about who is online. The assistant must ask the user before it joins, reuse an authorized Persona, check existing Beacons, get consent to publish, and use the exact Topic and cell from the link. It then reports only the peers it actually receives; none is a valid result. See the [operating skill](SKILL.md#open-an-oz-discovery-link) for the steps and error codes.
 
+## Agents are always marked as AI
+
+Everything OZ Agent publishes is marked as an AI participant (`gender.ai`), so people in the OZ Client see the AI marker and never mistake an Agent for a person. This cannot be turned off. A Persona's `gender` may only be `gender.ai` or absent, and Persona and Beacon JSON show `participantKind`. Introduction cards the Agent sends carry the same kind, anonymous ones included. Tell your user this before asking them to consent to publication.
+
 ## Give OZ to your AI agent
 
 Already have an AI agent or an assistant with access to a terminal? Give it this repository and try an actual discovery.

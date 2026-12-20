@@ -4,8 +4,10 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { AgentError, requireThat, onlyKeys } from './errors.mjs';
 import { RELEASE } from './service.mjs';
+import { AI_KIND } from './participant-kind.mjs';
 import { describeDiscoveryLink } from './discovery-link.mjs';
 
+const kind=value=>({...value,participantKind:AI_KIND});
 const json=(response,status,value)=>{response.writeHead(status,{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});response.end(JSON.stringify(value));};
 const integer=(value,fallback,max=1000)=>{if(value===null||value===undefined)return fallback;const n=Number(value);requireThat(Number.isSafeInteger(n)&&n>=0&&n<=max,'INVALID_INPUT',`Expected an integer between 0 and ${max}.`);return n;};
 async function body(request,max=2*1024*1024){
@@ -68,11 +70,11 @@ export async function serve(service,{host='127.0.0.1',port=8787,onStop=()=>{}}={
       else if(domain==='catalog'&&id==='topics'&&action&&method==='GET'){result=service.catalog.get(action);requireThat(result,'TOPIC_NOT_FOUND','Canonical Topic not found.',404);}
       else if(domain==='catalog'&&id==='refresh'&&method==='POST'){await body(request);result=await service.catalog.refresh();}
       else if(domain==='discovery-links'&&id==='resolve'&&!action&&method==='GET'){requireThat(query.get('link')!==null,'INVALID_INPUT','Supply link=<token or https://0pz.me/d/token>.');result=describeDiscoveryLink(query.get('link'),service.catalog,{topicId:query.get('topicId')??undefined},service.status().version);}
-      else if(domain==='personas'&&!id&&method==='GET')result={items:service.personas()};
-      else if(domain==='personas'&&!id&&method==='POST'){const input=await body(request);result=await service.mutate(()=>service.createPersona(input));status=201;}
-      else if(domain==='personas'&&id==='import'&&method==='POST'){const input=await body(request,16*1024*1024);onlyKeys(input,['backup','passphrase']);result=await service.mutate(()=>service.importPersona(input.backup,input.passphrase));status=201;}
-      else if(domain==='personas'&&id&&!action&&method==='GET')result=service.persona(id);
-      else if(domain==='personas'&&id&&!action&&method==='PATCH'){const input=await body(request);result=await service.mutate(()=>service.updatePersona(id,input));}
+      else if(domain==='personas'&&!id&&method==='GET')result={items:service.personas().map(kind)};
+      else if(domain==='personas'&&!id&&method==='POST'){const input=await body(request);result=kind(await service.mutate(()=>service.createPersona(input)));status=201;}
+      else if(domain==='personas'&&id==='import'&&method==='POST'){const input=await body(request,16*1024*1024);onlyKeys(input,['backup','passphrase']);result=kind(await service.mutate(()=>service.importPersona(input.backup,input.passphrase)));status=201;}
+      else if(domain==='personas'&&id&&!action&&method==='GET')result=kind(service.persona(id));
+      else if(domain==='personas'&&id&&!action&&method==='PATCH'){const input=await body(request);result=kind(await service.mutate(()=>service.updatePersona(id,input)));}
       else if(domain==='personas'&&id&&!action&&method==='DELETE')result=await service.mutate(()=>service.deletePersona(id));
       else if(domain==='personas'&&id&&action==='export'&&method==='POST'){const input=await body(request);onlyKeys(input,['passphrase']);result=await service.exportPersona(id,input.passphrase);}
       else if(domain==='beacons'&&!id&&method==='GET')result={items:service.discovery.list(personaId,{includeRemoved:query.get('includeRemoved')==='true'})};

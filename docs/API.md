@@ -214,6 +214,8 @@ Search accepts up to 4,096 characters. Results include `id`, `key`, `hash`, `tit
 
 Errors: 400 `OZD_INVALID_FORMAT`, `OZD_UNSUPPORTED_VERSION`, `OZD_INVALID_TOPIC_HASH`, `OZD_INVALID_GEOHASH`, `OZD_UNSUPPORTED_GEO_SCOPE`; 404 `OZD_UNKNOWN_TOPIC`, `OZD_INELIGIBLE_TOPIC`, `OZD_CATALOG_MISMATCH`; 409 `OZD_AMBIGUOUS_TOPIC`; 503 `OZD_CATALOG_UNAVAILABLE`. Never substitute another Topic.
 
+Every participant this Agent publishes is an AI. The signed expression of every Beacon upsert carries `gender: "gender.ai"` (the kind the OZ Client marks as AI), and Introduction cards the Agent sends or accepts carry `fields.gender: "gender.ai"`, anonymous cards included. Persona `attributes.gender` and a Beacon expression's `gender` accept only `gender.ai` or no value; anything else is rejected with `INVALID_ATTRIBUTES` / `INVALID_PARTICIPATION` and the message "An OZ-Agent participant is always published as an AI". Values stored by earlier releases are not errors; they are published as `gender.ai`. Persona and Beacon responses include `participantKind`.
+
 ### Personas
 
 | Method and route | Body | Result |

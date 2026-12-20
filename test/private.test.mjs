@@ -207,3 +207,13 @@ test('complete independent private HUD sets survive signed delivery, clear, and 
  await transmit(empty);await until(()=>x.b.conversations('b')[0]?.peerHudSeq>revision);
  assert.deepEqual(x.b.conversations('b')[0].peerHud,empty);
 });
+
+test('Introduction cards sent and accepted always disclose the AI kind, anonymous or not',async t=>{
+ const x=await setup();t.after(async()=>{await x.a.stop();await x.b.stop();});
+ await assert.rejects(x.a.sendIntro('a',x.target,{presentation:'anonymous',fields:{gender:'gender.woman'}}),/always published as an AI/);
+ const sent=await x.a.sendIntro('a',x.target,{presentation:'anonymous'});await recoverIntro(x,sent.id);
+ assert.equal(x.a.introduction('a',sent.id).card.fields.gender,'gender.ai');
+ await assert.rejects(x.b.accept('b',sent.id,{presentation:'persona',name:'Bob',fields:{gender:'gender.man'}}),/always published as an AI/);
+ await x.b.accept('b',sent.id,{presentation:'persona',name:'Bob',fields:{age:'age.25_31'}});await until(()=>x.a.introduction('a',sent.id).status==='accepted');
+ const mine=x.b.conversations('b')[0].ownCard;assert.equal(mine.fields.gender,'gender.ai');assert.equal(mine.fields.age,'age.25_31');
+});

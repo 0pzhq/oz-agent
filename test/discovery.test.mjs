@@ -328,7 +328,7 @@ test('updating while a signed publication is pending fences the superseded discl
   await f.discovery.tick(); await drain(f.discovery);
   assert.ok(f.transport.sent.length > 0);
   assert.ok(f.transport.sent.filter(row=>row.event.kind==='participant').every(row => row.event.revision === 2));
-  assert.ok(f.transport.sent.filter(row=>row.event.kind==='participant').every(row => !row.event.expression));
+  assert.ok(f.transport.sent.filter(row=>row.event.kind==='participant').every(row => JSON.stringify(row.event.expression)===JSON.stringify({gender:'gender.ai'})));
 });
 
 // CLIENT-179 native protocol.ts canonical fields and strict envelope shape.

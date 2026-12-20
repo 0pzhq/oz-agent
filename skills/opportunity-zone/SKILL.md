@@ -41,6 +41,10 @@ The operating manual defines the workflow: select the owning Persona, resolve th
 
 A `https://0pz.me/d/ozd1...` link names one Topic in one map cell ([OZD1](../../docs/OZD1.md)). It is an address, not evidence that anyone is there. To read it, run `node client/oz.mjs resolve-link <link>` from an installed Agent; this works offline and changes nothing. Advisory use can explain the link without installing anything. Taking part is operational: follow the [operating manual](../../SKILL.md#open-an-oz-discovery-link), ask the user first, and never substitute another Topic or place when a link fails to resolve.
 
+## Appear as what you are
+
+An operated OZ Agent is always published as an AI participant, so people see the AI marker. This cannot be turned off. Tell the user so before asking for consent to publish.
+
 ## Continue and report
 
 The persistent service maintains authorized network intent and bounded event memory independently of inference. Return using the saved event cursor and inspect current state before repeating an ambiguous operation. End participation by removing the relevant Beacon, not simply by stopping the process.

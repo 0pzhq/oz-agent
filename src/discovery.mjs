@@ -4,12 +4,13 @@ import { geographyFor, geographyView, beaconPaths, autoGeography, validPins } fr
 import { newId, createIdentity, signer, sha256 } from './identity.mjs';
 import { AgentError, requireThat, onlyKeys, object } from './errors.mjs';
 import { validDisclosure, validAuthoredExpression, unsignedParticipation, signParticipation, decodeParticipation, verifySignature } from './vendor/live-codec.mjs';
+import { AI_KIND, AI_ONLY_MESSAGE, isAllowedGender, withAiKind } from './participant-kind.mjs';
 
 import { AnnouncementTraffic } from './announcement-traffic.mjs';
 
 const ONLINE_MS = 300000;
 const READY = new Set(['READY','CONNECTED','RESTORING']);
-const strip = row => { const {identity, pendingWithdrawal, lastPublications, ...publicRow} = row; return structuredClone({...publicRow,token:identity.token,publicKey:identity.publicKey}); };
+const strip = row => { const {identity, pendingWithdrawal, lastPublications, ...publicRow} = row; return structuredClone({...publicRow,participantKind:AI_KIND,token:identity.token,publicKey:identity.publicKey}); };
 const stable = value => Array.isArray(value)?value.map(stable):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(key=>[key,stable(value[key])])):value;
 // The same renewal is signed separately for each ancestor. Signature bytes and
 // the GEO prefix differ; the disclosed content and directed address must agree.
@@ -82,6 +83,7 @@ export class Discovery extends EventEmitter {
   participation(input,topic) {
     onlyKeys(input,['mode','roles','relevants','expression'],'participation');
     const result={mode:input.mode===undefined?'BOTH':input.mode,roles:input.roles??[],relevants:input.relevants??[],...(input.expression!==undefined?{expression:input.expression}:{})};
+    requireThat(isAllowedGender(result.expression?.gender),'INVALID_PARTICIPATION',AI_ONLY_MESSAGE);
     requireThat(validDisclosure(result)&&validAuthoredExpression(result.expression),'INVALID_PARTICIPATION','Participation must satisfy the existing OZ Role, expression, and disclosure contract.');
     requireThat(!result.expression?.badges||result.expression.badges[0].topic===topic.key,'INVALID_PARTICIPATION','A Topic badge must refer to this exact Topic.');
     requireThat(this.eligibleBadges(result.expression),'TOPIC_NOT_FOUND','A disclosed badge must resolve in MAINSTREAM.',404);
@@ -185,7 +187,7 @@ export class Discovery extends EventEmitter {
     const packet=async(path,action)=>{
       const key=action+path;if(cache.has(key))return cache.get(key);
       const result=(async()=>{
-        const event=unsignedParticipation(row.topic,row.participation,row.identity,path.split('/')[3],row.revision,action==='withdraw'?withdrawalSequence:sequence,at,at+this.leaseMs,action);
+        const event=unsignedParticipation(row.topic,action==='withdraw'?row.participation:withAiKind(row.participation),row.identity,path.split('/')[3],row.revision,action==='withdraw'?withdrawalSequence:sequence,at,at+this.leaseMs,action);
         if(action==='upsert'){
           address??=this.privateClient.addressMaterial({personaId:row.personaId,identity:row.identity,event,grouped:row.grouped});
           const intro=await address;if(!intro)throw Error('INTRO address unavailable');event.intro=intro;
