@@ -37,11 +37,11 @@ Existing published releases are left intact. A tag pointing to another commit ca
 
 The source of the `opportunity-zone` advisory skill and the `oz-client` operating skill is this repository. Their discovery archives are documentation packages and do not contain an installed runtime or a hosted service.
 
-The existing distribution pipeline lives in [0pzhq/0pzhq.github.io](https://github.com/0pzhq/0pzhq.github.io):
+The distribution pipeline is maintained in a private OZ repository. Its steps are:
 
 1. Select the exact OZ Agent commit for the release.
-2. Generate the skill source manifest and archives with that repository's `tools/knowledge` scripts. Include each skill's current reference documents and rewrite relative links for the archive layout.
+2. Generate the skill source manifest and archives with the pipeline's `tools/knowledge` scripts. Include each skill's current reference documents and rewrite relative links for the archive layout.
 3. Commit the immutable archive bytes under the selected source commit's directory, keeping the root and `docs/` mirrors identical.
 4. Update the discovery index to URLs pinned to the archive-containing commit and the exact archive SHA-256 digests.
 
-Follow that repository's `AGENTS.md` for its publication commands and validation. Keep prior immutable archive paths available. Publish any primary-domain copy through its owning deployment repository.
+Follow the pipeline's own instructions for its publication commands and validation. Keep prior immutable archive paths available. The public index is served at `https://0pz.me/.well-known/agent-skills/index.json` and is published through the website's deployment.
