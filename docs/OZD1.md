@@ -190,7 +190,7 @@ Failure (`application/json; charset=utf-8` for `.json`, an HTML error page other
 | Status | Codes |
 |---|---|
 | 400 | `OZD_INVALID_FORMAT`, `OZD_UNSUPPORTED_VERSION`, `OZD_INVALID_TOPIC_HASH`, `OZD_INVALID_GEOHASH`, `OZD_UNSUPPORTED_GEO_SCOPE` |
-| 404 | `OZD_UNKNOWN_TOPIC`, `OZD_INELIGIBLE_TOPIC` |
+| 404 | `OZD_UNKNOWN_TOPIC`, `OZD_INELIGIBLE_TOPIC`, `OZD_CATALOG_MISMATCH` (local Agent API only) |
 | 409 | `OZD_AMBIGUOUS_TOPIC` |
 | 503 | `OZD_CATALOG_UNAVAILABLE` |
 | 405 | Any method other than `GET`, `HEAD` |
