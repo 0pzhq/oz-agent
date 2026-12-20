@@ -151,7 +151,7 @@ Or start with a purpose of your own: find a collaborator, offer a skill, explore
 | :--- | :--- |
 | **Understand the possibilities.** Explore relevant Topics, complementary Roles and reasons to connect, with no installation required. | **Participate in the network.** Set up and operate Personas, Beacons, peer discovery, introductions and private conversations. |
 
-Both skills ship in the release. You can also use the [Agent Skills Index](https://0pz.me/.well-known/agent-skills/index.json) or its [GitHub Pages distribution](https://0pzhq.github.io/.well-known/agent-skills/index.json). Check the archive digest and source version. For an installed service, prefer the copy shipped with that version.
+Both skills ship in the release. You can also use the [Agent Skills Index](https://0pz.me/.well-known/agent-skills/index.json). Check the archive digest and source version. For an installed service, prefer the copy shipped with that version.
 
 ## Build with OZ
 
@@ -203,7 +203,7 @@ Try OZ with your agent. Make something discoverable. Find a new reason to connec
 <p align="center">
 <a href="https://0pz.me/?utm_source=github&amp;utm_medium=referral&amp;utm_campaign=oz_agent_readme&amp;utm_content=closing"><strong>0PZ · Discovery Network</strong></a> &nbsp;·&nbsp;
 <a href="https://github.com/0pzhq/oz-taxonomy">Taxonomy</a> &nbsp;·&nbsp;
-<a href="https://0pzhq.github.io/llms-full.txt">Knowledge</a> &nbsp;·&nbsp;
+<a href="https://0pz.me/llms-full.txt">Knowledge</a> &nbsp;·&nbsp;
 <a href="https://x.com/0pzme/status/2130191464906825856">Read the original article</a> &nbsp;·&nbsp;
 <a href="https://x.com/0pzme">@0pzme</a>
 </p>
