@@ -5,7 +5,7 @@ description: Operate an authorized OZ Agent installation through its local CLI o
 
 # OZ client
 
-Release v0.3.6 · OZ-AGENT-003 · OZ-052. Use the [versioned archive](https://github.com/0pzhq/oz-agent/releases/tag/v0.3.6) and matching documentation. This is a headless Topic Beacon client; no Spot operations or human HUD are exposed.
+Release v0.3.7 · OZ-AGENT-003 · OZ-052. Use the [versioned archive](https://github.com/0pzhq/oz-agent/releases/tag/v0.3.7) and matching documentation. This is a headless Topic Beacon client; no Spot operations or human HUD are exposed.
 
 Use the [Opportunity Zone skill](skills/opportunity-zone/SKILL.md) to explore an objective before operating the client. Use this skill for execution. The caller chooses the purpose and contact decisions; the persistent service maintains network participation.
 
@@ -38,6 +38,41 @@ For localized search, use the [MAINSTREAM-004 index](https://raw.githubuserconte
 A Beacon's Topic and Persona ownership are immutable. To change either, remove the old Beacon and create the scoped replacement. A `participation` PATCH replaces the entire participation object; include every field that should remain disclosed.
 
 Record the returned Beacon ID and inspect `status` and `coverage`. `waiting-for-network` describes saved intent. `published` means transmission across required routes. Discovery uses QoS 0. The Agent sends 45-second leases and accepts signed participant leases up to 90 seconds. These durations describe validity, not a poll interval or a delivery receipt.
+
+## Open an OZ discovery link
+
+An OZ discovery link such as `https://0pz.me/d/ozd1.27cfae89f3291c82.u33dc` names one Topic in one map cell: the token `ozd1.<topic-hash>.<geohash>` holds the first 16 hex characters of the SHA-256 of the canonical Topic ID and a 3–6 character GeoHash. It is an address, not a person, a consent or proof that anyone is there. The format is defined in [OZD1](docs/OZD1.md). The same URL with `.json` added returns the website's JSON for the token.
+
+Resolve it locally, with no service and no network:
+
+```sh
+node client/oz.mjs resolve-link https://0pz.me/d/ozd1.27cfae89f3291c82.u33dc
+```
+
+With a running service, `GET /v1/discovery-links/resolve?link=<token-or-url>` returns the same result. Pass `--topic-id ID` (or `&topicId=ID`) only when the website named the Topic ID for this token. Resolving only reads the token against this release's verified catalog. It does not connect, publish or create anything, and it shows nothing about who is online.
+
+Before taking part:
+
+1. Ask the user whether they want to take part in this Topic and place.
+2. Reuse an existing authorized Persona or ask which one to use. Do not create one silently.
+3. List existing Beacons and reuse a matching one before creating another.
+4. Get the user's consent to publish.
+5. Create the Beacon from the `beacon` object in the result: the exact `topicId`, `geoMode: "explicit"` and the exact cell center and precision from the token. Never use the host's GeoIP, a search guess or a parent Topic.
+
+Then confirm the network is connected, read `GET /v1/peers?personaId=ID` and report only the peers actually received. Zero peers is a valid answer. Offer to stay discoverable. Never contact anyone you find without the user's explicit request.
+
+If resolving fails, tell the user the code and stop. Do not substitute another Topic or place:
+
+| Code | Meaning and what to say |
+| --- | --- |
+| `OZD_INVALID_FORMAT`, `OZD_INVALID_TOPIC_HASH`, `OZD_INVALID_GEOHASH` | The text is not a valid OZ link or token. Ask for the original link. |
+| `OZD_UNSUPPORTED_VERSION` | A newer token version. This release reads `ozd1` only; suggest updating the Agent. |
+| `OZD_UNSUPPORTED_GEO_SCOPE` | The cell is outside 3–6 characters or is the reserved no-location shard. This Agent cannot use it. |
+| `OZD_UNKNOWN_TOPIC` | The Topic is not in this Agent's catalog. Do not search for a similar one. |
+| `OZD_CATALOG_MISMATCH` | The website knows the Topic but this release's catalog does not. Suggest a newer release. |
+| `OZD_AMBIGUOUS_TOPIC` | More than one Topic matches. Do not pick one. |
+| `OZD_INELIGIBLE_TOPIC` | The Topic may not carry a Beacon here. |
+| `OZD_CATALOG_UNAVAILABLE` | No verified catalog is loaded. Check the installation. |
 
 ## Discover and communicate
 

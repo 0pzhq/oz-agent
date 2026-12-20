@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "OZ-AGENT-003 local API",
-    "version": "0.3.6",
+    "version": "0.3.7",
     "description": "Persistent programmatic OZ-052 client. Loopback HTTP control plane for owned Personas, explicit, automatic and no-GEO Beacons, verified peers, Introduction decisions and encrypted private messaging. Uses pinned English OZ-MAINSTREAM-003. Every route except /health requires the local Bearer token. Browser Origin requests are rejected. This schema describes the implemented release; source validation applies additional canonical and cryptographic constraints."
   },
   "servers": [
@@ -926,6 +926,76 @@
                   "properties": {
                     "result": {
                       "$ref": "#/components/schemas/CatalogStatus"
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Operation rejected. Inspect error.code and error.message. HTTP errors use this envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/discovery-links/resolve": {
+      "get": {
+        "operationId": "resolveDiscoveryLink",
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Read an OZD1 discovery token or https://0pz.me/d/ link offline against the verified catalog. Read-only: connects to nothing and creates nothing.",
+        "parameters": [
+          {
+            "name": "link",
+            "in": "query",
+            "required": true,
+            "description": "An ozd1 token or an https://0pz.me/d/<token> link (optionally with .json).",
+            "schema": {
+              "type": "string",
+              "maxLength": 2048
+            }
+          },
+          {
+            "name": "topicId",
+            "in": "query",
+            "required": false,
+            "description": "Topic ID published by the website for this token. Only used to report OZD_CATALOG_MISMATCH instead of OZD_UNKNOWN_TOPIC.",
+            "schema": {
+              "$ref": "#/components/schemas/TopicId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resolved discovery context and a Beacon template. Resolving proves nothing about who is online.",
+            "headers": {
+              "x-request-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlation ID for this HTTP request."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "$ref": "#/components/schemas/DiscoveryLink"
                     }
                   },
                   "required": [
@@ -4029,7 +4099,7 @@
             "const": "OZ-AGENT-003"
           },
           "version": {
-            "const": "0.3.6"
+            "const": "0.3.7"
           },
           "protocol": {
             "const": "OZ-052"
@@ -5360,6 +5430,208 @@
         ],
         "additionalProperties": false,
         "description": "Installation-local approximate GEO-IP bootstrap state. Country fallback represents a geographic discovery anchor, not the user location. No raw public IP is stored."
+      },
+      "DiscoveryLink": {
+        "type": "object",
+        "description": "Result of resolving an OZD1 discovery link (docs/OZD1.md). Error codes: OZD_INVALID_FORMAT, OZD_UNSUPPORTED_VERSION, OZD_INVALID_TOPIC_HASH, OZD_INVALID_GEOHASH, OZD_UNSUPPORTED_GEO_SCOPE (400); OZD_UNKNOWN_TOPIC, OZD_INELIGIBLE_TOPIC, OZD_CATALOG_MISMATCH (404); OZD_AMBIGUOUS_TOPIC (409); OZD_CATALOG_UNAVAILABLE (503).",
+        "properties": {
+          "version": {
+            "const": 1
+          },
+          "token": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "topic": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/components/schemas/TopicId"
+              },
+              "hash": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{16}$"
+              },
+              "label": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "hash",
+              "label",
+              "path"
+            ],
+            "additionalProperties": false
+          },
+          "geo": {
+            "type": "object",
+            "properties": {
+              "geohash": {
+                "type": "string"
+              },
+              "precision": {
+                "type": "integer",
+                "minimum": 3,
+                "maximum": 6
+              },
+              "center": {
+                "type": "object",
+                "properties": {
+                  "latitude": {
+                    "type": "number"
+                  },
+                  "longitude": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "latitude",
+                  "longitude"
+                ],
+                "additionalProperties": false
+              },
+              "bounds": {
+                "type": "object",
+                "properties": {
+                  "south": {
+                    "type": "number"
+                  },
+                  "west": {
+                    "type": "number"
+                  },
+                  "north": {
+                    "type": "number"
+                  },
+                  "east": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "south",
+                  "west",
+                  "north",
+                  "east"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "geohash",
+              "precision",
+              "center",
+              "bounds"
+            ],
+            "additionalProperties": false
+          },
+          "catalog": {
+            "type": "object",
+            "properties": {
+              "release": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "sha256": {
+                "type": "string"
+              },
+              "count": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "release",
+              "sha256",
+              "count"
+            ],
+            "additionalProperties": false
+          },
+          "compatibility": {
+            "type": "object",
+            "properties": {
+              "format": {
+                "const": "ozd1"
+              },
+              "specification": {
+                "type": "string"
+              },
+              "agentRelease": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "topicInCatalog": {
+                "type": "boolean"
+              },
+              "geoScope": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "format",
+              "topicInCatalog"
+            ],
+            "additionalProperties": false
+          },
+          "eligibleForLiveParticipation": {
+            "type": "boolean"
+          },
+          "presence": {
+            "const": "not-indicated"
+          },
+          "beacon": {
+            "type": "object",
+            "description": "Body fields for POST /v1/beacons. Add personaId and participation after the user agrees.",
+            "properties": {
+              "topicId": {
+                "$ref": "#/components/schemas/TopicId"
+              },
+              "geoMode": {
+                "const": "explicit"
+              },
+              "latitude": {
+                "type": "number"
+              },
+              "longitude": {
+                "type": "number"
+              },
+              "precision": {
+                "type": "integer",
+                "minimum": 3,
+                "maximum": 6
+              }
+            },
+            "required": [
+              "topicId",
+              "geoMode",
+              "latitude",
+              "longitude",
+              "precision"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "version",
+          "token",
+          "url",
+          "topic",
+          "geo",
+          "catalog",
+          "compatibility",
+          "eligibleForLiveParticipation",
+          "presence",
+          "beacon"
+        ],
+        "additionalProperties": false
       }
     }
   },

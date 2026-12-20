@@ -204,8 +204,15 @@ Each server exposes a connection `generation`, connection timestamp, transport d
 | `GET /v1/catalog/children` | Optional `parentId`; omit for top-level entrances | `{items:[navigation nodes or Topics]}` |
 | `GET /v1/catalog/topics/{topicId}` | Canonical or recognized alias ID | Canonical Topic |
 | `POST /v1/catalog/refresh` | Body `{}` | Catalog status after bounded refresh |
+| `GET /v1/discovery-links/resolve` | `link` required (an `ozd1` token or `https://0pz.me/d/<token>[.json]` link); `topicId` optional | Topic `{id,hash,label,path}`, cell `{geohash,precision,center,bounds}`, catalog identity, `beacon` template. Read-only |
 
 Search accepts up to 4,096 characters. Results include `id`, `key`, `hash`, `title`, `label`, `description`, source hierarchy, aliases and relevant source metadata. A search phrase is a query; the resulting `id` is the stable publication identity.
+
+### OZ discovery links
+
+`GET /v1/discovery-links/resolve?link=<token-or-url>` reads an [OZD1](OZD1.md) token against the installed verified catalog. It uses the same code as `node client/oz.mjs resolve-link`, needs the usual Bearer token, and has no side effects: no Beacon, Persona, network or state change. `topicId` is the Topic ID the website published for the token; it only turns `OZD_UNKNOWN_TOPIC` into `OZD_CATALOG_MISMATCH` when that ID hashes to the token and is absent here. The `beacon` object (`topicId`, `geoMode: "explicit"`, `latitude`, `longitude`, `precision`) is the body to extend with `personaId` and `participation` for `POST /v1/beacons`, after the user consents. Resolving proves nothing about who is online. The public site also serves `https://0pz.me/d/<token>.json`.
+
+Errors: 400 `OZD_INVALID_FORMAT`, `OZD_UNSUPPORTED_VERSION`, `OZD_INVALID_TOPIC_HASH`, `OZD_INVALID_GEOHASH`, `OZD_UNSUPPORTED_GEO_SCOPE`; 404 `OZD_UNKNOWN_TOPIC`, `OZD_INELIGIBLE_TOPIC`, `OZD_CATALOG_MISMATCH`; 409 `OZD_AMBIGUOUS_TOPIC`; 503 `OZD_CATALOG_UNAVAILABLE`. Never substitute another Topic.
 
 ### Personas
 
@@ -255,7 +262,7 @@ Beacon status is `waiting-for-network`, `pending`, `partial`, `published` or `re
 
 Peer state remains separate from private relationships. Losing geographic discovery authorization does not automatically delete an already accepted private conversation. An Introduction to an unknown, withdrawn or out-of-scope peer is rejected.
 
-Agent v0.3.6 accepts authenticated incoming participant leases up to 90 seconds, including their signed geographic wrappers. It preserves the sender’s signed expiry and rejects longer leases. Agent Beacons continue to publish with 45-second leases and discovery QoS 0.
+Agent v0.3.7 accepts authenticated incoming participant leases up to 90 seconds, including their signed geographic wrappers. It preserves the sender’s signed expiry and rejects longer leases. Agent Beacons continue to publish with 45-second leases and discovery QoS 0.
 
 ### Introductions and messages
 

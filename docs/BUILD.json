@@ -1,8 +1,8 @@
 {
   "release": "OZ-AGENT-003",
-  "version": "0.3.6",
-  "builtAt": "2026-12-20T13:45:52.120Z",
-  "node": "v24.24.0",
+  "version": "0.3.7",
+  "builtAt": "2026-12-20T15:09:20.626Z",
+  "node": "v22.23.5",
   "entry": "client/oz.mjs",
   "format": "self-contained ESM module graph; no node_modules required",
   "parent": "OZ-AGENT-002",
@@ -164,12 +164,16 @@
       "bytes": 2017
     },
     "client/catalog.mjs": {
-      "sha256": "3e07d9dfbccb912f18c23b966134576583f71f87fd28fc64334ad14542b6113d",
-      "bytes": 19098
+      "sha256": "77fcbb7d761d433216d72f67c78f9f8b3539ab6fa93f9ae07fc90a66773fe277",
+      "bytes": 19579
     },
     "client/oz.mjs": {
-      "sha256": "8f9d3cf08893366b32f6d591c40de5b8e30a5be8ce9eff697e0942afd7655ff9",
-      "bytes": 5907
+      "sha256": "b24a0b1724208bfc3a8b63132fe6446759d63e9cf83057f9dfd73458fe1bdf66",
+      "bytes": 6762
+    },
+    "client/discovery-link.mjs": {
+      "sha256": "581e53a3b6beac960e624daee71e7849582884d97c070d8364d992a97b34183c",
+      "bytes": 6579
     },
     "client/discovery.mjs": {
       "sha256": "6b52f74c9a874ab85bc677615877b363264589462dac3058523ce335be9fc2c1",
@@ -188,8 +192,8 @@
       "bytes": 8049
     },
     "client/http.mjs": {
-      "sha256": "401e93609400fc4dfb716642a40181fa58a1d79988a457c505e37ba1d58ae149",
-      "bytes": 12144
+      "sha256": "183e518d38e6785e4384546223783c95c3cc2a9eb7ae8c07f3eab6b7e46a37f5",
+      "bytes": 12525
     },
     "client/identity.mjs": {
       "sha256": "9277bc4e325579d85f4c6f7663ce429ca7a5f575b3761a6dda3901a192d3ba6c",
@@ -212,7 +216,7 @@
       "bytes": 47035
     },
     "client/service.mjs": {
-      "sha256": "05988e16308b5a11ae0e4bb9542180cd29dd97d23ab173754265fd488e35e557",
+      "sha256": "2feee5a464855ac36f3f9f101111772fe01fce917259f280d028e4c585c9886e",
       "bytes": 21687
     },
     "client/store.mjs": {

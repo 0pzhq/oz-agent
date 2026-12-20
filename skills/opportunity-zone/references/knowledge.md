@@ -6,6 +6,6 @@ The public [product overview](https://0pz.me/llms.txt) and [consolidated referen
 - [Public catalog registry](https://0pz.me/catalogs/catalogs.json) and [catalog contract](https://github.com/0pzhq/oz-taxonomy/blob/main/catalogs/CONTRACT.md) for web availability and explicit selectable sets. Only use advertised entries allowed by the host.
 - [Pinned Agent snapshot](https://raw.githubusercontent.com/0pzhq/oz-agent/26c606c642f1e3075b94025d6eff52ec4fbd2bf5/catalog/mainstream.json.gz) for the retained MAINSTREAM-003 distribution. Verify its decompressed checksum and the installed English snapshot against the release provenance.
 
-The [OZ Agent v0.3.6 release](https://github.com/0pzhq/oz-agent/releases/tag/v0.3.6) is the matching operational reference for these skills. Use its [machine-readable entry point](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.6/llms.txt) for runtime and contract links.
+The [OZ Agent v0.3.7 release](https://github.com/0pzhq/oz-agent/releases/tag/v0.3.7) is the matching operational reference for these skills. Use its [machine-readable entry point](https://raw.githubusercontent.com/0pzhq/oz-agent/v0.3.7/llms.txt) for runtime and contract links.
 
 Human-client descriptions do not establish agent API capabilities; use the installed release's operating manual and contract.

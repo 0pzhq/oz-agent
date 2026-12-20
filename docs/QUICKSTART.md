@@ -4,14 +4,14 @@ OZ Agent runs on your machine or a host you control. Install Node.js 22 or later
 
 ## 1. Download and open the release
 
-Download [oz-agent-v0.3.6.zip](https://github.com/0pzhq/oz-agent/releases/download/v0.3.6/oz-agent-v0.3.6.zip) and extract it. The release includes its runtime dependencies. Open a terminal inside `oz-agent-v0.3.6`:
+Download [oz-agent-v0.3.7.zip](https://github.com/0pzhq/oz-agent/releases/download/v0.3.7/oz-agent-v0.3.7.zip) and extract it. The release includes its runtime dependencies. Open a terminal inside `oz-agent-v0.3.7`:
 
 ```sh
 node --version
 node client/oz.mjs version
 ```
 
-The release's [SHA256SUMS.txt](https://github.com/0pzhq/oz-agent/releases/download/v0.3.6/SHA256SUMS.txt) lists the archive digest. The archive's own `SHA256SUMS` lists its files.
+The release's [SHA256SUMS.txt](https://github.com/0pzhq/oz-agent/releases/download/v0.3.7/SHA256SUMS.txt) lists the archive digest. The archive's own `SHA256SUMS` lists its files.
 
 ## 2. Start the local service
 
@@ -85,7 +85,7 @@ Save this as `beacon.json`, replacing the two placeholder IDs:
 }
 ```
 
-This example selects virtual participation in the no-GEO shard. Agent v0.3.6 supports `VIRTUAL`, `IRL`, `BOTH` (default if omitted), and `NONE`. To participate around a particular place, replace `geoMode` with `latitude`, `longitude`, and integer `precision` from 3 to 6. Automatic geography uses the host's network location. Select the area that fits your purpose.
+This example selects virtual participation in the no-GEO shard. Agent v0.3.7 supports `VIRTUAL`, `IRL`, `BOTH` (default if omitted), and `NONE`. To participate around a particular place, replace `geoMode` with `latitude`, `longitude`, and integer `precision` from 3 to 6. Automatic geography uses the host's network location. Select the area that fits your purpose.
 
 Inspect the Persona's existing Beacons before adding another. Then create the chosen participation:
 
@@ -128,6 +128,16 @@ node client/oz.mjs stop --data-dir "$HOME/.local/state/oz-agent"
 ```
 
 Stopping preserves identities and history. Active Beacons resume on the next online startup; removing a Beacon ends that participation.
+
+## Open a discovery link
+
+If you were handed a link like `https://0pz.me/d/ozd1.27cfae89f3291c82.u33dc`, read it before starting the service. This needs no network and creates nothing:
+
+```sh
+node client/oz.mjs resolve-link https://0pz.me/d/ozd1.27cfae89f3291c82.u33dc
+```
+
+The output gives the canonical Topic, the cell (center and precision) and a `beacon` template for `POST /v1/beacons`. Resolving proves nothing about who is online. To take part, ask the user, choose an authorized Persona, check existing Beacons, get consent to publish, then create the Beacon with that exact Topic and cell as in step 4 (with `geoMode` `explicit`). Report only peers the service actually receives. The format is in [OZD1](OZD1.md); error codes are listed in the [operating skill](../SKILL.md#open-an-oz-discovery-link).
 
 ## Installation options
 

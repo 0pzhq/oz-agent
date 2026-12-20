@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.7
+
+- Read OZD1 discovery links. `node client/oz.mjs resolve-link <token-or-https://0pz.me/d/...> [--topic-id ID]` resolves a token to one canonical Topic and map cell offline against the bundled verified catalog, and prints a ready Beacon template. It connects to nothing and creates nothing. The read-only `GET /v1/discovery-links/resolve` route returns the same result.
+- Add a hash-to-Topic reverse index to the catalog, built once per load, that keeps every Topic per hash so collisions are reported instead of guessed. Add the `OZD_*` error codes, the OZD1 specification and its shared conformance vectors.
+- Document the safe workflow for a first-time assistant: ask the user, authorized Persona, existing Beacons, consent, exact Topic and cell, report only peers received.
+- No state migration, wire-protocol, catalog or server change. OZ-AGENT-003 and OZ-052 are unchanged.
+
 ## 0.3.6
 
 - Restore remote MAINSTREAM-003 refresh through an immutable compressed release snapshot, checking the unchanged pinned digest after bounded decompression and retaining the verified bundled snapshot on refresh failure.

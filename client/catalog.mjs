@@ -107,6 +107,9 @@ function makeIndex(document) {
     ...(item.fac && typeof item.fac === 'object' ? { facets: clone(item.fac) } : {}),
   }));
   const byId = new Map(rows.map(row => [row.id, row])), aliases = new Map(), sourceChildren = new Map();
+  // Reverse index for OZD1 links: hash -> every canonical Topic ID, so a collision stays detectable.
+  const byHash = new Map();
+  for (const row of rows) { const ids = byHash.get(row.hash); if (ids) ids.push(row.id); else byHash.set(row.hash, [row.id]); }
   for (const row of rows) {
     if (row.sourceParent) {
       if (!sourceChildren.has(row.sourceParent)) sourceChildren.set(row.sourceParent, []);
@@ -145,7 +148,7 @@ function makeIndex(document) {
     aliases: row.aliases.map(normalized),
     haystack: normalized([row.id, row.title, row.label, row.description, row.path, row.group, ...row.aliases, ...row.keywords].join(' ')),
   }));
-  return { rows, byId, aliases, sourceChildren, navigation, rootIds, searchable };
+  return { rows, byId, byHash, aliases, sourceChildren, navigation, rootIds, searchable };
 }
 
 async function boundedRead(path, limit) {
@@ -321,6 +324,12 @@ export class Catalog {
     if (typeof id !== 'string') return null;
     const canonical = this.index.aliases.get(id) ?? id;
     return clone(this.index.byId.get(canonical) ?? null);
+  }
+
+  /** Canonical Topic IDs whose 16-hex Topic hash equals `hash`. Uses the prebuilt index; never scans. */
+  topicIdsByHash(hash) {
+    this.#requireReady();
+    return [...(this.index.byHash.get(hash) ?? [])];
   }
 
   search(query = '', { limit = 30, offset = 0 } = {}) {

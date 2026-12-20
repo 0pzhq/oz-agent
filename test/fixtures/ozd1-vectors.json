@@ -1,0 +1,606 @@
+{
+  "schema": "oz.discovery-link.vectors.v1",
+  "note": "Shared OZD1 conformance vectors. This file must be byte-identical in oz-client, oz-www and oz-agent.",
+  "topic": {
+    "id": "oz:od:40040103000000000",
+    "hash": "27cfae89f3291c82",
+    "hashInput": "UTF-8 bytes of the canonical Topic ID",
+    "label": "Chess · Board Games"
+  },
+  "encode": [
+    {
+      "topicId": "oz:od:40040103000000000",
+      "geohash": "u33",
+      "token": "ozd1.27cfae89f3291c82.u33"
+    },
+    {
+      "topicId": "oz:od:40040103000000000",
+      "geohash": "u33d",
+      "token": "ozd1.27cfae89f3291c82.u33d"
+    },
+    {
+      "topicId": "oz:od:40040103000000000",
+      "geohash": "u33dc",
+      "token": "ozd1.27cfae89f3291c82.u33dc"
+    },
+    {
+      "topicId": "oz:od:40040103000000000",
+      "geohash": "u33dc0",
+      "token": "ozd1.27cfae89f3291c82.u33dc0"
+    },
+    {
+      "topicId": "oz:od:40040103000000000",
+      "geohash": "sv8",
+      "token": "ozd1.27cfae89f3291c82.sv8"
+    },
+    {
+      "topicId": "oz:od:40040103000000000",
+      "geohash": "sv8wrx",
+      "token": "ozd1.27cfae89f3291c82.sv8wrx"
+    },
+    {
+      "topicId": "oz:od:40040103000000000",
+      "geohash": "000",
+      "token": "ozd1.27cfae89f3291c82.000"
+    },
+    {
+      "topicId": "oz:od:40040103000000000",
+      "geohash": "zzzzzz",
+      "token": "ozd1.27cfae89f3291c82.zzzzzz"
+    },
+    {
+      "topicId": "oz:od:40040103000000000",
+      "geohash": "0000",
+      "token": "ozd1.27cfae89f3291c82.0000"
+    },
+    {
+      "topicId": "oz:od:40040103000000000",
+      "geohash": "00001",
+      "token": "ozd1.27cfae89f3291c82.00001"
+    }
+  ],
+  "valid": [
+    {
+      "token": "ozd1.27cfae89f3291c82.u33",
+      "url": "https://0pz.me/d/ozd1.27cfae89f3291c82.u33",
+      "topicHash": "27cfae89f3291c82",
+      "geo": {
+        "geohash": "u33",
+        "precision": 3,
+        "center": {
+          "latitude": 52.734375,
+          "longitude": 13.359375
+        },
+        "bounds": {
+          "south": 52.03125,
+          "west": 12.65625,
+          "north": 53.4375,
+          "east": 14.0625
+        }
+      }
+    },
+    {
+      "token": "ozd1.27cfae89f3291c82.u33d",
+      "url": "https://0pz.me/d/ozd1.27cfae89f3291c82.u33d",
+      "topicHash": "27cfae89f3291c82",
+      "geo": {
+        "geohash": "u33d",
+        "precision": 4,
+        "center": {
+          "latitude": 52.470703125,
+          "longitude": 13.53515625
+        },
+        "bounds": {
+          "south": 52.3828125,
+          "west": 13.359375,
+          "north": 52.55859375,
+          "east": 13.7109375
+        }
+      }
+    },
+    {
+      "token": "ozd1.27cfae89f3291c82.u33dc",
+      "url": "https://0pz.me/d/ozd1.27cfae89f3291c82.u33dc",
+      "topicHash": "27cfae89f3291c82",
+      "geo": {
+        "geohash": "u33dc",
+        "precision": 5,
+        "center": {
+          "latitude": 52.53662109375,
+          "longitude": 13.42529296875
+        },
+        "bounds": {
+          "south": 52.5146484375,
+          "west": 13.4033203125,
+          "north": 52.55859375,
+          "east": 13.447265625
+        }
+      }
+    },
+    {
+      "token": "ozd1.27cfae89f3291c82.u33dc0",
+      "url": "https://0pz.me/d/ozd1.27cfae89f3291c82.u33dc0",
+      "topicHash": "27cfae89f3291c82",
+      "geo": {
+        "geohash": "u33dc0",
+        "precision": 6,
+        "center": {
+          "latitude": 52.51739501953125,
+          "longitude": 13.4088134765625
+        },
+        "bounds": {
+          "south": 52.5146484375,
+          "west": 13.4033203125,
+          "north": 52.5201416015625,
+          "east": 13.414306640625
+        }
+      }
+    },
+    {
+      "token": "ozd1.27cfae89f3291c82.sv8",
+      "url": "https://0pz.me/d/ozd1.27cfae89f3291c82.sv8",
+      "topicHash": "27cfae89f3291c82",
+      "geo": {
+        "geohash": "sv8",
+        "precision": 3,
+        "center": {
+          "latitude": 31.640625,
+          "longitude": 34.453125
+        },
+        "bounds": {
+          "south": 30.9375,
+          "west": 33.75,
+          "north": 32.34375,
+          "east": 35.15625
+        }
+      }
+    },
+    {
+      "token": "ozd1.27cfae89f3291c82.sv8wrx",
+      "url": "https://0pz.me/d/ozd1.27cfae89f3291c82.sv8wrx",
+      "topicHash": "27cfae89f3291c82",
+      "geo": {
+        "geohash": "sv8wrx",
+        "precision": 6,
+        "center": {
+          "latitude": 32.07733154296875,
+          "longitude": 34.7882080078125
+        },
+        "bounds": {
+          "south": 32.0745849609375,
+          "west": 34.78271484375,
+          "north": 32.080078125,
+          "east": 34.793701171875
+        }
+      }
+    },
+    {
+      "token": "ozd1.27cfae89f3291c82.000",
+      "url": "https://0pz.me/d/ozd1.27cfae89f3291c82.000",
+      "topicHash": "27cfae89f3291c82",
+      "geo": {
+        "geohash": "000",
+        "precision": 3,
+        "center": {
+          "latitude": -89.296875,
+          "longitude": -179.296875
+        },
+        "bounds": {
+          "south": -90,
+          "west": -180,
+          "north": -88.59375,
+          "east": -178.59375
+        }
+      }
+    },
+    {
+      "token": "ozd1.27cfae89f3291c82.zzzzzz",
+      "url": "https://0pz.me/d/ozd1.27cfae89f3291c82.zzzzzz",
+      "topicHash": "27cfae89f3291c82",
+      "geo": {
+        "geohash": "zzzzzz",
+        "precision": 6,
+        "center": {
+          "latitude": 89.99725341796875,
+          "longitude": 179.9945068359375
+        },
+        "bounds": {
+          "south": 89.9945068359375,
+          "west": 179.989013671875,
+          "north": 90,
+          "east": 180
+        }
+      }
+    },
+    {
+      "token": "ozd1.27cfae89f3291c82.0000",
+      "url": "https://0pz.me/d/ozd1.27cfae89f3291c82.0000",
+      "topicHash": "27cfae89f3291c82",
+      "geo": {
+        "geohash": "0000",
+        "precision": 4,
+        "center": {
+          "latitude": -89.912109375,
+          "longitude": -179.82421875
+        },
+        "bounds": {
+          "south": -90,
+          "west": -180,
+          "north": -89.82421875,
+          "east": -179.6484375
+        }
+      }
+    },
+    {
+      "token": "ozd1.27cfae89f3291c82.00001",
+      "url": "https://0pz.me/d/ozd1.27cfae89f3291c82.00001",
+      "topicHash": "27cfae89f3291c82",
+      "geo": {
+        "geohash": "00001",
+        "precision": 5,
+        "center": {
+          "latitude": -89.97802734375,
+          "longitude": -179.93408203125
+        },
+        "bounds": {
+          "south": -90,
+          "west": -179.9560546875,
+          "north": -89.9560546875,
+          "east": -179.912109375
+        }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "input": "",
+      "code": "OZD_INVALID_FORMAT",
+      "why": "empty"
+    },
+    {
+      "input": " ozd1.27cfae89f3291c82.u33dc",
+      "code": "OZD_INVALID_FORMAT",
+      "why": "leading space, no trimming"
+    },
+    {
+      "input": "ozd1.27cfae89f3291c82.u33dc\n",
+      "code": "OZD_INVALID_FORMAT",
+      "why": "control character"
+    },
+    {
+      "input": "ozd1.27cfae89f3291c82.u33dc ",
+      "code": "OZD_INVALID_FORMAT",
+      "why": "trailing space"
+    },
+    {
+      "input": "OZD1.27cfae89f3291c82.u33dc",
+      "code": "OZD_INVALID_FORMAT",
+      "why": "prefix is case-sensitive"
+    },
+    {
+      "input": "ozd.27cfae89f3291c82.u33dc",
+      "code": "OZD_INVALID_FORMAT",
+      "why": "missing version digit"
+    },
+    {
+      "input": "oz1.27cfae89f3291c82.u33dc",
+      "code": "OZD_INVALID_FORMAT",
+      "why": "wrong prefix"
+    },
+    {
+      "input": "27cfae89f3291c82.u33dc",
+      "code": "OZD_INVALID_FORMAT",
+      "why": "missing prefix"
+    },
+    {
+      "input": "ozd1.27cfae89f3291c82",
+      "code": "OZD_INVALID_FORMAT",
+      "why": "two fields"
+    },
+    {
+      "input": "ozd1",
+      "code": "OZD_INVALID_FORMAT",
+      "why": "one field"
+    },
+    {
+      "input": "ozd1.27cfae89f3291c82.u33dc.x",
+      "code": "OZD_INVALID_FORMAT",
+      "why": "four fields"
+    },
+    {
+      "input": "ozd1.27cfae89f3291c82.u33dc.json",
+      "code": "OZD_INVALID_FORMAT",
+      "why": ".json is a URL suffix, never part of a token"
+    },
+    {
+      "input": "ozd1..27cfae89f3291c82.u33dc",
+      "code": "OZD_INVALID_FORMAT",
+      "why": "empty field makes four fields"
+    },
+    {
+      "input": "ozd1.27cfae89f3291c82.u33dc?x=1",
+      "code": "OZD_INVALID_GEOHASH",
+      "why": "query text inside the token"
+    },
+    {
+      "input": "ozd1.27cfae89f3291c82.u33dc#a",
+      "code": "OZD_INVALID_GEOHASH",
+      "why": "fragment text inside the token"
+    },
+    {
+      "input": "ozd1.27cfae89f3291c82.u33dc/",
+      "code": "OZD_INVALID_GEOHASH",
+      "why": "path character inside the token"
+    },
+    {
+      "input": "ozd1.27cfae89f3291c82.../u33",
+      "code": "OZD_INVALID_FORMAT",
+      "why": "path trick"
+    },
+    {
+      "input": "ozd1.27cfae89f3291c82.u33dс",
+      "code": "OZD_INVALID_FORMAT",
+      "why": "Cyrillic look-alike letter (non-ASCII)"
+    },
+    {
+      "input": "ozd1.27cfae89f3291c82.u33dc​",
+      "code": "OZD_INVALID_FORMAT",
+      "why": "zero-width character"
+    },
+    {
+      "input": "ozd1.27cfae89f3291c82.uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu",
+      "code": "OZD_INVALID_FORMAT",
+      "why": "longer than 64 characters"
+    },
+    {
+      "input": "ozd2.27cfae89f3291c82.u33dc",
+      "code": "OZD_UNSUPPORTED_VERSION",
+      "why": "future version"
+    },
+    {
+      "input": "ozd10.27cfae89f3291c82.u33dc",
+      "code": "OZD_UNSUPPORTED_VERSION",
+      "why": "future version"
+    },
+    {
+      "input": "ozd0.27cfae89f3291c82.u33dc",
+      "code": "OZD_UNSUPPORTED_VERSION",
+      "why": "unknown version"
+    },
+    {
+      "input": "ozd2.anything-else",
+      "code": "OZD_UNSUPPORTED_VERSION",
+      "why": "version is checked before field count"
+    },
+    {
+      "input": "ozd1.27CFAE89F3291C82.u33dc",
+      "code": "OZD_INVALID_TOPIC_HASH",
+      "why": "uppercase hex"
+    },
+    {
+      "input": "ozd1.27cfae89f3291c8.u33dc",
+      "code": "OZD_INVALID_TOPIC_HASH",
+      "why": "15 hex characters"
+    },
+    {
+      "input": "ozd1.27cfae89f3291c820.u33dc",
+      "code": "OZD_INVALID_TOPIC_HASH",
+      "why": "17 hex characters"
+    },
+    {
+      "input": "ozd1.27cfae89f3291c8g.u33dc",
+      "code": "OZD_INVALID_TOPIC_HASH",
+      "why": "non-hex character"
+    },
+    {
+      "input": "ozd1.oz:od:40040103000000000.u33dc",
+      "code": "OZD_INVALID_TOPIC_HASH",
+      "why": "Topic ID in place of the hash"
+    },
+    {
+      "input": "ozd1..u33dc",
+      "code": "OZD_INVALID_TOPIC_HASH",
+      "why": "empty hash"
+    },
+    {
+      "input": "ozd1.27cfae89f3291c82.",
+      "code": "OZD_INVALID_GEOHASH",
+      "why": "empty GeoHash"
+    },
+    {
+      "input": "ozd1.27cfae89f3291c82.U33DC",
+      "code": "OZD_INVALID_GEOHASH",
+      "why": "uppercase GeoHash"
+    },
+    {
+      "input": "ozd1.27cfae89f3291c82.u33da",
+      "code": "OZD_INVALID_GEOHASH",
+      "why": "letter a is not in the GeoHash alphabet"
+    },
+    {
+      "input": "ozd1.27cfae89f3291c82.u33di",
+      "code": "OZD_INVALID_GEOHASH",
+      "why": "letter i is not in the GeoHash alphabet"
+    },
+    {
+      "input": "ozd1.27cfae89f3291c82.u33dl",
+      "code": "OZD_INVALID_GEOHASH",
+      "why": "letter l is not in the GeoHash alphabet"
+    },
+    {
+      "input": "ozd1.27cfae89f3291c82.u33do",
+      "code": "OZD_INVALID_GEOHASH",
+      "why": "letter o is not in the GeoHash alphabet"
+    },
+    {
+      "input": "ozd1.27cfae89f3291c82._",
+      "code": "OZD_INVALID_GEOHASH",
+      "why": "scout world marker is not a physical cell"
+    },
+    {
+      "input": "ozd1.27cfae89f3291c82.u",
+      "code": "OZD_UNSUPPORTED_GEO_SCOPE",
+      "why": "precision 1"
+    },
+    {
+      "input": "ozd1.27cfae89f3291c82.u3",
+      "code": "OZD_UNSUPPORTED_GEO_SCOPE",
+      "why": "precision 2"
+    },
+    {
+      "input": "ozd1.27cfae89f3291c82.u33dc0z",
+      "code": "OZD_UNSUPPORTED_GEO_SCOPE",
+      "why": "precision 7"
+    },
+    {
+      "input": "ozd1.27cfae89f3291c82.00000",
+      "code": "OZD_UNSUPPORTED_GEO_SCOPE",
+      "why": "reserved no-geography shard"
+    },
+    {
+      "input": "ozd1.27cfae89f3291c82.00000z",
+      "code": "OZD_UNSUPPORTED_GEO_SCOPE",
+      "why": "inside the reserved no-geography shard"
+    }
+  ],
+  "links": {
+    "valid": [
+      {
+        "input": "ozd1.27cfae89f3291c82.u33dc",
+        "token": "ozd1.27cfae89f3291c82.u33dc"
+      },
+      {
+        "input": "https://0pz.me/d/ozd1.27cfae89f3291c82.u33dc",
+        "token": "ozd1.27cfae89f3291c82.u33dc"
+      },
+      {
+        "input": "https://0pz.me/d/ozd1.27cfae89f3291c82.u33dc.json",
+        "token": "ozd1.27cfae89f3291c82.u33dc"
+      },
+      {
+        "input": "https://0pz.me/d/ozd1.27cfae89f3291c82.u33dc?utm_source=x&s=20",
+        "token": "ozd1.27cfae89f3291c82.u33dc",
+        "why": "query is ignored"
+      },
+      {
+        "input": "https://0pz.me/d/ozd1.27cfae89f3291c82.u33dc#section",
+        "token": "ozd1.27cfae89f3291c82.u33dc",
+        "why": "fragment is ignored"
+      },
+      {
+        "input": "https://0PZ.ME/d/ozd1.27cfae89f3291c82.u33dc",
+        "token": "ozd1.27cfae89f3291c82.u33dc",
+        "why": "host names are case-insensitive"
+      },
+      {
+        "input": "https://0pz.me:443/d/ozd1.27cfae89f3291c82.u33dc",
+        "token": "ozd1.27cfae89f3291c82.u33dc",
+        "why": "default port"
+      }
+    ],
+    "invalid": [
+      {
+        "input": "http://0pz.me/d/ozd1.27cfae89f3291c82.u33dc",
+        "code": "OZD_INVALID_FORMAT",
+        "why": "not HTTPS"
+      },
+      {
+        "input": "https://www.0pz.me/d/ozd1.27cfae89f3291c82.u33dc",
+        "code": "OZD_INVALID_FORMAT",
+        "why": "different host"
+      },
+      {
+        "input": "https://0pz.me.example.com/d/ozd1.27cfae89f3291c82.u33dc",
+        "code": "OZD_INVALID_FORMAT",
+        "why": "look-alike host"
+      },
+      {
+        "input": "https://example.com/d/ozd1.27cfae89f3291c82.u33dc",
+        "code": "OZD_INVALID_FORMAT",
+        "why": "different host"
+      },
+      {
+        "input": "https://user@0pz.me/d/ozd1.27cfae89f3291c82.u33dc",
+        "code": "OZD_INVALID_FORMAT",
+        "why": "user information"
+      },
+      {
+        "input": "https://0pz.me:8443/d/ozd1.27cfae89f3291c82.u33dc",
+        "code": "OZD_INVALID_FORMAT",
+        "why": "non-default port"
+      },
+      {
+        "input": "https://0pz.me/i/ozd1.27cfae89f3291c82.u33dc",
+        "code": "OZD_INVALID_FORMAT",
+        "why": "Introduction link path"
+      },
+      {
+        "input": "https://0pz.me/d/ozd1.27cfae89f3291c82.u33dc/",
+        "code": "OZD_INVALID_FORMAT",
+        "why": "trailing slash"
+      },
+      {
+        "input": "https://0pz.me/d/x/ozd1.27cfae89f3291c82.u33dc",
+        "code": "OZD_INVALID_FORMAT",
+        "why": "extra path segment"
+      },
+      {
+        "input": "https://0pz.me/D/ozd1.27cfae89f3291c82.u33dc",
+        "code": "OZD_INVALID_FORMAT",
+        "why": "path is case-sensitive"
+      },
+      {
+        "input": "https://0pz.me/d/ozd1%2E27cfae89f3291c82.u33dc",
+        "code": "OZD_INVALID_FORMAT",
+        "why": "percent-encoding is never decoded"
+      },
+      {
+        "input": "https://0pz.me/d/ozd1.27cfae89f3291c82.u33dc.json.json",
+        "code": "OZD_INVALID_FORMAT",
+        "why": "only one .json suffix"
+      },
+      {
+        "input": "https://0pz.me/d/",
+        "code": "OZD_INVALID_FORMAT",
+        "why": "no token"
+      },
+      {
+        "input": "https://0pz.me/d/ozd2.27cfae89f3291c82.u33dc",
+        "code": "OZD_UNSUPPORTED_VERSION",
+        "why": "token errors pass through"
+      },
+      {
+        "input": "https://0pz.me/d/ozd1.27cfae89f3291c82.u3",
+        "code": "OZD_UNSUPPORTED_GEO_SCOPE",
+        "why": "token errors pass through"
+      }
+    ]
+  },
+  "resolution": [
+    {
+      "case": "hash present once and eligible",
+      "result": "ok"
+    },
+    {
+      "case": "hash absent from the catalog",
+      "token": "ozd1.0000000000000000.u33dc",
+      "code": "OZD_UNKNOWN_TOPIC"
+    },
+    {
+      "case": "hash matches two canonical Topics",
+      "code": "OZD_AMBIGUOUS_TOPIC"
+    },
+    {
+      "case": "Topic present but not eligible",
+      "code": "OZD_INELIGIBLE_TOPIC"
+    },
+    {
+      "case": "catalog not loaded",
+      "code": "OZD_CATALOG_UNAVAILABLE"
+    },
+    {
+      "case": "hash absent locally, and a supplied Topic ID hint hashes to the token hash",
+      "code": "OZD_CATALOG_MISMATCH"
+    }
+  ]
+}

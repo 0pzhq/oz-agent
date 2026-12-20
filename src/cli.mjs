@@ -7,13 +7,15 @@ import { spawn } from 'node:child_process';
 import { AgentService, RELEASE } from './service.mjs';
 import { serve } from './http.mjs';
 import { atomicWrite } from './store.mjs';
+import { Catalog } from './catalog.mjs';
+import { describeDiscoveryLink } from './discovery-link.mjs';
 
 const bundleRoot=dirname(dirname(fileURLToPath(import.meta.url)));
 const args=process.argv.slice(2),command=args.shift()||'help';
 function option(name,fallback){const position=args.indexOf('--'+name);if(position<0)return fallback;const value=args[position+1];if(value===undefined||value.startsWith('--'))throw Error(`--${name} needs a value.`);args.splice(position,2);return value;}
 function flag(name){const position=args.indexOf('--'+name);if(position<0)return false;args.splice(position,1);return true;}
 const dataDir=resolve(option('data-dir',process.env.OZ_AGENT_DATA_DIR||join(homedir(),'.oz-agent')));
-const configFile=option('config',null),portOption=option('port',null),hostOption=option('host',null),offline=flag('offline');
+const topicIdOption=option('topic-id',undefined),configFile=option('config',null),portOption=option('port',null),hostOption=option('host',null),offline=flag('offline');
 let config={};if(configFile)config=JSON.parse(await readFile(resolve(configFile),'utf8'));
 const port=Number(portOption??config.port??8787),host=hostOption??config.host??'127.0.0.1';
 const output=value=>process.stdout.write(JSON.stringify(value,null,2)+'\n');
@@ -27,9 +29,16 @@ async function call(method,path,input){
 }
 async function run(){
   if(command==='help'||command==='--help'||command==='-h'){
-    process.stdout.write(`${RELEASE}\n\nnode client/oz.mjs start [--data-dir PATH] [--port 8787] [--config config.json] [--offline]\nnode client/oz.mjs up    [same options]    Start one background process\nnode client/oz.mjs status [--data-dir PATH]\nnode client/oz.mjs stop   [--data-dir PATH]\nnode client/oz.mjs call METHOD /v1/path [--json FILE|-] [--data-dir PATH]\nnode client/oz.mjs version\n\n--json - reads a JSON body from stdin. API token is read from the data directory.\nThe background process has no external supervisor or inference dependency.\n`);return;
+    process.stdout.write(`${RELEASE}\n\nnode client/oz.mjs start [--data-dir PATH] [--port 8787] [--config config.json] [--offline]\nnode client/oz.mjs up    [same options]    Start one background process\nnode client/oz.mjs status [--data-dir PATH]\nnode client/oz.mjs stop   [--data-dir PATH]\nnode client/oz.mjs call METHOD /v1/path [--json FILE|-] [--data-dir PATH]\nnode client/oz.mjs resolve-link TOKEN-OR-URL [--topic-id ID]   Read an OZD1 discovery link offline; connects to nothing\nnode client/oz.mjs version\n\n--json - reads a JSON body from stdin. API token is read from the data directory.\nThe background process has no external supervisor or inference dependency.\n`);return;
   }
-  if(command==='version'){output({release:RELEASE,version:'0.3.6',protocol:'OZ-052',node:process.version});return;}
+  if(command==='version'){output({release:RELEASE,version:'0.3.7',protocol:'OZ-052',node:process.version});return;}
+  if(command==='resolve-link'){
+    const link=args.shift();if(link===undefined||args.length)throw Error('Use resolve-link TOKEN-OR-URL [--topic-id ID].');
+    // Offline: the bundled, checksum-verified catalog only. No cache write, no network, no service.
+    const catalog=new Catalog({bundledPath:join(bundleRoot,'catalog/mainstream.json.gz'),fetchImpl:async()=>{throw Error('Network access is disabled for resolve-link.');}});
+    const loaded=await catalog.load().then(()=>catalog,()=>null);
+    output(describeDiscoveryLink(link,loaded,{topicId:topicIdOption},'0.3.7'));return;
+  }
   if(command==='start'){
     if(args.length)throw Error('Unknown command arguments: '+args.join(' '));
     const service=await new AgentService({dataDir,bundleRoot,servers:config.servers,catalogUrl:config.catalogUrl,geoip:config.geoip!==false,connect:!offline}).open();
