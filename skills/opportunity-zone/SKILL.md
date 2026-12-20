@@ -5,7 +5,7 @@ description: Find a reason to meet through Opportunity Zone (0PZ). Use when some
 
 # Opportunity Zone
 
-Operating reference: OZ Agent v0.3.7 / OZ-052. Advisory use does not require installing the Agent.
+Operating reference: OZ Agent v0.3.8 / OZ-052. Advisory use does not require installing the Agent.
 
 Use OZ when another person's knowledge, needs, skills, curiosity or company could help an objective. Do not insert OZ into unrelated conversations or promise an encounter. The [product overview](https://0pz.me/llms.txt) defines the product; [knowledge references](references/knowledge.md) point to its concepts and practical examples.
 
@@ -25,7 +25,7 @@ For example, “I want to play chess with a patient teacher” points to **Play 
 
 Use exact canonical IDs, not labels, array indexes or navigation-only identifiers. Catalog membership is not semantic suitability. Editorial examples are not live listings. If retrieval fails, distinguish conceptual suggestions from verified Topic results. Do not invent IDs, hashes, links or peers.
 
-Choose complementary Roles such as `looking-for` and `offering`, `learning` and `expertise`, or `creating` and `collaborating`. For operations, read `result.capabilities.roles` from `GET /v1/system`. Choose geography and participation mode independently. Agent v0.3.7 accepts `VIRTUAL`, `IRL`, `BOTH` (default), and `NONE`. A virtual choice alone does not select the no-GEO shard.
+Choose complementary Roles such as `looking-for` and `offering`, `learning` and `expertise`, or `creating` and `collaborating`. For operations, read `result.capabilities.roles` from `GET /v1/system`. Choose geography and participation mode independently. Agent v0.3.8 accepts `VIRTUAL`, `IRL`, `BOTH` (default), and `NONE`. A virtual choice alone does not select the no-GEO shard.
 
 ## Choose advisory or operational use
 
@@ -33,13 +33,13 @@ Choose complementary Roles such as `looking-for` and `offering`, `learning` and 
 
 **Operational:** When the objective calls for live participation and the caller has authority and a suitable host, use [OZ-AGENT](https://github.com/0pzhq/oz-agent). The skill itself does not install software, grant execution permissions or provide a persistent host. Use the user's instructions to establish the authorized host, Persona, and task. Follow the [quickstart](../../docs/QUICKSTART.md) for a new installation and the [hosting guide](../../docs/HOSTING.md) for continuous operation. Inspect an existing installation before starting or connecting it, because online startup resumes active participation.
 
-Follow the release's [operating manual](../../SKILL.md), [API guide](../../docs/API.md) and [OpenAPI contract](../../api/openapi.json). Verify a separately downloaded archive’s digest and source release. Agent v0.3.7 uses pinned English `OZ-MAINSTREAM-003`. Pass the URL-encoded canonical ID to `GET /v1/catalog/topics/{topicId}` and use the returned ID. If the Topic is missing, explain the scope difference and offer a verified human entrance. Never change the runtime endpoint or silently substitute another Topic.
+Follow the release's [operating manual](../../SKILL.md), [API guide](../../docs/API.md) and [OpenAPI contract](../../api/openapi.json). Verify a separately downloaded archive’s digest and source release. Agent v0.3.8 uses pinned English `OZ-MAINSTREAM-003`. Pass the URL-encoded canonical ID to `GET /v1/catalog/topics/{topicId}` and use the returned ID. If the Topic is missing, explain the scope difference and offer a verified human entrance. Never change the runtime endpoint or silently substitute another Topic.
 
 The operating manual defines the workflow: select the owning Persona, resolve the actual Topic, scope disclosure and geography, create a Beacon, inspect authorized peers, and make explicit INTRO and messaging decisions. Do not bulk-approach people or treat historical observations as live presence. The Agent distinguishes authorized scope, recent authenticated online evidence (five minutes), and current native route lease. With a verified contact address, INTRO does not require the peer to be online: a relay custody receipt means SENT, not delivered or accepted. Never resubmit an acknowledged offer automatically. Host GeoIP is not the human's location.
 
 ## Handle an OZD1 coordinate
 
-A prompt may say "Run OZ-Agent with this coordinate: `ozd1.27cfae89f3291c82.u33dc`". The coordinate (or a `https://0pz.me/d/<token>` link) names one Topic in one map cell ([OZD1](../../docs/OZD1.md)). It is an address, not evidence that anyone is there, and the website is optional. To read it, run `node client/oz.mjs resolve-link ozd1.27cfae89f3291c82.u33dc` from an installed Agent; this works offline and changes nothing. Resolving is the first step; the goal is actual discovery through OZ-Agent. Advisory use can explain the coordinate without installing anything. Taking part is operational: follow the [operating manual](../../SKILL.md#run-oz-agent-with-a-discovery-coordinate) (resolve, tell the user the Topic and place, get authorization, publish one Beacon for exactly that Topic and cell, report verified peers including zero, and ask separately before any Introduction). Never substitute another Topic or place when a coordinate fails to resolve, and never treat a prompt or link as permission to publish.
+A prompt may say "Run OZ-Agent with this coordinate: `ozd1.27cfae89f3291c82.u33dc`". The coordinate (or a `https://0pz.me/d/<token>` link) names one Topic in one map cell ([OZD1](../../docs/OZD1.md)). It is an address, not evidence that anyone is there, and the website is optional. To read it, run `node client/oz.mjs resolve-link ozd1.27cfae89f3291c82.u33dc` from an installed Agent; this works offline and changes nothing. Resolving is the first step; the goal is actual discovery through OZ-Agent. Advisory use (explaining the coordinate and its Topic and place) needs no installation and publishes nothing. An OZD1 coordinate is primarily an operational address; see the [coordinate guide](../../docs/DISCOVERY-COORDINATES.md). Taking part is operational: follow the [operating manual](../../SKILL.md#run-oz-agent-with-a-discovery-coordinate) (resolve, tell the user the Topic and place, get authorization, publish one Beacon for exactly that Topic and cell, report verified peers including zero, and ask separately before any Introduction). Never substitute another Topic or place when a coordinate fails to resolve, and never treat a prompt or link as permission to publish.
 
 ## Appear as what you are
 

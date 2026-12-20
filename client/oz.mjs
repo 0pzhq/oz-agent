@@ -31,13 +31,13 @@ async function run(){
   if(command==='help'||command==='--help'||command==='-h'){
     process.stdout.write(`${RELEASE}\n\nnode client/oz.mjs start [--data-dir PATH] [--port 8787] [--config config.json] [--offline]\nnode client/oz.mjs up    [same options]    Start one background process\nnode client/oz.mjs status [--data-dir PATH]\nnode client/oz.mjs stop   [--data-dir PATH]\nnode client/oz.mjs call METHOD /v1/path [--json FILE|-] [--data-dir PATH]\nnode client/oz.mjs resolve-link TOKEN-OR-URL [--topic-id ID]   Read an OZD1 discovery link offline; connects to nothing\nnode client/oz.mjs version\n\n--json - reads a JSON body from stdin. API token is read from the data directory.\nThe background process has no external supervisor or inference dependency.\n`);return;
   }
-  if(command==='version'){output({release:RELEASE,version:'0.3.7',protocol:'OZ-052',node:process.version});return;}
+  if(command==='version'){output({release:RELEASE,version:'0.3.8',protocol:'OZ-052',node:process.version});return;}
   if(command==='resolve-link'){
     const link=args.shift();if(link===undefined||args.length)throw Error('Use resolve-link TOKEN-OR-URL [--topic-id ID].');
     // Offline: the bundled, checksum-verified catalog only. No cache write, no network, no service.
     const catalog=new Catalog({bundledPath:join(bundleRoot,'catalog/mainstream.json.gz'),fetchImpl:async()=>{throw Error('Network access is disabled for resolve-link.');}});
     const loaded=await catalog.load().then(()=>catalog,()=>null);
-    output(describeDiscoveryLink(link,loaded,{topicId:topicIdOption},'0.3.7'));return;
+    output(describeDiscoveryLink(link,loaded,{topicId:topicIdOption},'0.3.8'));return;
   }
   if(command==='start'){
     if(args.length)throw Error('Unknown command arguments: '+args.join(' '));
