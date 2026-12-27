@@ -76,6 +76,8 @@ The default service uses the endpoint definitions in [config.example.json](../co
 
 When automatic geography is enabled, GeoIP describes the host's network egress. Choose explicit coordinates for participation in another area. Existing automatic Pins are persistent; moving the process does not continuously recalculate its geographic plan.
 
+Clock calibration uses the broker’s admission response and HTTPS health endpoint. Keep both available through the configured proxy. A long-running service refreshes samples before their ten-minute limit. If `clock.state` reports `stale` or `uncertain`, check connectivity and host clock changes.
+
 ## Observe the service
 
 Check both local process health and network state:
@@ -104,7 +106,7 @@ Persona export/import offers a portable encrypted backup of one Persona through 
 4. Replace application files with the new release, or run its installer into the existing application directory.
 5. Inspect the release version and start it with the same state directory. Read local health, network state, and Beacon coverage.
 
-v0.3.8 retains the OZ-AGENT-003 state/backup family, OZ-052 and MAINSTREAM-003. Verify the CLI and `/v1/system` both report 0.3.8. The new process begins its own announcement phase clock; reconnects do not restart that clock. Do not replace identities or resubmit INTROs already acknowledged into custody.
+v0.4.0 retains the OZ-AGENT-003 state/backup family, OZ-052 and MAINSTREAM-003. Verify the CLI and `/v1/system` both report 0.4.0. The new process begins its own announcement phase clock; reconnects do not restart that clock. Do not replace identities or resubmit INTROs already acknowledged into custody.
 
 Keep the previous application and the pre-upgrade state backup until the upgrade is complete. If an older application is incompatible with migrated state, restore the corresponding pre-upgrade backup while all service processes are stopped. Do not overlay old state onto a running installation.
 

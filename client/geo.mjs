@@ -1,6 +1,6 @@
 /**
  * OZ geographic routing. The caller supplies the area; no device location is used.
- * Routing mirrors OZ-CLIENT-076 assets/index.js $t: prefixes 3 through precision.
+ * OZD1 uses only physical prefixes 3 through precision. Other scopes are explicit.
  */
 const ALPHABET = '0123456789bcdefghjkmnpqrstuvwxyz';
 const HASH = /^[0123456789bcdefghjkmnpqrstuvwxyz]{3,6}$/;
@@ -105,11 +105,46 @@ export function autoGeography(pins=[]) {
   const geohashes=validPins(pins)?pins.map(p=>p.geohash):[NO_GEO];
   return {geoMode:'auto',latitude:null,longitude:null,precision:geohashes[0]===NO_GEO?5:3,geohash:geohashes[0],geohashes};
 }
+// A semantic Pin is its own namespace. It never implicitly grants the physical
+// route of its anchor cell. Short scout prefixes are not OZD1 coordinates.
+const physical = /^\/oz\/geohash\/([0-9bcdefghjkmnpqrstuvwxyz]{1,6}|_)(?:\/([a-f0-9]{16}))?$/;
+const semanticRoute = /^\/oz\/semantic\/([0-9bcdefghjkmnpqrstuvwxyz]{3})\/([a-f0-9]{32})(?:\/([a-f0-9]{16}))?$/;
+export function parseRoute(path) {
+  if(typeof path!=='string')return;
+  const geo=physical.exec(path);
+  if(geo)return {base:'/oz/geohash/'+geo[1],cell:geo[1],prefix:geo[1],topicHash:geo[2],semanticId:undefined};
+  const sem=semanticRoute.exec(path);
+  if(!sem)return;
+  const prefix=sem[1]+'/'+sem[2];
+  return {base:'/oz/semantic/'+prefix,cell:sem[1],prefix,topicHash:sem[3],semanticId:sem[2]};
+}
+export function routeForPrefix(prefix) {
+  if(typeof prefix!=='string')return '';
+  const route=parseRoute((prefix.includes('/')?'/oz/semantic/':'/oz/geohash/')+prefix);
+  return route&&!route.topicHash?route.base:'';
+}
 export function geographyFor(input,pins=[],old) {
   const keys=['latitude','longitude','precision'];
   const hasCoordinates=keys.some(k=>Object.hasOwn(input,k));
   const mode=input.geoMode===undefined?(hasCoordinates?'explicit':old?.geoMode??(old?'explicit':'auto')):input.geoMode;
-  if(!['explicit','auto','none'].includes(mode))throw invalid('geoMode must be explicit, auto or none.');
+  if(!['explicit','auto','none','semantic','scout'].includes(mode))throw invalid('Unsupported geoMode.');
+  if((mode!=='semantic'&&Object.hasOwn(input,'semantic'))||(mode!=='scout'&&Object.hasOwn(input,'scout')))
+    throw invalid('The Pin must match the explicit geography mode.');
+  if(mode==='semantic'||mode==='scout'){
+    if(hasCoordinates)throw invalid('Pin routes cannot include coordinates or precision.');
+    if(mode==='scout'){
+      const scout=Object.hasOwn(input,'scout')?input.scout:old?.scout;
+      if(typeof scout!=='string'||!/^(?:[0-9bcdefghjkmnpqrstuvwxyz]{1,2}|_)$/.test(scout))
+        throw invalid('Specify one or two GeoHash digits, or _ for world.');
+      return {geoMode:mode,scout,geohash:scout,precision:scout==='_'?0:scout.length,latitude:null,longitude:null};
+    }
+    const pin=Object.hasOwn(input,'semantic')?input.semantic:old?.semantic;
+    if(!pin||!['region','city','metro'].includes(pin.type)||typeof pin.identity!=='string'||!(/^[a-f0-9]{32}$/).test(pin.identity)||
+       !Array.isArray(pin.cells)||!pin.cells.length||pin.cells.length>4||new Set(pin.cells).size!==pin.cells.length||
+       !pin.cells.every(cell=>typeof cell==='string'&&cell.length===3&&HASH.test(cell))||Object.keys(pin).length!==3)
+      throw invalid('Specify a semantic Pin type, a 32-hex identity and one to four distinct three-digit cells.');
+    return {geoMode:mode,semantic:structuredClone(pin),geohash:pin.cells[0],precision:3,latitude:null,longitude:null};
+  }
   if(mode!=='explicit'){
     if(hasCoordinates)throw invalid('Coordinates and precision are only allowed for explicit geography.');
     return mode==='auto'?autoGeography(pins):{geoMode:'none',latitude:null,longitude:null,precision:5,geohash:NO_GEO,geohashes:[NO_GEO]};
@@ -119,6 +154,8 @@ export function geographyFor(input,pins=[],old) {
 }
 export function beaconPaths(row) {
   const mode=row.geoMode??'explicit';
+  if(mode==='semantic')return row.semantic.cells.map(cell=>'/oz/semantic/'+cell+'/'+row.semantic.identity+'/'+row.topic.hash);
+  if(mode==='scout')return ['/oz/geohash/'+row.scout+'/'+row.topic.hash];
   if(mode==='none'||mode==='auto'&&row.geohash===NO_GEO)return [reservedPath(row.topic.hash)];
   if(mode==='auto')return [...new Set(row.geohashes.flatMap(hash=>paths(hash,row.topic.hash)))];
   // Legacy 001 physical coordinates in the now-reserved cell cannot leak into the special shard.
@@ -126,6 +163,8 @@ export function beaconPaths(row) {
 }
 export function geographyView(row) {
   if(!row.geoMode||row.geoMode==='explicit')return decode(row.geohash);
+  if(row.geoMode==='semantic'||row.geoMode==='scout')return {mode:row.geoMode,precision:row.precision,geohash:row.geohash,
+    [row.geoMode]:structuredClone(row[row.geoMode]),center:null,bounds:null};
   if(row.geohash===NO_GEO)return {mode:row.geoMode,reserved:true,geohash:NO_GEO,precision:5,geohashes:[NO_GEO],center:null,bounds:null};
   return {mode:'auto',reserved:false,geohash:row.geohash,precision:3,geohashes:[...row.geohashes],cells:row.geohashes.map(decode),center:null,bounds:null};
 }

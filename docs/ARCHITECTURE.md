@@ -14,6 +14,10 @@ The native runtime uses OZ-052 and the canonical MAINSTREAM catalog. Source orig
 | `src/geo.mjs` | Explicit routes, isolated reserved shard, four adjacent Pins and Beacon routing. |
 | `src/geoip.mjs` | Connection-directed GEO-IP request, reply validation, bounded bootstrap and durable plan. |
 | `src/discovery.mjs` | Own Beacon intent, disclosure revisions, signed renewals, withdrawal work, exact subscription leases, verified peer observations, and their current authorization. |
+| `src/discovery-traffic.mjs`, `src/announcement-traffic.mjs` | Schedule route-specific HELLO, collective Topic batches and renewals. |
+| `src/people.mjs`, `src/persona-record.mjs` | Verify signed area profiles and art, and publish only reviewed grouped membership revisions. |
+| `src/room.mjs` | Sign, validate and deduplicate public Topic lines and reactions in memory. |
+| `src/protocol-clock.mjs` | Calibrate signed network time while keeping local timers independent. |
 | `src/transport.mjs` | Obtain fresh admission credentials, connect MQTT over WSS, own connection generations, reconcile exact subscriptions, and expose acknowledgement/connection status. |
 | `src/memory.mjs` | Adapt the existing network-memory controller to the native transport; deliver historical rows for full signature and scope verification. |
 | `src/private.mjs`, `src/private-codec.mjs` | Own directed identities, consent-driven INTRO, private conversations, delivery state, durable outbox, recovery, and custody cleanup. |
@@ -60,13 +64,19 @@ Beacon mutation is serialized. The new intent is saved before publication is all
 
 Changing geography records withdrawal work for the old routes. Removing a Beacon durably sets `intended: false`, releases its discovery leases, and preserves pending withdrawal work across offline periods and restart. Reconnection retries withdrawals without turning that Beacon active again. Shared routes use independently owned leases, so removing one Persona's Beacon preserves another Persona's subscription.
 
-Publications use the extracted participation codec and a 45-second signed native lease. Independent exact-route (15-second base) and geographic-route (30-second base) clocks follow BOOTING for the first three minutes, SYNCHING for seven more minutes, and NORMAL thereafter. Renewal intervals use the Client's 1×/2×/3× pacing, jitter and native lease cap. A reconnect does not restart the process clock. Before advertising an address, the private client waits for its QoS 1 mailbox grant; sender reply inbox preparation is also retained. Beacon coverage is tracked per server, route, lease and connection. QoS 0 is transport submission, not a remote receipt.
+The first connection starts a monotonic announcement clock. BOOTING lasts three minutes and SYNCHING another seven. NORMAL follows. The base intervals are 15 seconds for exact participation and 30 seconds for geographic batches. The 1×/2×/3× cadence uses jitter, a silence adjustment and a renewal cap below the signed 90-second lease. A reconnect keeps the process clock. Receivers enforce the signed expiry and a 180-second maximum.
 
-### Complete signed presence and legacy approach proofs
+### Traffic and forwarding
 
-Native participation events include the existing signed OZ-052 inline `intro` address; the physical base route wraps that same signed record with `oz-topic-presence-1`. No separate outgoing `oz-approach-1` packet is needed. Incoming legacy approach proofs and wrappers remain readable. Geographic wrappers have an independently signed expiry and preserve the inner signature; exact-route authorization and epoch checks remain mandatory. Explicit withdrawals are sent to both existing audiences where geographic routing applies.
+Exact Topic participation includes a signed inline INTRO address. The client waits for the mailbox subscription before announcing that address. Discovery, private delivery and memory traffic use non-retained QoS 0. A matching echo on a current acknowledged subscription supplies forwarding evidence. Private delivery requires the recipient’s authenticated receipt. Pending withdrawals keep separate per-broker confirmation and can borrow a temporary subscription for verification.
 
-The Agent accepts signed participant leases up to 90 seconds on both exact and wrapped routes. It retains the sender’s expiry. The 45-second outgoing lease and the renewal intervals are distinct. Spot descriptors, Spot membership and the independently scheduled owned-Spot publisher are not exposed by this Agent.
+Geographic bases carry deduplicated anonymous arrays of Topic IDs, bounded to 8,192 bytes. A recent remote batch suppresses a repeat only on the same route and broker. A one-byte HELLO on a quiet, acknowledged route can request a fresh announcement. Listeners are optional and yield capacity to required subscriptions. Legacy signed geographic wrappers and approach proofs remain readable, and the agent sends legacy withdrawals for migrated state. A semantic Pin has its own namespace. A VIRTUAL scout uses only its explicit prefix and never resumes after restart.
+
+Signed Persona records use a dedicated identity and a separate public opt-in. Each geographic route carries only its selected grouped memberships. Signed art references bind to that identity, route and sequence. People records are remembered for 20 minutes in process memory, subject to the observing Persona’s remaining route authority. Topic room packets stay on member routes and are discarded on membership change or restart.
+
+### Session and time
+
+The transport restores subscriptions in priority batches of up to 48 and retries individual refused grants. PING responses verify liveness. Fresh admission, distinct connection generations and checks around asynchronous work keep stale packets and callbacks out of the new session. The client samples checked HTTPS admission dates or broker health replies, discards long round trips, and advances signed time using a monotonic clock. A stale sample or detected wall clock jump pauses time-sensitive operations until resynchronization.
 
 ## Peer memory and authorization
 
@@ -86,7 +96,7 @@ The installation admission key, individual Beacon signing identities, Persona pr
 
 The caller supplies a Beacon's public participation fields explicitly. Saving Persona attributes does not silently project them onto all Beacons. The existing presentation grouping proof is included only when grouping is enabled and that Beacon publishes a name. An anonymous INTRO card has no name; a Persona card explicitly names its owning Persona and chooses the fields to disclose.
 
-INTRO retains the existing `key`, `token`, and `revision` origin contract. The recipient checks that those values still refer to its active Beacon and the addressed signing identity. The implementation does not add incompatible origin fields to the wire format. INTRO is an asynchronous direct relay deposit, not a live mailbox publication. Once the relay acknowledges custody, the existing API delivery value `in-custody` represents Client SENT; the durable outbox entry correlates later receipt without automatic resubmission, even after retention expiry. INTRO pending state has no automatic application expiry. Relay custody expiry, MQTT submission, delivery acknowledgement, acceptance, decline, and cancellation have separate meanings. A decline creates no conversation; messages require an accepted relationship.
+INTRO carries the existing `key`, `token` and `revision` origin. The recipient checks its active Beacon or opt-in profile and addressed signing identity. An encrypted opening line is optional. After a successful custody deposit the sender makes one best-effort live copy. Acknowledged deposits are never automatically repeated. Live and recovered copies share the same event ID. Custody, authenticated delivery, explicit acceptance and decline are separate states. Only an accepted relationship enables private messages and actions.
 
 The native private codec implements the directed P-256/HPKE protocol. Pair endpoints sign and encrypt messages for the recipient; authenticated receipts update the durable delivery state.
 

@@ -283,3 +283,82 @@ test('Persona restore verifies signed peer grouping and recomputes derived peer 
   await assert.rejects(rejected.importPersona(await sealBackup(forged,passphrase),passphrase),error=>error.code==='INVALID_BACKUP');
   assert.equal(rejected.personas().length,0);assert.equal(Object.keys(rejected.store.data.peers).length,0);
 });
+
+test('People disclosure is separate, scoped, contactable and withdrawn on Beacon change',async t=>{
+  const {a,b,alice,bob,beaconA}=await pair(t);
+  const id=beaconA.id,other=await b.createPersona({name:'Other'});
+  assert.equal(a.people.view(alice.id).enabled,false);
+  assert.deepEqual(b.people.list(bob.id),[]);
+  await assert.rejects(a.people.configure(alice.id,{beaconIds:[id],art:{avatar:'https://invalid/'}}),{code:'INVALID_INPUT'});
+  await assert.rejects(a.people.configure(alice.id,{beaconIds:[id,id]}),{code:'INVALID_INPUT'});
+  const profile=await a.people.configure(alice.id,{beaconIds:[id],art:{avatar:'symbol/♜'}});
+  const person=await until(()=>b.people.list(bob.id).find(p=>p.current&&p.art?.avatar==='symbol/♜'),'signed People row');
+  assert.notEqual(person.event.token,beaconA.token);
+  assert.equal(profile.token,person.event.token);
+  assert.equal(person.peerKey,b.discovery.peers(bob.id)[0].peerKey);
+  assert.equal(person.topics[0].key,beaconA.topic.key);
+  assert.deepEqual(b.people.list(other.id),[]);
+  assert.throws(()=>b.contact(other.id,person.id));
+  const request=await b.private.sendIntro(bob.id,b.contact(bob.id,person.id),{presentation:'persona',name:'Bob'},'Chess?');
+  await until(()=>a.private.introductions(alice.id).some(r=>r.id===request.id&&r.text==='Chess?'),'People INTRO');
+  assert.equal(a.private.conversations(alice.id).length,0);
+  await a.discovery.update(id,{grouped:false});
+  assert.equal(a.people.view(alice.id).enabled,false);
+  await until(()=>b.people.list(bob.id).length===0,'all area withdrawals');
+  await assert.rejects(a.people.configure(alice.id,{beaconIds:[id]}),{code:'INVALID_BEACON'});
+});
+
+test('room lines and emoji deduplicate across routes, enforce membership and clear on mutation',async t=>{
+  const {a,b,alice,bob,beaconA,beaconB}=await pair(t);
+  const send=message=>a.rooms.send(alice.id,beaconA.id,message);
+  const read=mark=>b.rooms.read(bob.id,beaconB.id,mark);
+  await assert.rejects(send({text:'♟'.repeat(167)}),{code:'INVALID_ROOM_MESSAGE'});
+  await assert.rejects(send({emoji:'🤝',target:'0'.repeat(64)}),{code:'INVALID_ROOM_TARGET'});
+  await assert.rejects(send({text:'e4',anon:true}));
+  assert.throws(()=>b.rooms.read(alice.id,beaconB.id),{code:'ROOM_UNAVAILABLE'});
+  const msg=await send({text:'1. e4'});assert.equal(msg.sent,3);
+  await send({emoji:'🤝',target:'topic'});await send({emoji:'🤝',target:'topic'});
+  await until(()=>read().lines.length&&read().stream.length,'room delivery');
+  await Promise.allSettled([...b.rooms.tasks]);
+  assert.equal(read().lines.length,1);assert.equal(read().unread,1);
+  assert.equal(read().counts.topic['🤝'],1);
+  assert.equal(read(true).unread,0);
+  assert.equal(a.rooms.read(alice.id,beaconA.id).lines[0].own,true);
+  await b.discovery.update(beaconB.id,{precision:3});
+  assert.equal(read().lines.length,0);
+  await a.discovery.remove(beaconA.id);
+  await assert.rejects(send({text:'too late'}),{code:'ROOM_UNAVAILABLE'});
+});
+
+test('presence identity survives encrypted backup but restore never opts in or widens a Pin',async t=>{
+  const env=await environment(t),a=await env.open('source'),b=await env.open('restored');
+  const p=await a.createPersona({name:'Test'}),password='local test passphrase';
+  const {topicId,participation}=beaconInput(a,p.id);
+  const input={topicId,participation,personaId:p.id,geoMode:'semantic',semantic:{type:'city',identity:'1'.repeat(32),cells:['u33']}};
+  const active=await a.discovery.create(input);
+  const profile=await a.people.configure(p.id,{beaconIds:[active.id]});
+  const backup=await a.exportPersona(p.id,password);
+  await b.importPersona(backup,password);
+  assert.equal(b.people.view(p.id).token,profile.token);
+  assert.equal(b.people.view(p.id).enabled,false);
+  const resumed=await b.resumeBeacon(active.id);
+  assert.deepEqual(resumed.semantic,input.semantic);assert.equal(b.people.view(p.id).enabled,false);
+  const raw=await openBackup(backup,password);
+  raw.presenceIdentity=raw.beacons[0].identity;
+  const duplicate=await sealBackup(raw,password),c=await env.open('invalid');
+  await assert.rejects(c.importPersona(duplicate,password),{code:'INVALID_BACKUP'});
+});
+
+test('world scout requires explicit VIRTUAL participation and never resumes on restart',async t=>{
+  const env=await environment(t),a=await env.open();
+  const p=await a.createPersona({name:'Test'});
+  const {topicId,participation}=beaconInput(a,p.id);
+  const input={topicId,participation,personaId:p.id,geoMode:'scout',scout:'_'};
+  await assert.rejects(a.discovery.create({...input,participation:{mode:'BOTH'}}),{code:'INVALID_PARTICIPATION'});
+  const beacon=await a.discovery.create(input);
+  assert.equal(beacon.coverage[0].paths.length,1);
+  await a.close();
+  const restored=await env.open();
+  assert.deepEqual(restored.discovery.list(),[]);
+  assert.equal(restored.store.data.beacons[beacon.id].intended,false);
+});

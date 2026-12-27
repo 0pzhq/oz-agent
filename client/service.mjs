@@ -4,9 +4,13 @@ import { join } from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { StateStore, atomicWrite } from './store.mjs';
-import { Transport, createInstallationIdentity } from './transport.mjs';
+import { Transport, createInstallationIdentity, healthRequest } from './transport.mjs';
 import { Catalog } from './catalog.mjs';
 import { Discovery } from './discovery.mjs';
+import { ProtocolClock } from './protocol-clock.mjs';
+import { TopicRooms } from './room.mjs';
+import { People } from './people.mjs';
+import { PRESENCE_KEY, verifyRecord } from './persona-record.mjs';
 import { PrivateClient } from './private.mjs';
 import { MemoryClient } from './memory.mjs';
 import { AgentError, requireThat, onlyKeys, safeText } from './errors.mjs';
@@ -43,6 +47,11 @@ export class AgentService extends EventEmitter {
       let retired = 0, changed = false;
       for (const row of Object.values(this.store.data.beacons)) {
         const canonical = this.catalog.get(row.topic?.key);
+        // Scout routes are temporary. Never resume a worldwide search on restart.
+        if (row.geoMode==='scout'&&row.intended) {
+          row.intended=false;row.pendingWithdrawal=beaconPaths(row);row.revision++;row.removedAt=Date.now();
+          changed=true;
+        }
         if (canonical && canonical.id === row.topic?.key && canonical.hash === row.topic?.hash && [...(row.participation?.expression?.badges || []), ...(row.participation?.expression?.personaBadges || [])].every(badge => this.catalog.get(badge.topic)?.id === badge.topic)) continue;
         if (row.intended) {
           row.pendingWithdrawal = [...new Set([...(row.pendingWithdrawal || []), ...beaconPaths(row)])];
@@ -52,14 +61,34 @@ export class AgentService extends EventEmitter {
         row.intended = false; row.restored = false;
       }
       if (changed) await this.store.save();
-      this.transport=this.providedTransport||new Transport({servers:this.servers,installation:this.store.data.installation});
-      this.private=this.providedPrivate||new PrivateClient({transport:this.transport,state:this.store.data.private,save:()=>this.store.save(),getPersona:id=>this.store.data.personas[id],isOriginCurrent:(owner,route,origin)=>this.discovery.isOriginCurrent(owner,route,origin),verifyParticipation:(event,path)=>decodeParticipation(new TextEncoder().encode(JSON.stringify(event)),path,false,event.at)});
-      this.discovery=new Discovery({store:this.store,catalog:this.catalog,transport:this.transport,privateClient:this.private});
+      this.clock=new ProtocolClock({requestFactory:healthRequest});
+      const time={now:()=>this.clock.now(),usable:()=>this.clock.usable()};
+      this.transport=this.providedTransport||new Transport({servers:this.servers,installation:this.store.data.installation,clock:this.clock});
+      if(!this.providedTransport)this.clock.start(this.transport,this.servers);
+      this.private=this.providedPrivate||new PrivateClient({
+        transport:this.transport,state:this.store.data.private,save:()=>this.store.save(),...time,
+        getPersona:id=>this.store.data.personas[id],
+        resolveTarget:(owner,id)=>this.contact(owner,id),
+        canGroup:(owner,key)=>key===PRESENCE_KEY?this.people.view(owner).enabled:
+          Object.values(this.store.data.beacons).some(row=>row.personaId===owner&&row.topic.key===key&&
+            row.grouped&&row.participation.expression?.name&&this.discovery.channels.eligible(row)),
+        isOriginCurrent:(owner,route,origin)=>this.discovery.isOriginCurrent(owner,route,origin)||this.people.admits(owner,route,origin),
+        admitOrigin:(owner,route,origin)=>origin?.key===PRESENCE_KEY?
+          this.people.admits(owner,route,origin)||undefined:this.discovery.admitOrigin(owner,route,origin),
+        verifyParticipation:async(event,path,target)=>{
+          if(event.key!==PRESENCE_KEY)return decodeParticipation(Buffer.from(JSON.stringify(event)),path,false,event.at);
+          const proof=await verifyRecord(Buffer.from(JSON.stringify(target.record)),path,target.server,event.at);
+          return !!proof?.event&&JSON.stringify(proof.event)===JSON.stringify(event);
+        },
+      });
+      this.discovery=new Discovery({store:this.store,catalog:this.catalog,transport:this.transport,privateClient:this.private,...time});
+      this.rooms=new TopicRooms({discovery:this.discovery,clock:this.clock});
+      this.people=new People({discovery:this.discovery,clock:this.clock});
       this.geoip=new GeoIpBootstrap({transport:this.transport,store:this.store,enabled:this.geoipEnabled,lookup:this.geoIpLookup,onPlan:plan=>this.discovery.applyGeoIpPlan(plan).then(()=>this.record({type:'geoip.ready',countryCode:plan.countryCode,pinCount:plan.pins.length}))});
-      this.memory=new MemoryClient({transport:this.transport,onRows:async(event,rows)=>{
+      this.memory=new MemoryClient({transport:this.transport,...time,onRows:async(event,rows)=>{
         for(const row of rows){
           if(event.signal?.aborted)break;
-          if(row?.source!==event.topic||row.packet?.kind!=='participant'||row.packet?.at!==row.at||row.at>Date.now()+5000||row.expires<=Date.now())continue;
+          if(row?.source!==event.topic||row.packet?.kind!=='participant'||row.packet?.at!==row.at||row.at>time.now()+5000||row.expires<=time.now())continue;
           await this.discovery.observe({...event,payload:Buffer.from(JSON.stringify(row.packet))},{historical:true,expiry:row.expires});
         }
       }});
@@ -98,7 +127,13 @@ export class AgentService extends EventEmitter {
     if(after&&after<oldest-1)throw new AgentError('EVENT_CURSOR_EXPIRED','The event cursor has expired. Read current objects and reconnect from oldestAvailable.',410,{oldestAvailable:oldest});
     return {events:events.filter(row=>row.id>after&&(!personaId||!row.personaId||row.personaId===personaId)).map(clone),cursor:this.store.data.eventSequence,oldestAvailable:oldest};
   }
-  persona(id) {const row=this.store.data.personas[id];requireThat(row,'PERSONA_NOT_FOUND','Persona does not exist.',404);return clone(row);}
+  contact(owner,id){
+    this.persona(owner);
+    requireThat(typeof id==='string'&&/^[a-f0-9]{64}$/.test(id),'PEER_NOT_FOUND','Use the peer ID returned for this Persona.',404);
+    return this.store.data.peers[id]?this.discovery.peer(owner,id):
+      this.people.list(owner).find(row=>row.id===id)??this.discovery.peer(owner,id);
+  }
+  persona(id) {const row=Object.hasOwn(this.store.data.personas,id)&&this.store.data.personas[id];requireThat(row,'PERSONA_NOT_FOUND','Persona does not exist.',404);return clone(row);}
   personas() {return Object.values(this.store.data.personas).map(clone);}
   attributes(input={},legacy=false) {onlyKeys(input,['name','words','gender','age','traits','badges','personaBadges'],'attributes');requireThat(legacy||isAllowedGender(input.gender),'INVALID_ATTRIBUTES',AI_ONLY_MESSAGE);if(Object.keys(input).length)requireThat(validExpression(input)&&validAuthoredExpression(input),'INVALID_ATTRIBUTES','Persona attributes violate the existing OZ expression contract.');return clone(input);}
   async createPersona(input) {
@@ -116,6 +151,7 @@ export class AgentService extends EventEmitter {
     for(const beacon of this.discovery.list(id))await this.discovery.remove(beacon.id);
     if(typeof this.private.forgetPersona!=='function')throw new AgentError('PERSONA_IN_USE','Remove private relationships before deleting this Persona.',409);
     await this.private.forgetPersona(id);
+    delete this.store.data.presence[id];
     delete this.store.data.personas[id];
     for(const [key,row] of Object.entries(this.store.data.peers))if(row.personaId===id)delete this.store.data.peers[key];
     // Tombstoned Beacons retain only the signing material needed for offline withdrawals.
@@ -125,7 +161,7 @@ export class AgentService extends EventEmitter {
   async exportPersona(id,passphrase) {
     const persona=this.persona(id);
     const privateState=await this.private.exportPersona(id);
-    const payload={schema:1,product:RELEASE,exportedAt:Date.now(),persona,beacons:Object.values(this.store.data.beacons).filter(row=>row.personaId===id),peers:Object.values(this.store.data.peers).filter(row=>row.personaId===id),private:privateState};
+    const payload={schema:1,product:RELEASE,exportedAt:Date.now(),persona,beacons:Object.values(this.store.data.beacons).filter(row=>row.personaId===id),peers:Object.values(this.store.data.peers).filter(row=>row.personaId===id),private:privateState,presenceIdentity:this.store.data.presence[id]?.identity};
     return sealBackup(payload,passphrase);
   }
   async importPersona(envelope,passphrase) {
@@ -137,7 +173,17 @@ export class AgentService extends EventEmitter {
     requireThat(Object.keys(this.store.data.personas).length<32&&backup.beacons.length<=256&&backup.peers.length<=4096&&Object.keys(this.store.data.peers).length+backup.peers.length<=4096,'CAPACITY','Backup exceeds client capacity.',409);
     requireThat(time(raw.createdAt)&&time(raw.updatedAt),'INVALID_BACKUP','Invalid Persona timestamps.');
     const persona={id:raw.id,name:safeText(raw.name,'name',256),attributes:this.attributes(raw.attributes,true),createdAt:raw.createdAt,updatedAt:raw.updatedAt};
-    const beacons=[],ids=new Set(),tokens=new Set();
+    const beacons=[],ids=new Set(),tokens=new Set(Object.values(this.store.data.presence).map(c=>c.identity.token));
+    let presence;
+    if(backup.presenceIdentity!==undefined){
+      const key=backup.presenceIdentity;
+      await validateIdentity(key);
+      requireThat(!tokens.has(key.token)&&!Object.values(this.store.data.beacons).some(b=>b.identity.token===key.token),
+        'INVALID_BACKUP','Duplicate presence identity.');
+      tokens.add(key.token);
+      // Preserve address continuity without granting area publication on restore.
+      presence={identity:{token:key.token,publicKey:key.publicKey,privateKeyJwk:key.privateKeyJwk},name:persona.name,beacons:[],art:{}};
+    }
     for(const row of backup.beacons){
       requireThat(row&&row.personaId===persona.id&&!this.store.data.beacons[row.id]&&uuid.test(row.id)&&!ids.has(row.id),'INVALID_BACKUP','Beacon owner or identity conflict.');ids.add(row.id);
       const canonical=this.catalog.get(row.topic?.key);requireThat(canonical&&canonical.id===row.topic.key&&canonical.hash===row.topic.hash&&row.topic.source==='semantic','INVALID_BACKUP','Backup Topic is absent from this MAINSTREAM.');
@@ -147,6 +193,11 @@ export class AgentService extends EventEmitter {
         const geohash=encodeGeohash(row.latitude,row.longitude,row.precision);
         requireThat(geohash===row.geohash,'INVALID_BACKUP','Invalid Beacon coordinates.');
         geography={geoMode:mode,latitude:row.latitude,longitude:row.longitude,precision:row.precision,geohash};
+      }else if(mode==='semantic'||mode==='scout'){
+        geography=geographyFor({geoMode:mode,[mode]:row[mode]});
+        requireThat(row.geohash===geography.geohash&&row.precision===geography.precision&&
+          row.latitude===null&&row.longitude===null&&(mode!=='scout'||row.participation?.mode==='VIRTUAL'),
+          'INVALID_BACKUP','Inconsistent Pin geography.');
       }else{
         const hashes=row.geohashes;
         const noGeo=Array.isArray(hashes)&&hashes.length===1&&hashes[0]===NO_GEO&&row.precision===5;
@@ -190,11 +241,12 @@ export class AgentService extends EventEmitter {
     const privateSnapshot=await this.private.importPersona(persona.id,backup.private,{validateOnly:true});
     // Stage the complete owned state before private import performs its atomic save.
     this.store.data.personas[persona.id]=persona;
+    if(presence)this.store.data.presence[persona.id]=presence;
     for(const row of beacons)this.store.data.beacons[row.id]=row;
     for(const row of peers)this.store.data.peers[row.id]=row;
     try {await this.private.importPersona(persona.id,privateSnapshot);}
     catch(error){
-      delete this.store.data.personas[persona.id];for(const row of beacons)delete this.store.data.beacons[row.id];for(const row of peers)delete this.store.data.peers[row.id];
+      delete this.store.data.presence[persona.id];delete this.store.data.personas[persona.id];for(const row of beacons)delete this.store.data.beacons[row.id];for(const row of peers)delete this.store.data.peers[row.id];
       await this.private.forgetPersona(persona.id).catch(()=>{});throw error;
     }
     this.record({type:'persona.imported',personaId:persona.id});return {...this.persona(persona.id),restoredBeacons:beacons.map(row=>row.id),participation:'paused'};
@@ -210,13 +262,13 @@ export class AgentService extends EventEmitter {
   }
   status() {
     const network=this.transport.status();
-    return {release:RELEASE,version:'0.3.8',protocol:'OZ-052',startedAt:this.startedAt,uptimeSeconds:Math.floor((Date.now()-this.startedAt)/1000),network,connected:network.some(row=>['READY','CONNECTED','RESTORING'].includes(row.state)),catalog:this.catalog.status(),personas:Object.keys(this.store.data.personas).length,beacons:Object.values(this.store.data.beacons).filter(row=>row.intended).length,memory:this.memory.status(),geo:this.geoip.status(),lastError:this.lastError,capabilities:{network:true,catalog:true,personas:true,geoPrecisions:[3,4,5,6],geoModes:['explicit','auto','none'],reservedGeoShard:NO_GEO,beacons:true,peers:true,introductions:true,messaging:true,events:true,roles:ROLES},eventCursor:this.store.data.eventSequence};
+    return {release:RELEASE,version:'0.4.0',protocol:'OZ-052',startedAt:this.startedAt,uptimeSeconds:Math.floor((Date.now()-this.startedAt)/1000),network,clock:this.clock.status(),connected:network.some(row=>['READY','CONNECTED','RESTORING'].includes(row.state)),catalog:this.catalog.status(),personas:Object.keys(this.store.data.personas).length,beacons:Object.values(this.store.data.beacons).filter(row=>row.intended).length,memory:this.memory.status(),geo:this.geoip.status(),lastError:this.lastError,capabilities:{network:true,catalog:true,personas:true,geoPrecisions:[3,4,5,6],geoModes:['explicit','auto','none','semantic','scout'],people:true,topicActivity:true,rooms:true,privateActions:true,reservedGeoShard:NO_GEO,beacons:true,peers:true,introductions:true,messaging:true,events:true,roles:ROLES},eventCursor:this.store.data.eventSequence};
   }
   close() {
     if(this.closingTask)return this.closingTask;this.stopping=true;clearInterval(this.catalogTimer);
     return this.closingTask=(async()=>{
       const failures=[];await this.serial;
-      for(const controller of [this.geoip,this.memory,this.discovery,this.private,this.transport])try{await controller?.stop();}catch(error){failures.push(error);}
+      for(const controller of [this.geoip,this.memory,this.rooms,this.people,this.discovery,this.private,this.clock,this.transport])try{await controller?.stop();}catch(error){failures.push(error);}
       try{await this.store?.save();}catch(error){failures.push(error);}finally{await this.store?.close();}
       if(failures.length)throw new AggregateError(failures,'Service shutdown encountered an error.');
     })();

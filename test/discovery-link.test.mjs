@@ -14,6 +14,9 @@ import {serve} from '../src/http.mjs';
 import {parseDiscoveryToken,parseDiscoveryLink,encodeDiscoveryToken,resolveDiscoveryLink,describeDiscoveryLink} from '../src/discovery-link.mjs';
 
 const exec=promisify(execFile);
+// With NODE_USE_ENV_PROXY, Node 22 prints its own experimental proxy warning
+// before the CLI's JSON error. Keep every other diagnostic visible.
+const resolveArgs=(...args)=>['--disable-warning=UNDICI-EHPA','src/cli.mjs','resolve-link',...args];
 const vectors=JSON.parse(await readFile(new URL('./fixtures/ozd1-vectors.json',import.meta.url),'utf8'));
 const hash=id=>createHash('sha256').update(id).digest('hex').slice(0,16);
 const code=(work,expected)=>assert.throws(work,error=>error.code===expected&&Number.isInteger(error.status));
@@ -80,11 +83,11 @@ test('reference Topic resolves in the bundled catalog',async()=>{
 test('CLI resolves offline and reports OZD errors',async()=>{
  const link='https://0pz.me/d/ozd1.27cfae89f3291c82.u33dc';
  const env={...process.env,HTTPS_PROXY:'http://127.0.0.1:9',HTTP_PROXY:'http://127.0.0.1:9',OZ_AGENT_DATA_DIR:join(tmpdir(),'oz-no-such-dir-'+process.pid)};
- const {stdout}=await exec(process.execPath,['src/cli.mjs','resolve-link',link],{env,timeout:20000});
+ const {stdout}=await exec(process.execPath,resolveArgs(link),{env,timeout:20000});
  const result=JSON.parse(stdout);assert.equal(result.topic.id,'oz:od:40040103000000000');assert.equal(result.eligibleForLiveParticipation,true);assert.equal(result.beacon.geoMode,'explicit');
- await assert.rejects(exec(process.execPath,['src/cli.mjs','resolve-link','ozd1.0000000000000000.u33dc'],{env}),error=>error.code===1&&JSON.parse(error.stderr).error==='OZD_UNKNOWN_TOPIC');
- await assert.rejects(exec(process.execPath,['src/cli.mjs','resolve-link','ozd1.0000000000000000.u33dc','--topic-id','oz:od:x'],{env}),error=>JSON.parse(error.stderr).error==='OZD_UNKNOWN_TOPIC');
- await assert.rejects(exec(process.execPath,['src/cli.mjs','resolve-link','ozd2.a.b'],{env}),error=>JSON.parse(error.stderr).error==='OZD_UNSUPPORTED_VERSION');
+ await assert.rejects(exec(process.execPath,resolveArgs('ozd1.0000000000000000.u33dc'),{env}),error=>error.code===1&&JSON.parse(error.stderr).error==='OZD_UNKNOWN_TOPIC');
+ await assert.rejects(exec(process.execPath,resolveArgs('ozd1.0000000000000000.u33dc','--topic-id','oz:od:x'),{env}),error=>JSON.parse(error.stderr).error==='OZD_UNKNOWN_TOPIC');
+ await assert.rejects(exec(process.execPath,resolveArgs('ozd2.a.b'),{env}),error=>JSON.parse(error.stderr).error==='OZD_UNSUPPORTED_VERSION');
 });
 
 test('HTTP route is read-only, authenticated and matches the CLI result',async()=>{
@@ -97,7 +100,7 @@ test('HTTP route is read-only, authenticated and matches the CLI result',async()
   const before=JSON.stringify([service.store.data.beacons,service.store.data.personas]),networkBefore=JSON.stringify(service.transport.status());
   const ok=await get('/v1/discovery-links/resolve?link='+encodeURIComponent(link));
   assert.equal(ok.status,200);
-  const {stdout}=await exec(process.execPath,['src/cli.mjs','resolve-link',link],{timeout:20000});
+  const {stdout}=await exec(process.execPath,resolveArgs(link),{timeout:20000});
   const cli=JSON.parse(stdout);assert.deepEqual({...ok.value.result,compatibility:null},{...cli,compatibility:null});
   assert.equal((await get('/v1/discovery-links/resolve?link=ozd1.0000000000000000.u33dc')).value.error.code,'OZD_UNKNOWN_TOPIC');
   assert.equal((await get('/v1/discovery-links/resolve?link=ozd1.0000000000000000.u33dc')).status,404);
@@ -114,10 +117,10 @@ test('HTTP route is read-only, authenticated and matches the CLI result',async()
 
 test('CLI resolves a RAW coordinate offline and never substitutes context',async()=>{
  const env={...process.env,HTTPS_PROXY:'http://127.0.0.1:9',HTTP_PROXY:'http://127.0.0.1:9',OZ_AGENT_DATA_DIR:join(tmpdir(),'oz-no-such-dir-raw-'+process.pid)};
- const {stdout}=await exec(process.execPath,['src/cli.mjs','resolve-link','ozd1.27cfae89f3291c82.u33dc'],{env,timeout:20000});
+ const {stdout}=await exec(process.execPath,resolveArgs('ozd1.27cfae89f3291c82.u33dc'),{env,timeout:20000});
  const r=JSON.parse(stdout);assert.equal(r.topic.id,'oz:od:40040103000000000');assert.equal(r.beacon.topicId,'oz:od:40040103000000000');assert.equal(r.beacon.geoMode,'explicit');
  const cell=JSON.stringify(r);assert.ok(cell.includes('u33dc'));assert.ok(/precision/i.test(cell));
  for(const bad of ['ozd1.zz.u33dc','ozd1.0000000000000000.u33dc']){
-  await assert.rejects(exec(process.execPath,['src/cli.mjs','resolve-link',bad],{env}),error=>{const e=JSON.parse(error.stderr);return error.code===1&&/^OZD_/.test(e.error)&&!error.stdout&&!e.topic&&!e.beacon;});
+  await assert.rejects(exec(process.execPath,resolveArgs(bad),{env}),error=>{const e=JSON.parse(error.stderr);return error.code===1&&/^OZD_/.test(e.error)&&!error.stdout&&!e.topic&&!e.beacon;});
  }
 });

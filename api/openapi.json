@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "OZ-AGENT-003 local API",
-    "version": "0.3.8",
-    "description": "Persistent programmatic OZ-052 client. Loopback HTTP control plane for owned Personas, explicit, automatic and no-GEO Beacons, verified peers, Introduction decisions and encrypted private messaging. Uses pinned English OZ-MAINSTREAM-003. Every route except /health requires the local Bearer token. Browser Origin requests are rejected. This schema describes the implemented release; source validation applies additional canonical and cryptographic constraints."
+    "version": "0.4.0",
+    "description": "Persistent programmatic OZ-052 client. Loopback HTTP control plane for owned Personas, Beacons and Pins, verified peers, People, Topic activity, public rooms, Introduction decisions and encrypted private messaging. Uses pinned English OZ-MAINSTREAM-003. Every route except /health requires the local Bearer token. Browser Origin requests are rejected. This schema describes the implemented release; source validation applies additional canonical and cryptographic constraints."
   },
   "servers": [
     {
@@ -2115,7 +2115,7 @@
           "Private"
         ],
         "summary": "Queue an explicit Introduction card to an authorized peer",
-        "description": "No implicit card fields or automatic acceptance. The peerId must be authorized for this Persona and supply a verified contact address. INTRO is deposited directly in relay custody irrespective of peer online status. HTTP 202 is queued local work; in-custody means SENT, not recipient delivery or acceptance.",
+        "description": "Use an authorized peer or People id, an explicit card and optional encrypted opening text. HTTP 202 records local work. The sender attempts a live copy after relay custody. Delivery requires a receipt. Acceptance is a separate decision.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2616,7 +2616,7 @@
           "Private"
         ],
         "summary": "Queue an encrypted message in an accepted conversation",
-        "description": "The recipient must have accepted the Introduction. Recipient receipt changes delivery to delivered; broker acknowledgement or custody alone is not recipient receipt.",
+        "description": "The recipient must have accepted the Introduction. Only an authenticated recipient receipt changes delivery to delivered.",
         "parameters": [
           {
             "name": "id",
@@ -2811,6 +2811,558 @@
           }
         }
       }
+    },
+    "/v1/people": {
+      "get": {
+        "operationId": "people",
+        "tags": [
+          "Peers"
+        ],
+        "summary": "List signed area profiles visible to this Persona",
+        "parameters": [
+          {
+            "name": "personaId",
+            "in": "query",
+            "required": true,
+            "description": "Explicit owning Persona.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List signed area profiles visible to this Persona",
+            "headers": {
+              "x-request-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlation ID for this HTTP request."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Person"
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Operation rejected. Inspect error.code and error.message. HTTP errors use this envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/topic-activity": {
+      "get": {
+        "operationId": "topicActivity",
+        "tags": [
+          "Peers"
+        ],
+        "summary": "List anonymous geographic Topic activity",
+        "parameters": [
+          {
+            "name": "personaId",
+            "in": "query",
+            "required": true,
+            "description": "Explicit owning Persona.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List anonymous geographic Topic activity",
+            "headers": {
+              "x-request-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlation ID for this HTTP request."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/TopicActivity"
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Operation rejected. Inspect error.code and error.message. HTTP errors use this envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/personas/{id}/presence": {
+      "get": {
+        "operationId": "getPresence",
+        "tags": [
+          "Personas"
+        ],
+        "summary": "Read opt-in area presence and forwarding evidence",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Resource identifier.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read opt-in area presence and forwarding evidence",
+            "headers": {
+              "x-request-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlation ID for this HTTP request."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "$ref": "#/components/schemas/Presence"
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Operation rejected. Inspect error.code and error.message. HTTP errors use this envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "setPresence",
+        "tags": [
+          "Personas"
+        ],
+        "summary": "Replace the approved public Beacon list and art",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Resource identifier.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PresenceInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Replace the approved public Beacon list and art",
+            "headers": {
+              "x-request-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlation ID for this HTTP request."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "$ref": "#/components/schemas/Presence"
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Operation rejected. Inspect error.code and error.message. HTTP errors use this envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/beacons/{id}/room": {
+      "get": {
+        "operationId": "readRoom",
+        "tags": [
+          "Beacons"
+        ],
+        "summary": "Read ephemeral public lines and reactions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Resource identifier.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "personaId",
+            "in": "query",
+            "required": true,
+            "description": "Explicit owning Persona.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read ephemeral public lines and reactions",
+            "headers": {
+              "x-request-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlation ID for this HTTP request."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "$ref": "#/components/schemas/Room"
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Operation rejected. Inspect error.code and error.message. HTTP errors use this envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "sendRoom",
+        "tags": [
+          "Beacons"
+        ],
+        "summary": "Publish a signed public line or emoji",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Resource identifier.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoomSend"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Publish a signed public line or emoji",
+            "headers": {
+              "x-request-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlation ID for this HTTP request."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "$ref": "#/components/schemas/RoomSubmission"
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Operation rejected. Inspect error.code and error.message. HTTP errors use this envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/beacons/{id}/room-read": {
+      "post": {
+        "operationId": "markRoomRead",
+        "tags": [
+          "Beacons"
+        ],
+        "summary": "Clear this room’s unread count",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Resource identifier.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonaScope"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Clear this room’s unread count",
+            "headers": {
+              "x-request-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlation ID for this HTTP request."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "$ref": "#/components/schemas/Room"
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Operation rejected. Inspect error.code and error.message. HTTP errors use this envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/conversations/{id}/actions": {
+      "post": {
+        "operationId": "sendAction",
+        "tags": [
+          "Private"
+        ],
+        "summary": "Queue an action in an accepted conversation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Resource identifier.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversationAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Queue an action in an accepted conversation",
+            "headers": {
+              "x-request-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlation ID for this HTTP request."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "$ref": "#/components/schemas/ActionSubmission"
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Operation rejected. Inspect error.code and error.message. HTTP errors use this envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2886,7 +3438,13 @@
           "networking",
           "creating",
           "collaborating",
-          "organizing"
+          "organizing",
+          "enjoying",
+          "disliking",
+          "hot",
+          "not",
+          "for",
+          "against"
         ]
       },
       "Timestamp": {
@@ -3062,7 +3620,31 @@
                 "💬",
                 "🍊",
                 "🤝",
-                "✨"
+                "✨",
+                "👋",
+                "😂",
+                "😎",
+                "🤔",
+                "😴",
+                "🤯",
+                "🥳",
+                "💛",
+                "🙌",
+                "💪",
+                "☕",
+                "🍕",
+                "🎵",
+                "🎮",
+                "📚",
+                "🎨",
+                "⚽",
+                "🚲",
+                "🚀",
+                "🌊",
+                "🌙",
+                "🌈",
+                "🐶",
+                "🐱"
               ]
             },
             "minItems": 1,
@@ -3216,7 +3798,7 @@
             "items": {
               "$ref": "#/components/schemas/Role"
             },
-            "maxItems": 18,
+            "maxItems": 24,
             "uniqueItems": true,
             "default": []
           },
@@ -3276,9 +3858,19 @@
             "enum": [
               "explicit",
               "auto",
-              "none"
+              "none",
+              "semantic",
+              "scout"
             ],
-            "description": "Explicit coordinates; automatic four-Pin plan with 00000 fallback; or permanent no-location shard. Omit to infer from coordinates on creation, or preserve existing mode on a disclosure-only patch."
+            "description": "Explicit coordinates, automatic plan, reserved no-location shard, semantic Pin, or temporary VIRTUAL scout. Only explicit mode accepts numeric coordinates."
+          },
+          "semantic": {
+            "$ref": "#/components/schemas/SemanticPin"
+          },
+          "scout": {
+            "type": "string",
+            "pattern": "^(_|[0-9bcdefghjkmnpqrstuvwxyz]{1,2})$",
+            "description": "One temporary VIRTUAL scope. Underscore means worldwide."
           }
         },
         "required": [
@@ -3287,7 +3879,7 @@
           "participation"
         ],
         "additionalProperties": false,
-        "description": "Creates durable intent. All three coordinate fields are required for explicit geography. Omit all three for auto, or specify geoMode none for the exact reserved shard. Coordinates must not accompany auto or none.",
+        "description": "Create durable Beacon intent. Omit geography to use auto. A scout stops on service restart.",
         "allOf": [
           {
             "if": {
@@ -3345,7 +3937,9 @@
                 "geoMode": {
                   "enum": [
                     "auto",
-                    "none"
+                    "none",
+                    "semantic",
+                    "scout"
                   ]
                 }
               }
@@ -3368,6 +3962,118 @@
                       "precision"
                     ]
                   }
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "semantic"
+              ]
+            },
+            "then": {
+              "required": [
+                "geoMode"
+              ]
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "semantic"
+              ]
+            },
+            "then": {
+              "properties": {
+                "geoMode": {
+                  "const": "semantic"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "geoMode"
+              ],
+              "properties": {
+                "geoMode": {
+                  "const": "semantic"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "semantic"
+              ]
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "scout"
+              ]
+            },
+            "then": {
+              "required": [
+                "geoMode"
+              ]
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "scout"
+              ]
+            },
+            "then": {
+              "properties": {
+                "geoMode": {
+                  "const": "scout"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "geoMode"
+              ],
+              "properties": {
+                "geoMode": {
+                  "const": "scout"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "scout"
+              ],
+              "properties": {
+                "participation": {
+                  "required": [
+                    "mode"
+                  ],
+                  "properties": {
+                    "mode": {
+                      "const": "VIRTUAL"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "semantic"
+              ]
+            },
+            "then": {
+              "not": {
+                "required": [
+                  "scout"
                 ]
               }
             }
@@ -3403,9 +4109,19 @@
             "enum": [
               "explicit",
               "auto",
-              "none"
+              "none",
+              "semantic",
+              "scout"
             ],
-            "description": "Explicit coordinates; automatic four-Pin plan with 00000 fallback; or permanent no-location shard. Omit to infer from coordinates on creation, or preserve existing mode on a disclosure-only patch."
+            "description": "Explicit coordinates, automatic plan, reserved no-location shard, semantic Pin, or temporary VIRTUAL scout. Only explicit mode accepts numeric coordinates."
+          },
+          "semantic": {
+            "$ref": "#/components/schemas/SemanticPin"
+          },
+          "scout": {
+            "type": "string",
+            "pattern": "^(_|[0-9bcdefghjkmnpqrstuvwxyz]{1,2})$",
+            "description": "One temporary VIRTUAL scope. Underscore means worldwide."
           }
         },
         "additionalProperties": false,
@@ -3420,7 +4136,9 @@
                 "geoMode": {
                   "enum": [
                     "auto",
-                    "none"
+                    "none",
+                    "semantic",
+                    "scout"
                   ]
                 }
               }
@@ -3443,6 +4161,48 @@
                       "precision"
                     ]
                   }
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "semantic"
+              ]
+            },
+            "then": {
+              "properties": {
+                "geoMode": {
+                  "const": "semantic"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "scout"
+              ]
+            },
+            "then": {
+              "properties": {
+                "geoMode": {
+                  "const": "scout"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "semantic"
+              ]
+            },
+            "then": {
+              "not": {
+                "required": [
+                  "scout"
                 ]
               }
             }
@@ -3571,6 +4331,74 @@
               "bounds"
             ],
             "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "const": "semantic"
+              },
+              "precision": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "geohash": {
+                "type": "string"
+              },
+              "semantic": {
+                "$ref": "#/components/schemas/SemanticPin"
+              },
+              "center": {
+                "type": "null"
+              },
+              "bounds": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "mode",
+              "precision",
+              "geohash",
+              "semantic",
+              "center",
+              "bounds"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "const": "scout"
+              },
+              "precision": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "geohash": {
+                "type": "string"
+              },
+              "scout": {
+                "type": "string",
+                "pattern": "^(_|[0-9bcdefghjkmnpqrstuvwxyz]{1,2})$",
+                "description": "One temporary VIRTUAL scope. Underscore means worldwide."
+              },
+              "center": {
+                "type": "null"
+              },
+              "bounds": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "mode",
+              "precision",
+              "geohash",
+              "scout",
+              "center",
+              "bounds"
+            ],
+            "additionalProperties": false
           }
         ]
       },
@@ -3620,12 +4448,17 @@
                   "type": "integer",
                   "description": "Milliseconds since the Unix epoch.",
                   "minimum": 0
+                },
+                "forwarded": {
+                  "type": "boolean",
+                  "description": "An identical broker echo was observed on this session and the lease is still valid."
                 }
               },
               "required": [
                 "path",
                 "sent",
-                "until"
+                "until",
+                "forwarded"
               ],
               "additionalProperties": false
             }
@@ -3734,9 +4567,11 @@
             "enum": [
               "explicit",
               "auto",
-              "none"
+              "none",
+              "semantic",
+              "scout"
             ],
-            "description": "Explicit coordinates; automatic four-Pin plan with 00000 fallback; or permanent no-location shard. Omit to infer from coordinates on creation, or preserve existing mode on a disclosure-only patch."
+            "description": "Explicit coordinates, automatic plan, reserved no-location shard, semantic Pin, or temporary VIRTUAL scout. Only explicit mode accepts numeric coordinates."
           },
           "geohashes": {
             "type": "array",
@@ -3747,6 +4582,14 @@
           "participantKind": {
             "const": "gender.ai",
             "description": "Effective participant kind. Everything this Agent publishes is marked as an AI participant; this cannot be changed."
+          },
+          "semantic": {
+            "$ref": "#/components/schemas/SemanticPin"
+          },
+          "scout": {
+            "type": "string",
+            "pattern": "^(_|[0-9bcdefghjkmnpqrstuvwxyz]{1,2})$",
+            "description": "One temporary VIRTUAL scope. Underscore means worldwide."
           }
         },
         "required": [
@@ -4089,6 +4932,27 @@
           },
           "healthState": {
             "type": "string"
+          },
+          "lastTx": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "lastRx": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "serverSeconds": {
+            "type": "integer"
+          },
+          "lastVerified": {
+            "type": "integer"
+          },
+          "healthProbes": {
+            "type": "integer"
           }
         },
         "required": [
@@ -4106,7 +4970,7 @@
             "const": "OZ-AGENT-003"
           },
           "version": {
-            "const": "0.3.8"
+            "const": "0.4.0"
           },
           "protocol": {
             "const": "OZ-052"
@@ -4151,6 +5015,35 @@
           },
           "geo": {
             "$ref": "#/components/schemas/GeoStatus"
+          },
+          "clock": {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "device",
+                  "synchronized",
+                  "stale",
+                  "uncertain"
+                ]
+              },
+              "offsetMs": {
+                "type": "integer"
+              },
+              "ageMs": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "uncertaintyMs": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -4163,7 +5056,8 @@
           "beacons",
           "capabilities",
           "eventCursor",
-          "geo"
+          "geo",
+          "clock"
         ],
         "additionalProperties": true,
         "description": "Local readiness and remote connectivity are separate. connected does not imply that every requested subscription or Beacon has completed."
@@ -4268,7 +5162,7 @@
           "until"
         ],
         "additionalProperties": true,
-        "description": "Verified received participant record. The signed lease can be up to 90 seconds. Agent publications use 45 seconds and discovery QoS 0. Create an outgoing Beacon with BeaconCreate."
+        "description": "Verified native participant record. The signed lease is at most 180 seconds. The Agent publishes 90-second leases at QoS 0."
       },
       "PeerSource": {
         "type": "object",
@@ -4626,10 +5520,17 @@
             "format": "uuid"
           },
           "peerId": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "description": "Verified id from this Persona’s peers or People list."
           },
           "card": {
             "$ref": "#/components/schemas/IntroductionCard"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Optional encrypted opening line. Trimmed before review and submission."
           }
         },
         "required": [
@@ -4748,6 +5649,11 @@
           },
           "remoteSeq": {
             "type": "integer"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Optional encrypted opening line. Trimmed before review and submission."
           }
         },
         "required": [
@@ -4929,6 +5835,25 @@
           },
           {
             "$ref": "#/components/schemas/TopicMessage"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "ice": {
+                "$ref": "#/components/schemas/Icebreaker"
+              }
+            },
+            "required": [
+              "text",
+              "ice"
+            ],
+            "additionalProperties": false,
+            "description": "Text must equal the question prompt or selected answer. Only a received question can be answered, once."
           }
         ]
       },
@@ -4984,6 +5909,9 @@
           },
           "acknowledged": {
             "type": "boolean"
+          },
+          "ice": {
+            "$ref": "#/components/schemas/Icebreaker"
           }
         },
         "required": [
@@ -5036,7 +5964,27 @@
           },
           "peerContexts": {
             "type": "object",
-            "additionalProperties": true
+            "additionalProperties": false,
+            "properties": {
+              "interests": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CardContext"
+                },
+                "maxItems": 1000
+              },
+              "spots": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CardContext"
+                },
+                "maxItems": 1000
+              }
+            },
+            "required": [
+              "interests",
+              "spots"
+            ]
           },
           "peerHud": {
             "type": "object",
@@ -5079,6 +6027,142 @@
           },
           "peerHudSeq": {
             "type": "integer"
+          },
+          "ownContexts": {
+            "type": "object",
+            "properties": {
+              "interests": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CardContext"
+                },
+                "maxItems": 1000
+              },
+              "spots": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CardContext"
+                },
+                "maxItems": 1000
+              }
+            },
+            "required": [
+              "interests",
+              "spots"
+            ],
+            "additionalProperties": false
+          },
+          "ownHud": {
+            "type": "object",
+            "properties": {
+              "moods": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                }
+              },
+              "intentions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                }
+              },
+              "emojis": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                }
+              }
+            },
+            "required": [
+              "moods",
+              "intentions",
+              "emojis"
+            ],
+            "additionalProperties": false
+          },
+          "ownHudSeq": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "signals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "ping",
+                    "pong",
+                    "poke"
+                  ]
+                },
+                "mine": {
+                  "type": "boolean"
+                },
+                "at": {
+                  "$ref": "#/components/schemas/Timestamp"
+                },
+                "pingId": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "mine",
+                "at"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "openings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "mine": {
+                  "type": "boolean"
+                },
+                "at": {
+                  "$ref": "#/components/schemas/Timestamp"
+                }
+              },
+              "required": [
+                "id",
+                "text",
+                "mine",
+                "at"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "revealReceived": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revealSent": {
+            "type": "string",
+            "format": "uuid"
           }
         },
         "required": [
@@ -5637,6 +6721,912 @@
           "eligibleForLiveParticipation",
           "presence",
           "beacon"
+        ],
+        "additionalProperties": false
+      },
+      "SemanticPin": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "region",
+              "city",
+              "metro"
+            ]
+          },
+          "identity": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9bcdefghjkmnpqrstuvwxyz]{3}$"
+            },
+            "minItems": 1,
+            "maxItems": 4,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "type",
+          "identity",
+          "cells"
+        ],
+        "additionalProperties": false
+      },
+      "PersonaArt": {
+        "type": "object",
+        "properties": {
+          "avatar": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96
+          },
+          "background": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "description": "Catalog avatar and background references or a single symbol/ avatar. URLs and arbitrary images are rejected. Omit art to clear it."
+      },
+      "PresenceInput": {
+        "type": "object",
+        "properties": {
+          "beaconIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true,
+            "maxItems": 256,
+            "description": "Active, grouped Beacons with this Persona name. Empty disables public area publication."
+          },
+          "art": {
+            "$ref": "#/components/schemas/PersonaArt"
+          }
+        },
+        "required": [
+          "beaconIds"
+        ],
+        "additionalProperties": false
+      },
+      "Presence": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "beaconIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "token": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "art": {
+            "$ref": "#/components/schemas/PersonaArt"
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "server": {
+                  "type": "string"
+                },
+                "forwarded": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "path",
+                "server",
+                "forwarded"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "enabled",
+          "beaconIds",
+          "coverage"
+        ],
+        "additionalProperties": false
+      },
+      "PersonTopic": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "$ref": "#/components/schemas/TopicId"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Role"
+            }
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "VIRTUAL",
+              "IRL",
+              "BOTH",
+              "NONE"
+            ],
+            "default": "BOTH"
+          }
+        },
+        "required": [
+          "key",
+          "roles",
+          "mode"
+        ],
+        "additionalProperties": false
+      },
+      "Person": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "personaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "peerKey": {
+            "type": "string"
+          },
+          "record": {
+            "type": "object",
+            "properties": {
+              "v": {
+                "const": "oz-persona-presence-1"
+              },
+              "action": {
+                "const": "upsert"
+              },
+              "token": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "publicKey": {
+                "type": "string",
+                "pattern": "^04[a-f0-9]{128}$"
+              },
+              "at": {
+                "$ref": "#/components/schemas/Timestamp"
+              },
+              "until": {
+                "$ref": "#/components/schemas/Timestamp"
+              },
+              "sequence": {
+                "type": "integer"
+              },
+              "topics": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PersonTopic",
+                  "description": "Signed Topic line supplied by the sender."
+                }
+              },
+              "sig": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "v",
+              "action",
+              "token",
+              "publicKey",
+              "at",
+              "until",
+              "sequence",
+              "topics",
+              "sig"
+            ],
+            "additionalProperties": true
+          },
+          "event": {
+            "type": "object",
+            "description": "Local address projection of the signed Persona record. It cannot prove membership on an exact Topic."
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonTopic"
+            }
+          },
+          "partial": {
+            "type": "boolean"
+          },
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "server": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "lastSeen": {
+            "$ref": "#/components/schemas/Timestamp"
+          },
+          "current": {
+            "type": "boolean"
+          },
+          "online": {
+            "type": "boolean"
+          },
+          "art": {
+            "$ref": "#/components/schemas/PersonaArt"
+          }
+        },
+        "required": [
+          "id",
+          "personaId",
+          "peerKey",
+          "record",
+          "event",
+          "topics",
+          "partial",
+          "paths",
+          "server",
+          "path",
+          "lastSeen",
+          "current",
+          "online"
+        ],
+        "additionalProperties": false
+      },
+      "TopicActivity": {
+        "type": "object",
+        "properties": {
+          "topicId": {
+            "$ref": "#/components/schemas/TopicId"
+          },
+          "lastHeard": {
+            "$ref": "#/components/schemas/Timestamp"
+          },
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "topicId",
+          "lastHeard",
+          "paths"
+        ],
+        "additionalProperties": false
+      },
+      "RoomSend": {
+        "type": "object",
+        "properties": {
+          "personaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500,
+                    "x-maxUtf8Bytes": 500
+                  }
+                },
+                "required": [
+                  "text"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "emoji": {
+                    "type": "string",
+                    "enum": [
+                      "👠",
+                      "🔥",
+                      "😈",
+                      "🌹",
+                      "🎲",
+                      "🎭",
+                      "🥊",
+                      "🫶",
+                      "💬",
+                      "🍊",
+                      "🤝",
+                      "✨",
+                      "👋",
+                      "😂",
+                      "😎",
+                      "🤔",
+                      "😴",
+                      "🤯",
+                      "🥳",
+                      "💛",
+                      "🙌",
+                      "💪",
+                      "☕",
+                      "🍕",
+                      "🎵",
+                      "🎮",
+                      "📚",
+                      "🎨",
+                      "⚽",
+                      "🚲",
+                      "🚀",
+                      "🌊",
+                      "🌙",
+                      "🌈",
+                      "🐶",
+                      "🐱"
+                    ]
+                  },
+                  "target": {
+                    "oneOf": [
+                      {
+                        "const": "topic"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "emoji",
+                  "target"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": [
+          "personaId",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "RoomSubmission": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Timestamp"
+          },
+          "sent": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "routes": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "sent",
+          "routes"
+        ],
+        "additionalProperties": false
+      },
+      "Room": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{32}$"
+                },
+                "at": {
+                  "$ref": "#/components/schemas/Timestamp"
+                },
+                "until": {
+                  "$ref": "#/components/schemas/Timestamp"
+                },
+                "publicKey": {
+                  "type": "string",
+                  "pattern": "^04[a-f0-9]{128}$"
+                },
+                "anon": {
+                  "type": "boolean"
+                },
+                "own": {
+                  "type": "boolean"
+                },
+                "type": {
+                  "const": "line"
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "at",
+                "until",
+                "publicKey",
+                "anon",
+                "own",
+                "type",
+                "text"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 250
+          },
+          "stream": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{32}$"
+                },
+                "at": {
+                  "$ref": "#/components/schemas/Timestamp"
+                },
+                "until": {
+                  "$ref": "#/components/schemas/Timestamp"
+                },
+                "publicKey": {
+                  "type": "string",
+                  "pattern": "^04[a-f0-9]{128}$"
+                },
+                "anon": {
+                  "type": "boolean"
+                },
+                "own": {
+                  "type": "boolean"
+                },
+                "type": {
+                  "const": "emoji"
+                },
+                "target": {
+                  "oneOf": [
+                    {
+                      "const": "topic"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    }
+                  ]
+                },
+                "emoji": {
+                  "type": "string",
+                  "enum": [
+                    "👠",
+                    "🔥",
+                    "😈",
+                    "🌹",
+                    "🎲",
+                    "🎭",
+                    "🥊",
+                    "🫶",
+                    "💬",
+                    "🍊",
+                    "🤝",
+                    "✨",
+                    "👋",
+                    "😂",
+                    "😎",
+                    "🤔",
+                    "😴",
+                    "🤯",
+                    "🥳",
+                    "💛",
+                    "🙌",
+                    "💪",
+                    "☕",
+                    "🍕",
+                    "🎵",
+                    "🎮",
+                    "📚",
+                    "🎨",
+                    "⚽",
+                    "🚲",
+                    "🚀",
+                    "🌊",
+                    "🌙",
+                    "🌈",
+                    "🐶",
+                    "🐱"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "at",
+                "until",
+                "publicKey",
+                "anon",
+                "own",
+                "type",
+                "target",
+                "emoji"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 10
+          },
+          "counts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "unread": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "lines",
+          "stream",
+          "counts",
+          "unread"
+        ],
+        "additionalProperties": false
+      },
+      "Icebreaker": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "question"
+              },
+              "pack": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "prompt": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "choices": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024
+                },
+                "minItems": 4,
+                "maxItems": 4,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "kind",
+              "pack",
+              "id",
+              "prompt",
+              "choices"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "answer"
+              },
+              "question": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "choice": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3
+              }
+            },
+            "required": [
+              "kind",
+              "question",
+              "choice"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "ConversationAction": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "personaId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "ping",
+                  "poke",
+                  "reveal-request",
+                  "remove"
+                ]
+              },
+              "data": {
+                "type": "object",
+                "properties": {},
+                "required": [],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "personaId",
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "personaId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "const": "hud"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "moods": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    }
+                  },
+                  "intentions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    }
+                  },
+                  "emojis": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    }
+                  }
+                },
+                "required": [
+                  "moods",
+                  "intentions",
+                  "emojis"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "personaId",
+              "kind",
+              "data"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "personaId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "const": "contexts"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "interests": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/CardContext"
+                    },
+                    "maxItems": 1000
+                  },
+                  "spots": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/CardContext"
+                    },
+                    "maxItems": 1000
+                  }
+                },
+                "required": [
+                  "interests",
+                  "spots"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "personaId",
+              "kind",
+              "data"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "personaId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "const": "pong"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "pingId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "pingId"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "personaId",
+              "kind",
+              "data"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "personaId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "const": "confirm"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "message"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "personaId",
+              "kind",
+              "data"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "personaId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "const": "disclose"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "request": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "personaId",
+              "kind",
+              "data"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "ActionSubmission": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Timestamp"
+          },
+          "delivery": {
+            "const": "queued"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "at",
+          "delivery"
         ],
         "additionalProperties": false
       }

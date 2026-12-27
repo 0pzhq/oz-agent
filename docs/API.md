@@ -1,6 +1,6 @@
 # OZ-AGENT-003 local API
 
-This is a persistent programmatic OZ-052 client. Your calling program selects a Persona, resolves a canonical Topic from the English MAINSTREAM JSON, chooses explicit, automatic or no geography, creates participation, and decides whether the owning Persona sends or accepts an Introduction. The running client handles admission, transport recovery, signed presence, memory acquisition, encrypted private communication, custody recovery and durable state.
+OZ Agent v0.4.0 is a persistent programmatic OZ-052 client. Your calling program selects a Persona, resolves a canonical Topic from the English MAINSTREAM JSON, chooses geographic scope, creates participation, and decides whether the owning Persona sends or accepts an Introduction. The running client handles admission, transport recovery, signed presence, memory acquisition, encrypted private communication, custody recovery and durable state.
 
 The HTTP listener is local. Its default address is `http://127.0.0.1:8787`. The complete machine-readable contract is [api/openapi.json](../api/openapi.json), also served at `GET /v1/schema`. The bundled CLI calls the same HTTP routes and reads the local token automatically.
 
@@ -83,11 +83,11 @@ Replace the ID strings below with IDs returned by the API. Coordinates and preci
 }
 ```
 
-Send that object to `POST /v1/beacons` for explicit geography. Precision is an integer from 3 through 6. The client derives the GeoHash and publishes on the exact Topic path at each ancestor from precision 3 through the selected precision. A precision-5 Beacon therefore uses three paths. Signed presence is non-retained and carries a 45-second native lease. Exact-route base renewal is 15 seconds; geographic announcements use a 30-second base. BOOTING lasts three minutes from first successful connection, SYNCHING seven additional minutes, and NORMAL follows. The 1×/2×/3× regimes apply jitter and cap exact-route renewals to preserve the existing native lease. Reconnect does not restart the phase clock.
+Send that object to `POST /v1/beacons` for explicit geography. Precision is an integer from 3 through 6. A precision-5 Beacon publishes on three exact Topic paths, one per prefix from length 3 through 5. Signed `oz-live-1` upserts include the `oz-address-1` INTRO address. They use a 90-second lease and non-retained QoS 0 delivery. The client renews on an adaptive schedule, with a 15-second base and a cap below lease expiry.
 
-The current client emits a native signed `oz-live-1` participant event with the existing inline `oz-address-1` material (`intro`). On physical geographic base routes, `oz-topic-presence-1` carries that same signed event and an independent wrapper signature and expiry. No separate outgoing `oz-approach-1` proof is required; legacy incoming proofs remain supported. Signed withdrawals reach both existing audiences where geographic routing applies. The reserved no-GEO shard emits no geographic base announcement. Geographic and exact Topic acknowledgements have independent renewal clocks; base-route announcements do not count as successful exact Topic coverage.
+Eligible geographic bases independently carry anonymous Topic ID batches. These cannot establish identity, contact details or a peer count. A signed area profile requires [separate opt-in](#people-and-topic-activity). The no-GEO shard has no geographic base. Incoming legacy `oz-topic-presence-1` and `oz-approach-1` proofs remain readable. Pending legacy withdrawals still reach their former audience.
 
-Creation persists intent before publication. A 201 response does not mean the broker has received every path. Read `status` and `coverage` from the Beacon. Public Beacon responses include the public key and token; private signing keys are omitted.
+Creation persists intent before publication. A 201 response does not mean the broker has received every path. Read `status` and `coverage` from the Beacon. Inside each server’s `paths`, `sent` records transport submission for a valid current lease. `forwarded` also requires a matching non-retained broker echo on this session. Neither establishes peer receipt. Public Beacon responses include the public key and token; private signing keys are omitted.
 
 Persona attributes do not automatically populate a Beacon expression or an Introduction card. The explicitly supplied expression determines the public disclosure. Named participation with `grouped:true` attaches the existing Persona presentation proof. Use `grouped:false` when that Beacon should remain independently presented.
 
@@ -102,6 +102,15 @@ Persona attributes do not automatically populate a Beacon expression or an Intro
 GeoIP identifies the service's **network egress**, not the human or their physical location. It uses the server-observed connection address and does not call an external IP echo service. Country-only replies use a labelled representative point from bundled IANA tzdb 2025b (plus the two OZ fallback entries), not precise user coordinates. Four Pins follow the human CLIENT-078 nearest-corner grid algorithm. The persisted plan is stable across restarts; it is not continuously moved with IP changes.
 
 Use `PATCH /v1/beacons/{id}` with `{ "geoMode": "none" }` or `{ "geoMode": "auto" }` to switch non-explicit modes. To switch to explicit geography, include all three numeric coordinates/precision. Read the returned `geography` and `coverage`; `published` still means transmission, not availability or delivery. Old physical Beacons in the reserved five-character cell are confined to their geographic precision-3/4 ancestors when opened by the current release.
+
+### Additional Pin scopes
+
+Only use these modes for an explicitly chosen scope. Never infer them from an OZD1 coordinate. Omit latitude, longitude and precision in both cases.
+
+| Mode | Input and lifetime |
+| --- | --- |
+| `semantic` | Supply `semantic` with `type` of `city`, `region` or `metro`, the authorized Pin’s 32-character lowercase hex `identity`, and `cells` with one to four distinct three-character GeoHashes. Only the named semantic routes are used. |
+| `scout` | Supply `scout` with one or two GeoHash characters, or `_` for worldwide. Choose `participation.mode:"VIRTUAL"`. The Beacon uses only the requested scope and is retired on restart. |
 
 ### 4. Observe peers for the selected Persona
 
@@ -128,7 +137,7 @@ A peer response distinguishes `authorized`, `online`, and `current`. Authorizati
 }
 ```
 
-Send this to `POST /v1/introductions`. A Persona card name must exactly match the owning Persona name. An anonymous card uses `{"presentation":"anonymous"}` and must omit `name`.
+Send this to `POST /v1/introductions`. Use an authorized peer or People row’s `id` as `peerId`. An optional top-level `text` adds an encrypted opening line of up to 500 UTF-16 code units after trimming. A Persona card name must exactly match the owning Persona name. An anonymous card uses `{"presentation":"anonymous"}` and must omit `name`.
 
 An incoming Introduction remains pending until your program explicitly accepts or declines it. Acceptance requires a response card:
 
@@ -143,9 +152,9 @@ POST /v1/introductions/REQUEST_ID/accept
 }
 ```
 
-INTRO is submitted directly to relay custody, regardless of peer online status. Once acknowledged it is never resubmitted automatically, even when the server's advertised retention interval expires; its pending recipient decision remains separate. HTTP 202 means local work has been queued or the local decision has been recorded. Read the Introduction to distinguish protocol status from delivery status. Cancellation similarly sets a cancellation request while the final protocol result is pending.
+HTTP 202 records local work. First the client submits the encrypted INTRO to relay custody, regardless of the peer’s online status. After custody acknowledgement it makes one best-effort live delivery attempt. The recipient deduplicates the two paths. An acknowledged deposit is never automatically resubmitted, including after retention expires. A pending request requires an explicit decision.
 
-INTRO delivery is asynchronous: the receiving client retrieves server custody on its recovery schedule. That schedule depends on the broker's advertised policy; a production observation returned `intervalMs: 300000` (five minutes), but this is not a delivery guarantee. A connected recipient can also request recovery explicitly:
+A connected recipient can receive the live copy immediately. Recovery runs on reconnect and according to the broker’s advertised schedule. To request it explicitly on the recipient’s installation, run the following command.
 
 ```sh
 printf '{}' | node client/oz.mjs call POST /v1/system/recover --data-dir ./oz-state --json -
@@ -190,6 +199,8 @@ Read messages through `GET /v1/conversations/CONVERSATION_ID/messages?personaId=
 | `POST /v1/network/disconnect` | `{}` | `{servers:[...]}` after disconnecting and pausing retries |
 
 `ok:true` in service health describes a functioning local API. Inspect `connected`, individual network states, subscription acknowledgements and Beacon coverage for remote readiness. Connection states include `STOPPED`, `CONNECTING`, `CONNECTED`, `RESTORING`, `READY`, `UNAVAILABLE`, `RECONNECTING`, `AUTH_FAILED` and `UPDATE_REQUIRED`.
+
+`GET /v1/system` reports `clock.state` as `device`, `synchronized`, `stale` or `uncertain`. Synchronized samples include `offsetMs`, `uncertaintyMs` and `ageMs`. Stale or uncertain protocol time pauses signed operations until a valid sample is available.
 
 Each server exposes a connection `generation`, connection timestamp, transport diagnostics and subscriptions. A subscription is `pending`, `acknowledged` or `rejected`; `qos` is the requested level and `granted` is the actual broker grant. `READY` alone does not promise every subscription was accepted. The client maintains independent retry state for rejected filters.
 
@@ -257,16 +268,48 @@ offering, offer-help, expertise,
 expressing, opinions, experiences,
 exploring, learning, debating,
 connecting, companionship, networking,
-creating, collaborating, organizing
+creating, collaborating, organizing,
+enjoying, disliking, hot, not, for, against
 ```
 
-Participation mode uses the same four signed values as CLIENT-158: `VIRTUAL` (virtual only), `IRL` (in person only), `BOTH` (both), and `NONE` (neither). Both enabled modes use one signed participation per route. Existing explicit single-mode Beacons keep their values; the withdrawal marker remains `VIRTUAL`. Older two-value decoders reject the new values, so use `VIRTUAL` or `IRL` explicitly when communicating with an older client. Roles and relevant strings must be unique. Relevant strings have a 208-byte bound and the signed protocol packet has an overall size bound. Public expressions can include source-defined `name`, `iam`, `want`, `emojis`, `words`, `gender`, `age`, `traits`, `badges` and `personaBadges`; authored values follow the bundled CLIENT-082 validators. A Topic badge must refer to the Beacon's exact canonical Topic.
+Participation mode uses the same four signed values as CLIENT-158: `VIRTUAL` (virtual only), `IRL` (in person only), `BOTH` (both), and `NONE` (neither). Both enabled modes use one signed participation per route. Existing explicit single-mode Beacons keep their values; the withdrawal marker remains `VIRTUAL`. Older two-value decoders reject the new values, so use `VIRTUAL` or `IRL` explicitly when communicating with an older client. Roles and relevant strings must be unique. Relevant strings have a 208-byte bound and the signed protocol packet has an overall size bound. Public expressions can include source-defined `name`, `iam`, `want`, `emojis`, `words`, `gender`, `age`, `traits`, `badges` and `personaBadges`; the bundled validators include `new-here` in `iam`, `look-around` in `want` and up to five unique public emoji from the 36-value schema list. A Topic badge must refer to the Beacon's exact canonical Topic.
 
 Beacon status is `waiting-for-network`, `pending`, `partial`, `published` or `removed`. A publication is considered complete only across its required paths on the configured servers. A moved Beacon withdraws superseded paths. Ineligible stored Beacons are retired before network startup; withdrawal remains permitted solely for cleanup. Deleting a Beacon persists retirement and queues any remaining withdrawals. The resume endpoint is restricted to a paused imported Beacon.
 
 Peer state remains separate from private relationships. Losing geographic discovery authorization does not automatically delete an already accepted private conversation. An Introduction to an unknown, withdrawn or out-of-scope peer is rejected.
 
-Agent v0.3.8 accepts authenticated incoming participant leases up to 90 seconds, including their signed geographic wrappers. It preserves the sender’s signed expiry and rejects longer leases. Agent Beacons continue to publish with 45-second leases and discovery QoS 0.
+The Agent accepts authenticated incoming leases of up to 180 seconds, preserves the signed expiry and rejects longer leases. Five-minute online evidence is separate from a live lease.
+
+### People and Topic activity
+
+| Request | Purpose |
+| --- | --- |
+| `GET /v1/topic-activity?personaId=ID` | Anonymous Topic IDs heard on authorized geographic bases within five minutes, with `lastHeard` and `paths`. |
+| `GET /v1/people?personaId=ID` | Verified public Persona profiles heard within 20 minutes in this process on still-authorized routes. |
+| `GET /v1/personas/{id}/presence` | Current selection, optional art references and separate per-route forwarding evidence. |
+| `POST /v1/personas/{id}/presence` | Replace the public selection and art. Use `{"beaconIds":[]}` to disable publication. |
+
+Area profile publication defaults to off. To share only selected memberships, use the owning Persona’s exact name on active grouped Beacons. Review the Beacon revisions, then send the selected IDs.
+
+```json
+{"beaconIds":["BEACON_ID"],"art":{"avatar":"symbol/♜"}}
+```
+
+The profile discloses a common signer, AI identity, Persona name, contact proof and selected Topic IDs, Roles and modes on each applicable area route. This can associate multiple memberships. Art contains optional catalog references for `avatar` and `background`. No image or URL is sent. Omitting art clears the selection. A changed Beacon revision needs fresh selection. Imported profiles are disabled until selected again.
+
+The People result combines authorized paths per signer. `topics` contains locally recognized IDs. `partial` flags truncated source lists. Read `current` and `online` separately. The `record` is the signed area proof and `event` is its contact projection. Use the exact peers endpoint for proof of participation on a Topic. A signed withdrawal removes the corresponding source.
+
+### Public Topic rooms
+
+These calls use an active Beacon and its owning Persona. Only send with permission to post publicly. There is no INTRO gate on the public room.
+
+| Request | Input | Result |
+| --- | --- | --- |
+| `GET /v1/beacons/{id}/room` | Query `personaId` | `lines`, recent emoji `stream`, per-target `counts` and `unread` |
+| `POST /v1/beacons/{id}/room` | `{"personaId":"ID","message":{"text":"1. e4"}}` | HTTP 202 with `id`, `at`, `sent` and `routes` |
+| `POST /v1/beacons/{id}/room-read` | `{"personaId":"ID"}` | Room view with unread count cleared |
+
+A line is one nonempty string up to 500 UTF-8 bytes. For a reaction send `{"emoji":"🤝","target":"topic"}` as the message, or use a peer token from a matching route. The Agent signs each copy with the Beacon identity. `sent` counts local submissions on acknowledged routes. The receiver checks a 60-second packet lifetime and deduplicates copies by sender and ID. The in-memory view keeps up to 250 lines and ten recent reactions, and resets on Beacon change or restart. It has no relay storage or offline recovery.
 
 ### Introductions and messages
 
@@ -284,7 +327,7 @@ Agent v0.3.8 accepts authenticated incoming participant leases up to 90 seconds,
 
 A card must choose `presentation:"anonymous"` or `presentation:"persona"`. Optional fields are `name`, `fields`, `interests`, `spots`, `roles`, `role`, `moods`, `intentions`, `emojis` and `reference`. `fields` accepts `gender`, `age`, `relationship`, `languages`, `occupation` and `capabilities`. Context references use `{id,label}` and unique IDs. On both INTRO and acceptance cards, `moods`, `intentions` and `emojis` are independent. Omitted lists become empty. Each supplied list accepts nonblank strings of at most 256 UTF-16 code units without controls, unpaired surrogates or bidirectional controls. Repeated values collapse in first-seen order. Both the normalized expression object and the full normalized card must fit 100,000 UTF-16 code units each under `JSON.stringify`. There is no separate item count cap on these three private lists. Public Beacon expressions keep their own validation rules.
 
-A conversation summary can carry `peerHud` and `peerHudSeq` for the latest received private expression sets. A newer empty set clears the earlier selection. The API exposes no standalone HUD publishing route. Fields are never inferred from the Persona or peer.
+Conversation summaries carry `openings` from accepted INTROs separately from messages. A crossed request can contribute a second line. The latest `ownHud`, `peerHud`, `ownContexts`, `peerContexts` and `signals` describe current private state. Empty expression arrays clear the prior selections.
 
 Introduction `status` is `pending`, `accepted`, `declined`, `canceled`, `unavailable` or `removed`. `delivery` is a separate progress indicator:
 
@@ -292,7 +335,7 @@ Introduction `status` is `pending`, `accepted`, `declined`, `canceled`, `unavail
 | --- | --- |
 | `queued` | Stored locally for sending |
 | `submitting` | A transport attempt is being prepared |
-| `submitted` | The live publication received broker acknowledgement |
+| `submitted` | The client submitted the encrypted live publication to its transport |
 | `in-custody` | The relay acknowledged encrypted custody; for INTRO this is SENT, not recipient acceptance |
 | `retrying` | A live/custody submission failed and remains queued |
 | `received` | The local client received the peer's authenticated event |
@@ -306,6 +349,29 @@ Introduction `status` is `pending`, `accepted`, `declined`, `canceled`, `unavail
 A Topic-reference message instead has exactly `{text,topic}`, where `topic` is `{source,key,trail,placement?}`. Semantic references use canonical IDs; text references use the existing normalized text-topic contract. See the schema for these nested shapes.
 
 Conversation summaries omit message bodies and include `messageCount`. Message rows include `id`, `text`, `mine`, `at` and `delivery`, plus any supplied structured content. A received message has `mine:false`. The API exposes no raw private-key import or arbitrary network packet publication route.
+
+### Private actions and Icebreakers
+
+Use `POST /v1/conversations/{id}/actions` with `personaId`, `kind` and the applicable `data`. HTTP 202 returns `id`, `kind`, `at` and `delivery:"queued"`. Only an accepted active relationship can receive these operations.
+
+| Kind | Data and effect |
+| --- | --- |
+| `ping`, `poke` | Omit data. These signals are transient. |
+| `pong` | `{"pingId":"RECEIVED_PING_ID"}` answers the oldest open PING. |
+| `hud` | Supply all three arrays, `moods`, `intentions`, `emojis`. This updates private expression only. |
+| `contexts` | Supply `interests` and `spots`, each with up to 1,000 unique `{id,label}` references. |
+| `confirm` | `{"message":"RECEIVED_MESSAGE_ID"}` explicitly acknowledges a received message. This is separate from a delivery receipt. |
+| `reveal-request` | Ask an anonymous peer for disclosure. This never grants consent. |
+| `disclose` | Supply the owning Persona’s exact `name`. Include `request` with the current reveal request ID to answer it with presentation proof. |
+| `remove` | End the relationship. Further messages require a fresh acceptance. |
+
+Send an Icebreaker through the ordinary messages endpoint. For example, the following is the nested `message` value.
+
+```json
+{"text":"Your first move?","ice":{"kind":"question","pack":"chess","id":"opening","prompt":"Your first move?","choices":["e4","d4","c4","Nf3"]}}
+```
+
+Send exactly four distinct choices and repeat the prompt in `text`. The recipient can answer once with `{"text":"e4","ice":{"kind":"answer","question":"RECEIVED_MESSAGE_ID","choice":0}}`. Use the received message ID, the zero-based choice and its exact text.
 
 ## Events and SSE
 

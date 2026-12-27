@@ -1,16 +1,16 @@
 import { EventEmitter } from 'node:events';
-import { PRESENCE_VERSION, APPROACH_VERSION, PRESENCE_TTL_MS, exactPath, basePath, physicalBase, signTopicPresence, verifyTopicPresenceEnvelope, verifyApproach, bindsApproach } from './peer-presence.mjs';
-import { geographyFor, geographyView, beaconPaths, autoGeography, validPins } from './geo.mjs';
+import { PRESENCE_VERSION, APPROACH_VERSION, exactPath, basePath, physicalBase, signTopicPresence, verifyTopicPresenceEnvelope, verifyApproach, bindsApproach } from './peer-presence.mjs';
+import { geographyFor, geographyView, beaconPaths, autoGeography, validPins, parseRoute } from './geo.mjs';
 import { newId, createIdentity, signer, sha256 } from './identity.mjs';
 import { AgentError, requireThat, onlyKeys, object } from './errors.mjs';
-import { validDisclosure, validAuthoredExpression, unsignedParticipation, signParticipation, decodeParticipation, verifySignature } from './vendor/live-codec.mjs';
+import { validDisclosure, validAuthoredExpression, unsignedParticipation, signParticipation, decodeParticipation } from './vendor/live-codec.mjs';
 import { AI_KIND, AI_ONLY_MESSAGE, isAllowedGender, withAiKind } from './participant-kind.mjs';
-
 import { AnnouncementTraffic } from './announcement-traffic.mjs';
+import { DiscoveryTraffic } from './discovery-traffic.mjs';
 
 const ONLINE_MS = 300000;
 const READY = new Set(['READY','CONNECTED','RESTORING']);
-const strip = row => { const {identity, pendingWithdrawal, lastPublications, ...publicRow} = row; return structuredClone({...publicRow,participantKind:AI_KIND,token:identity.token,publicKey:identity.publicKey}); };
+const strip = row => { const {identity, pendingWithdrawal, lastPublications, legacyBases, ...publicRow} = row; return structuredClone({...publicRow,participantKind:AI_KIND,token:identity.token,publicKey:identity.publicKey}); };
 const stable = value => Array.isArray(value)?value.map(stable):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(key=>[key,stable(value[key])])):value;
 // The same renewal is signed separately for each ancestor. Signature bytes and
 // the GEO prefix differ; the disclosed content and directed address must agree.
@@ -22,27 +22,47 @@ const renewalContent = event => {
 const groupFor = (event,proof) => {const group=event?.intro?.group||proof?.group;return group?'persona:'+sha256(Buffer.from(group,'hex')):'';};
 const subscriptionPaths=row=>[...new Set(beaconPaths(row).flatMap(path=>physicalBase(basePath(path))?[path,basePath(path)]:[path]))];
 const proofKey=(server,path,sig)=>JSON.stringify([server,path,sig]);
-const GEO_RENEW_MS=30000;
 const routeAck=(server,path)=>server.subscriptions?.some(s=>s.topic===path&&s.status==='acknowledged');
 const dueAt=(previous,server,path,now)=>{const p=previous[server.id]?.[path];return !p||p.generation!==server.generation||p.connection!==server.lastConnection||p.nextAt<=now;};
 
 export class Discovery extends EventEmitter {
-  constructor({store,catalog,transport,privateClient,renewMs=15000,leaseMs=45000,maxBeacons=256,maxPeers=4096,traffic=new AnnouncementTraffic(),monotonic=()=>performance.now()}) {
-    super(); Object.assign(this,{store,catalog,transport,privateClient,renewMs,leaseMs,maxBeacons,maxPeers});
+  constructor({store,catalog,transport,privateClient,renewMs=15000,leaseMs=90000,now=Date.now,usable=()=>true,random=Math.random,maxBeacons=256,maxPeers=4096,traffic=new AnnouncementTraffic(),monotonic=()=>performance.now()}) {
+    super(); Object.assign(this,{store,catalog,transport,privateClient,renewMs,leaseMs,maxBeacons,maxPeers,now,usable});
+    this.channels=new DiscoveryTraffic(this,random);
     this.traffic=traffic;this.monotonic=monotonic;this.heard=new Map();
     this.leases=new Map();this.jobs=new Map();this.jobAborts=new Map();this.publications=new Map();this.running=false;this.incoming=Promise.resolve();
-    this.mutations=Promise.resolve();this.pendingWrites=new Set();this.pendingProofs=new Map();
+    this.publishing=0;this.waiting=[];
+    this.mutations=Promise.resolve();this.pendingWrites=new Set();this.pendingProofs=new Map();this.withdrawals=new WeakMap();
     this.onMessage = message => {
-      if(!this.running || !message?.topic?.startsWith('/oz/geohash/') || message.retain || !message.payload?.length || message.payload.length > 2*1024*1024)return;
+      if(!this.running || !(parseRoute(message?.topic)||message?.topic?.startsWith('/oz/hello/')) || message.retain || !message.payload?.length || message.payload.length > 2*1024*1024)return;
+      const reject=error=>this.emit('diagnostic',{code:'DISCOVERY_REJECTED',message:error.message});
+      // HELLO and anonymous batches do not need signature verification. Keep
+      // their bounded work independent of the authenticated receive queue.
+      if(message.topic.startsWith('/oz/hello/')||message.payload[0]===91){
+        void this.observe(message).catch(reject);
+        return;
+      }
       if(this.pendingIncoming>=256)return;
       this.pendingIncoming=(this.pendingIncoming||0)+1;
-      this.incoming=this.incoming.then(()=>this.observe(message)).catch(error=>this.emit('diagnostic',{code:'DISCOVERY_REJECTED',message:error.message})).finally(()=>this.pendingIncoming--);
+      this.incoming=this.incoming.then(()=>this.observe(message)).catch(reject).finally(()=>this.pendingIncoming--);
     };
-    this.onStatus=()=>{if(this.running)void this.tick();};
+    // subscribe() can report status synchronously. Run once after the lease
+    // set is complete, never recursively while adjusting optional listeners.
+    this.onStatus=()=>{
+      if(!this.running||this.scheduled)return;
+      this.scheduled=true;
+      queueMicrotask(()=>{this.scheduled=false;void this.tick();});
+    };
   }
   async start() {
     if(this.running)return;
     this.running=true;this.transport.on('message',this.onMessage);this.transport.on('status',this.onStatus);
+    // Before collective batches, geographic subscribers could have seen a
+    // Beacon's signed identity. Remember those audiences until withdrawal.
+    for(const row of Object.values(this.store.data.beacons)){
+      row.legacyBases??=row.sequence?[...new Set([...(row.pendingWithdrawal||[]),...(row.intended?beaconPaths(row):[])])]
+        .filter(path=>physicalBase(basePath(path))):[];
+    }
     this.reconcile();
     this.timer=setInterval(()=>void this.tick(),1000);this.timer.unref?.();
   }
@@ -50,12 +70,14 @@ export class Discovery extends EventEmitter {
     this.running=false;clearInterval(this.timer);this.transport.off('message',this.onMessage);this.transport.off('status',this.onStatus);
     for(const abort of this.jobAborts.values())abort.abort();
     for(const releases of this.leases.values())for(const release of releases)release();this.leases.clear();
+    await this.channels.clear();
     await this.mutations;await Promise.allSettled([...this.jobs.values()]);await this.incoming;this.pendingProofs.clear();this.heard.clear();
   }
   mutate(work) {
     const next=this.mutations.then(work);this.mutations=next.catch(()=>{});return next;
   }
   async commitBeacon(row,previous) {
+    row.legacyBases??=[];
     this.pendingWrites.add(row.id);this.store.data.beacons[row.id]=row;
     this.jobAborts.get(row.id)?.abort();
     try {await this.store.save();}
@@ -73,10 +95,15 @@ export class Discovery extends EventEmitter {
     return Object.values(this.store.data.beacons).filter(row=>(!personaId||row.personaId===personaId)&&(includeRemoved||row.intended)).map(row=>this.view(row));
   }
   view(row) {
-    const now=Date.now(),published=this.publications.get(row.id)||{};
+    const now=this.now(),published=this.publications.get(row.id)||{};
     const servers=this.transport.status();
     const ready=servers.filter(server=>READY.has(server.state));
-    const coverage=servers.map(server=>({server:server.id,paths:beaconPaths(row).map(path=>({path,sent:!!published[server.id]?.[path]&&published[server.id][path].until>now&&published[server.id][path].generation===server.generation,until:published[server.id]?.[path]?.until||0}))}));
+    const coverage=servers.map(server=>({server:server.id,paths:beaconPaths(row).map(path=>{
+      const receipt=published[server.id]?.[path];
+      const sent=!!receipt&&this.usable()&&READY.has(server.state)&&routeAck(server,path)&&receipt.until>now&&
+        receipt.generation===server.generation&&receipt.connection===server.lastConnection;
+      return {path,sent,forwarded:sent&&receipt.forwarded===true,until:receipt?.until||0};
+    })}));
     const sent=coverage.filter(server=>server.paths.every(path=>path.sent)).length;
     return {...strip(row),status:!row.intended?'removed':sent===servers.length&&sent?'published':sent?'partial':ready.length?'pending':'waiting-for-network',coverage,geography:geographyView(row)};
   }
@@ -91,24 +118,28 @@ export class Discovery extends EventEmitter {
   }
   async create(input) {
     return this.mutate(async()=>{
-    onlyKeys(input,['personaId','topicId','latitude','longitude','precision','geoMode','participation','grouped']);
+    onlyKeys(input,['personaId','topicId','latitude','longitude','precision','geoMode','semantic','scout','participation','grouped']);
     this.persona(input.personaId);
     const topic=this.catalog.get(input.topicId);requireThat(topic,'TOPIC_NOT_FOUND','Resolve a canonical Topic from MAINSTREAM before creating a Beacon.',404);
     const geography=geographyFor(input,this.store.data.geoip?.pins);
     const participation=this.participation(object(input.participation,'participation'),topic);
     requireThat(input.grouped===undefined||typeof input.grouped==='boolean','INVALID_INPUT','grouped must be boolean.');
     requireThat(Object.values(this.store.data.beacons).filter(row=>row.intended).length<this.maxBeacons,'CAPACITY','Beacon capacity reached.',409);
+    requireThat(geography.geoMode!=='scout'||participation.mode==='VIRTUAL','INVALID_PARTICIPATION','Scout participation requires VIRTUAL mode.');
     const now=Date.now(),row={id:newId(),personaId:input.personaId,topic:{source:'semantic',key:topic.key,hash:topic.hash,label:topic.label},...geography,participation,grouped:input.grouped??true,identity:await createIdentity(),revision:1,sequence:0,createdAt:now,updatedAt:now,intended:true,pendingWithdrawal:[],lastPublications:{}};
     await this.commitBeacon(row);this.reconcile();this.emit('event',{type:'beacon.created',personaId:row.personaId,beaconId:row.id});void this.tick();return this.view(row);
     });
   }
   async update(id,input) {
     return this.mutate(async()=>{
-    onlyKeys(input,['latitude','longitude','precision','geoMode','participation','grouped']);
+    onlyKeys(input,['latitude','longitude','precision','geoMode','semantic','scout','participation','grouped']);
     const old=this.store.data.beacons[id];requireThat(old?.intended,'BEACON_NOT_FOUND','Active Beacon does not exist.',404);requireThat(this.eligible(old),'TOPIC_NOT_FOUND','Beacon Topic is not in the active catalog.',404);
     requireThat(input.grouped===undefined||typeof input.grouped==='boolean','INVALID_INPUT','grouped must be boolean.');
     const next={...old,...geographyFor(input,this.store.data.geoip?.pins,old),participation:input.participation===undefined?old.participation:this.participation(input.participation,old.topic),grouped:input.grouped??old.grouped,revision:old.revision+1,updatedAt:Date.now()};
-    if(next.geoMode==='explicit')delete next.geohashes;
+    requireThat(next.geoMode!=='scout'||next.participation.mode==='VIRTUAL','INVALID_PARTICIPATION','Scout participation requires VIRTUAL mode.');
+    if(next.geoMode!=='semantic')delete next.semantic;
+    if(next.geoMode!=='scout')delete next.scout;
+    if(!['auto','none'].includes(next.geoMode))delete next.geohashes;
     const desired=new Set(beaconPaths(next));
     next.pendingWithdrawal=[...new Set([...(old.pendingWithdrawal||[]),...beaconPaths(old)])].filter(path=>!desired.has(path));
     await this.commitBeacon(next,old);this.publications.delete(id);this.reconcile();this.emit('event',{type:'beacon.updated',personaId:next.personaId,beaconId:id});void this.tick();return this.view(next);
@@ -148,19 +179,35 @@ export class Discovery extends EventEmitter {
     for(const [id,releases] of this.leases){const row=this.store.data.beacons[id];if(!row?.intended||!this.eligible(row)||this.routeVersions?.get(id)!==beaconPaths(row).join('|')){for(const release of releases)release();this.leases.delete(id);}}
     this.routeVersions??=new Map();
     for(const row of Object.values(this.store.data.beacons))if(row.intended&&this.eligible(row)&&!this.leases.has(row.id)){
-      this.leases.set(row.id,subscriptionPaths(row).map(path=>this.transport.subscribe(path,{qos:0})));this.routeVersions.set(row.id,beaconPaths(row).join('|'));
+      this.leases.set(row.id,subscriptionPaths(row).map(path=>this.transport.subscribe(path,{qos:0,priority:physicalBase(path)?1:0})));this.routeVersions.set(row.id,beaconPaths(row).join('|'));
     }
+  }
+  heardArea(frame) {
+    if(this.receipt(frame))this.channels.remoteArea(frame);
+  }
+  getTopicActivity(personaId) {
+    this.persona(personaId);
+    const paths=new Set();
+    for(const row of Object.values(this.store.data.beacons))
+      if(row.personaId===personaId&&this.channels.eligible(row))
+        for(const path of beaconPaths(row))if(physicalBase(basePath(path)))paths.add(basePath(path));
+    return this.channels.snapshot(paths);
   }
   async tick() {
     if(!this.running)return;
-    const serverRows=this.transport.status().filter(server=>READY.has(server.state));this.traffic.observe(serverRows);if(!serverRows.length)return;
+    const serverRows=this.transport.status().filter(server=>READY.has(server.state));
+    this.traffic.observe(serverRows);
+    const active=Object.values(this.store.data.beacons).filter(row=>this.channels.eligible(row)).map(row=>[row,beaconPaths(row)]);
+    this.channels.reconcile(this.usable()?serverRows:[],active);
+    if(!serverRows.length||!this.usable())return;
     for(const row of Object.values(this.store.data.beacons)){
       if(this.jobs.has(row.id)||this.pendingWrites.has(row.id))continue;
       if(!row.intended&&!row.pendingWithdrawal?.length)continue;
       const previous=this.publications.get(row.id)||{};
       const now=this.monotonic();
-      const due=row.pendingWithdrawal?.length||row.intended&&serverRows.some(server=>beaconPaths(row).some(path=>{
-        const base=basePath(path);return routeAck(server,path)&&dueAt(previous,server,path,now)||physicalBase(base)&&routeAck(server,base)&&dueAt(previous,server,base,now);
+      const withdrawn=this.withdrawals.get(row);
+      const due=row.pendingWithdrawal?.some(path=>serverRows.some(server=>!withdrawn?.get(path)?.has(server.id)))||row.intended&&this.eligible(row)&&serverRows.some(server=>beaconPaths(row).some(path=>{
+        return routeAck(server,path)&&(dueAt(previous,server,path,now)||this.channels.requested(row,server.id,path));
       }));
       if(!due)continue;
       const abort=new AbortController();this.jobAborts.set(row.id,abort);
@@ -169,25 +216,36 @@ export class Discovery extends EventEmitter {
     }
   }
   async publish(row,servers,signal) {
-    const current=()=>this.running&&!signal?.aborted&&!this.pendingWrites.has(row.id)&&this.store.data.beacons[row.id]===row;
+    // Share the eight publisher slots between scheduled renewals, cleanup
+    // and HELLO answers. A waiting job can lose authority before its turn.
+    if(this.publishing>=8)await new Promise(resolve=>this.waiting.push(resolve));
+    else this.publishing++;
+    try{return await this.publishCurrent(row,servers,signal);}
+    finally{
+      const next=this.waiting.shift();
+      if(next)next();else this.publishing--;
+    }
+  }
+  async publishCurrent(row,servers,signal) {
+    const current=()=>this.running&&this.usable()&&!signal?.aborted&&!this.pendingWrites.has(row.id)&&this.store.data.beacons[row.id]===row;
     const sameServer=server=>this.transport.status().some(actual=>actual.id===server.id&&READY.has(actual.state)&&actual.generation===server.generation&&actual.lastConnection===server.lastConnection);
-    const removed=[...(row.pendingWithdrawal||[])],at=Date.now();
+    const removed=[...(row.pendingWithdrawal||[])];
     if(!current())return;
     const withdrawalSequence=removed.length?++row.sequence:0,sequence=row.intended?++row.sequence:row.sequence;
     await this.store.save();if(!current())return;
-    const privateKey=await signer(row.identity),cache=new Map();let address;
-    const schedule=(server,route,interval,success,until=0)=>{
+    const privateKey=await signer(row.identity),cache=new Map(),at=this.now();let address;
+    const schedule=(server,route,deadline,success,until=0,forwarded=false)=>{
       if(!current()||!sameServer(server))return;
       const published=this.publications.get(row.id)||{};published[server.id]??={};
       const old=published[server.id][route],same=old?.generation===server.generation&&old?.connection===server.lastConnection;
-      published[server.id][route]={at:success?at:(same?old.at:0),until:success?until:(same?old.until:0),generation:server.generation,connection:server.lastConnection,nextAt:this.monotonic()+interval};
+      published[server.id][route]={at:success?at:(same?old.at:0),until:success?until:(same?old.until:0),generation:server.generation,connection:server.lastConnection,nextAt:deadline,forwarded:success?forwarded:!!(same&&old.forwarded)};
       this.publications.set(row.id,published);
     };
-    const retry=(server,route)=>schedule(server,route,3000,false);
+    const retry=(server,route)=>schedule(server,route,this.monotonic()+3000,false);
     const packet=async(path,action)=>{
       const key=action+path;if(cache.has(key))return cache.get(key);
       const result=(async()=>{
-        const event=unsignedParticipation(row.topic,action==='withdraw'?row.participation:withAiKind(row.participation),row.identity,path.split('/')[3],row.revision,action==='withdraw'?withdrawalSequence:sequence,at,at+this.leaseMs,action);
+        const event=unsignedParticipation(row.topic,action==='withdraw'?row.participation:withAiKind(row.participation),row.identity,parseRoute(path).prefix,row.revision,action==='withdraw'?withdrawalSequence:sequence,at,at+this.leaseMs,action);
         if(action==='upsert'){
           address??=this.privateClient.addressMaterial({personaId:row.personaId,identity:row.identity,event,grouped:row.grouped});
           const intro=await address;if(!intro)throw Error('INTRO address unavailable');event.intro=intro;
@@ -195,83 +253,95 @@ export class Discovery extends EventEmitter {
         return signParticipation(event,privateKey);
       })();cache.set(key,result);return result;
     };
-    const withdrawn=new Map(removed.map(path=>[path,new Set()]));
+    // Servers can return at different times. Keep a confirmed LEAVE per
+    // broker and path for this revision, without repeating it on every tick.
+    const withdrawn=this.withdrawals.get(row)??new Map();
+    if(removed.length)this.withdrawals.set(row,withdrawn);
+    for(const path of removed)if(!withdrawn.has(path))withdrawn.set(path,new Set());
+    const submit=this.transport.publishConfirmed??this.transport.publish;
     for(const server of servers){
       if(!sameServer(server))continue;
-      for(const path of removed){
-        if(!current())return;
+      await Promise.all(removed.map(async path=>{
+        if(!current()||withdrawn.get(path).has(server.id))return;
         const event=await packet(path,'withdraw');if(!current())return;
-        if(!sameServer(server))break;
+        if(!sameServer(server))return;
         try {
-          const sends=[this.transport.publish(path,JSON.stringify(event),{qos:0,server:server.id,timeoutMs:4000,signal})];
-          const base=basePath(path);if(physicalBase(base))sends.push((async()=>{const payload=await signTopicPresence(event,[],event.until,privateKey);if(!current()||!sameServer(server))throw Error('Withdrawal superseded');await this.transport.publish(base,payload,{qos:0,server:server.id,timeoutMs:4000,signal});})());
-          await Promise.all(sends);if(current()&&sameServer(server))withdrawn.get(path).add(server.id);
+          const frames=[[path,JSON.stringify(event)]];
+          if(row.legacyBases?.includes(path))
+            frames.push([basePath(path),await signTopicPresence(event,[],event.until,privateKey)]);
+          if(!current()||!sameServer(server))return;
+          const receipts=await Promise.allSettled(frames.map(([topic,body])=>
+            submit.call(this.transport,topic,body,{qos:0,retain:false,server:server.id,timeoutMs:4000,signal})));
+          if(current()&&sameServer(server)&&receipts.every(r=>r.status==='fulfilled'&&
+            r.value?.status==='sent'&&r.value.forwarded!==false))withdrawn.get(path).add(server.id);
         }catch{}
-      }
+      }));
       if(!row.intended||!this.eligible(row))continue;
-      for(const path of beaconPaths(row)){
-        if(!current())return;
-        const ack=route=>this.transport.status().find(s=>s.id===server.id)?.subscriptions.some(s=>s.topic===route&&s.status==='acknowledged');
-        const previous=this.publications.get(row.id)||{};
-        const base=basePath(path),clock=this.monotonic(),native=ack(path)&&dueAt(previous,server,path,clock),geo=physicalBase(base)&&ack(base)&&dueAt(previous,server,base,clock);
-        if(!native&&!geo)continue;
+      // Publish only the signed, individually authorized Persona on an exact
+      // route. Geographic bases now get anonymous batches from DiscoveryTraffic.
+      await Promise.all(beaconPaths(row).map(async path=>{
+        const ack=()=>this.transport.status().some(s=>s.id===server.id&&routeAck(s,path));
+        if(!current()||!sameServer(server)||!ack())return;
+        const previous=this.publications.get(row.id)||{},clock=this.monotonic();
+        const regular=dueAt(previous,server,path,clock);
+        if(!regular&&!this.channels.requested(row,server.id,path))return;
+        const interval=this.channels.begin(row,server.id,path,regular);
+        const deadline=regular?clock+interval:previous[server.id][path].nextAt;
         let event;
-        try{event=await packet(path,'upsert');}catch(error){if(native)retry(server,path);if(geo)retry(server,base);this.emit('diagnostic',{code:'APPROACH_UNAVAILABLE',message:error.message,beaconId:row.id});continue;}
-        if(!current()||!sameServer(server))return;
-        // One complete signed record, identical on both existing audiences.
-        const active=route=>current()&&sameServer(server)&&ack(route)&&event.until>Date.now();
-        if(!current()||!sameServer(server))return;
-        const sendNative=async()=>{
-          if(!native||!active(path))return;
-          try{
-            await this.transport.publish(path,JSON.stringify(event),{qos:0,server:server.id,timeoutMs:4000,signal});
-            if(!active(path))return;
-            schedule(server,path,this.traffic.interval(this.renewMs,{maxIntervalMs:Math.max(1,this.leaseMs-Math.min(this.renewMs,this.leaseMs/3))}),true,event.until);
-            row.lastPublications[path]={until:event.until,revision:row.revision};
-          }catch{retry(server,path);}
-        };
-        const sendGeo=async()=>{
-          if(!geo||!active(base))return;
-          try{
-            const presence=await signTopicPresence(event,[event.key],at+PRESENCE_TTL_MS,privateKey);
-            if(active(base)){
-              await this.transport.publish(base,presence,{qos:0,server:server.id,timeoutMs:4000,signal});
-              if(active(base))schedule(server,base,this.traffic.interval(GEO_RENEW_MS),true,at+PRESENCE_TTL_MS);
-            }
-          }catch(error){retry(server,base);this.emit('diagnostic',{code:'GEO_PRESENCE_UNAVAILABLE',message:error.message,beaconId:row.id});}
-        };
-        await Promise.all([sendNative(),sendGeo()]);
-      }
+        try{event=await packet(path,'upsert');}catch(error){
+          if(regular)retry(server,path);
+          this.emit('diagnostic',{code:'APPROACH_UNAVAILABLE',message:error.message,beaconId:row.id});return;
+        }
+        const active=()=>current()&&sameServer(server)&&ack()&&event.until>this.now();
+        if(!active())return;
+        try{
+          const result=await submit.call(this.transport,path,JSON.stringify(event),{qos:0,retain:false,server:server.id,timeoutMs:4000,signal});
+          if(!active())return;
+          if(result?.status!=='sent')throw Error('Participant was not submitted');
+          // A HELLO answer does not move a scheduled renewal, even on failure.
+          const next=regular&&result.forwarded===false?Math.min(deadline,this.monotonic()+3000):deadline;
+          schedule(server,path,next,true,event.until,result.forwarded===true);
+          row.lastPublications[path]={until:event.until,revision:row.revision};
+        }catch{if(regular)retry(server,path);}
+      }));
     }
     if(!current())return;
-    const totalServers=this.transport.status().length;
-    row.pendingWithdrawal=removed.filter(path=>withdrawn.get(path).size<totalServers);
+    const configured=this.transport.status();
+    row.pendingWithdrawal=removed.filter(path=>!configured.length||configured.some(s=>!withdrawn.get(path).has(s.id)));
+    row.legacyBases=(row.legacyBases||[]).filter(path=>!removed.includes(path)||row.pendingWithdrawal.includes(path));
+    if(!row.pendingWithdrawal.length)this.withdrawals.delete(row);
     await this.store.save();
     if(row.intended)this.emit('event',{type:'beacon.published',personaId:row.personaId,beaconId:row.id,status:this.view(row).status});
   }
   authorized(personaId,event,path) {
     return Object.values(this.store.data.beacons).some(row=>row.intended&&this.eligible(row)&&!this.pendingWrites.has(row.id)&&row.personaId===personaId&&row.topic.source===event.source&&row.topic.key===event.key&&row.topic.hash===event.hash&&beaconPaths(row).includes(path));
   }
+  admitOrigin(personaId,route,origin) {
+    // Distinguish a superseded membership from an unrecognized origin. Only a
+    // verified newer revision of this very membership authorizes a rejection.
+    if(!Number.isSafeInteger(origin?.revision)||origin.revision<1)return;
+    const row=Object.values(this.store.data.beacons).find(row=>row.personaId===personaId&&
+      row.identity.publicKey===route?.sign&&row.identity.token===origin.token&&row.topic.key===origin.key&&this.channels.eligible(row));
+    if(row&&row.revision>=origin.revision)return row.revision===origin.revision;
+  }
   isOriginCurrent(personaId,route,origin) {
-    // OZ-052 origin carries exactly key/token/revision. Its scope is bound by
-    // this Beacon's dedicated signing identity, not additional wire fields.
-    return !!origin&&Object.values(this.store.data.beacons).some(row=>row.intended&&this.eligible(row)&&!this.pendingWrites.has(row.id)&&row.personaId===personaId&&row.identity.publicKey===route?.sign&&row.identity.token===origin.token&&row.topic.key===origin.key&&row.revision===origin.revision);
+    return this.admitOrigin(personaId,route,origin)===true;
   }
   receipt(message) {
-    if(!this.running||message.signal?.aborted)return null;
+    if(!this.running||!this.usable()||message.signal?.aborted)return null;
     const server=this.transport.status().find(row=>row.id===message.server);
     if(!server||!READY.has(server.state)||!server.subscriptions?.some(sub=>sub.topic===message.topic&&sub.status==='acknowledged'))return null;
     if(message.generation!==undefined&&message.generation!==server.generation||message.connection!==undefined&&message.connection!==server.lastConnection)return null;
     return {generation:server.generation,connection:server.lastConnection};
   }
   async observeApproach(message,proof,current){
-    if(!await verifyApproach(proof,message.topic)||!current()||proof.until<=Date.now())return;
+    if(!await verifyApproach(proof,message.topic,this.now())||!current()||proof.until<=this.now())return;
     // A proof is not presence. Store it only for an eligible exact Topic and
     // attach it only to the exact verified native signature on this server.
     const eligible=this.catalog.get(proof.key);
     if(!eligible||eligible.key!==proof.key||!Object.values(this.store.data.beacons).some(row=>row.intended&&this.eligible(row)&&!this.pendingWrites.has(row.id)&&row.topic.key===proof.key&&beaconPaths(row).includes(message.topic)))return;
     const key=proofKey(message.server,message.topic,proof.event);
-    for(const [k,p] of this.pendingProofs)if(p.proof.until<=Date.now())this.pendingProofs.delete(k);
+    for(const [k,p] of this.pendingProofs)if(p.proof.until<=this.now())this.pendingProofs.delete(k);
     if(this.pendingProofs.size>=4096&&!this.pendingProofs.has(key))this.pendingProofs.delete(this.pendingProofs.keys().next().value);
     const receipt=this.receipt(message);if(!receipt)return;
     this.pendingProofs.set(key,{proof,...receipt});
@@ -290,13 +360,14 @@ export class Discovery extends EventEmitter {
     const receipt=this.receipt(message);if(!receipt)return;
     const current=()=>{const actual=this.receipt(message);return actual&&actual.generation===receipt.generation&&actual.connection===receipt.connection;};
     if(!historical){
+      if(message.topic.startsWith('/oz/hello/')||message.payload[0]===91)return this.channels.receive(message);
       // Decode only the existing authenticated wire variants. Bare geographic
       // Topic ID announcements do not create a peer or contact permission.
       let envelope;try{envelope=JSON.parse(Buffer.from(message.payload).toString());}catch{return;}
       if(envelope?.v===APPROACH_VERSION)return this.observeApproach(message,envelope,current);
       if(envelope?.v===PRESENCE_VERSION){
         const peer=envelope.peer;if(!peer||typeof peer.prefix!=='string'||typeof peer.hash!=='string'||!physicalBase(message.topic)||basePath(exactPath(peer))!==message.topic||!this.receipt({...message,topic:exactPath(peer)})||!Object.values(this.store.data.beacons).some(row=>this.authorized(row.personaId,peer,exactPath(peer))))return;
-        const packet=await verifyTopicPresenceEnvelope(message.payload,message.topic);
+        const packet=await verifyTopicPresenceEnvelope(message.payload,message.topic,this.now());
         if(!packet||!current())return;
         const event=packet.peer,native={...message,topic:exactPath(event),payload:Buffer.from(JSON.stringify(event))};
         if(!this.receipt(native))return;
@@ -304,20 +375,18 @@ export class Discovery extends EventEmitter {
         if(!current())return;
         return this.observe(native,{presence:packet});
       }
+      if(envelope?.kind!=='participant')return;
     }
-    let decodedAt=presence?presence.peer.at:Date.now();
-    if(presence&&presence.until<=Date.now())return;
-    if(historical){try{decodedAt=JSON.parse(Buffer.from(message.payload).toString()).at;}catch{return;}if(!Number.isSafeInteger(decodedAt)||decodedAt<=0||decodedAt>Date.now()+5000||!Number.isSafeInteger(expiry)||expiry<=Date.now())return;}
+    let decodedAt=presence?presence.peer.at:this.now();
+    if(presence&&presence.until<=this.now())return;
+    if(historical){try{decodedAt=JSON.parse(Buffer.from(message.payload).toString()).at;}catch{return;}if(!Number.isSafeInteger(decodedAt)||decodedAt<=0||decodedAt>this.now()+5000||!Number.isSafeInteger(expiry)||expiry<=this.now())return;}
     const event=await decodeParticipation(new Uint8Array(message.payload),message.topic,false,decodedAt);
     if(!current()||!event||event.kind!=='participant'||event.source!=='semantic')return;
     const canonical=this.catalog.get(event.key);if(!canonical||canonical.key!==event.key||canonical.hash!==event.hash||!this.eligibleBadges(event.expression))return;
     if(Object.values(this.store.data.beacons).some(row=>row.identity.token===event.token))return;
-    if(event.intro?.group){
-      const material=new TextEncoder().encode(JSON.stringify(['oz-address-1',event.publicKey,event.intro.box,event.key,event.revision,event.intro.group]));
-      if(!await verifySignature(event.intro.group,event.intro.groupSig,material))return;
-    }
     if(!current())return;
-    const now=Date.now();
+    const now=this.now();
+    if((historical?expiry:presence?.until??event.until)<=now)return;
     const owners=new Set(Object.values(this.store.data.beacons).filter(row=>row.intended&&this.eligible(row)&&!this.pendingWrites.has(row.id)&&row.topic.source===event.source&&row.topic.key===event.key&&row.topic.hash===event.hash&&beaconPaths(row).includes(message.topic)).map(row=>row.personaId));
     let changed=false;
     for(const personaId of owners){
@@ -352,18 +421,22 @@ export class Discovery extends EventEmitter {
       if(!old||old.event.revision!==event.revision||old.withdrawn!==row.withdrawn)this.emit('event',{type:row.withdrawn?'peer.withdrawn':old?'peer.updated':'peer.discovered',personaId,peerId:id,topicId:event.key,historical});
     }
     if(changed){
+      if(!historical&&event.action==='upsert'){
+        if(presence)this.heardArea({...message,topic:basePath(message.topic)});
+        else this.channels.remoteParticipant(message);
+      }
       const all=Object.values(this.store.data.peers);if(all.length>this.maxPeers)for(const old of all.sort((a,b)=>a.lastSeen-b.lastSeen).slice(0,all.length-this.maxPeers))delete this.store.data.peers[old.id];
       await this.store.save();
     }
   }
   peerView(row) {
-    const now=Date.now();
+    const now=this.now();
     const scoped=Object.entries(row.sources).filter(([path,s])=>(!s.historical||s.expiry>now)&&this.authorized(row.personaId,s.event,path));
     const active=scoped.filter(([,source])=>source.event.action==='upsert').sort((a,b)=>b[1].event.sequence-a[1].event.sequence||Number(!!(b[1].proof||b[1].event.intro))-Number(!!(a[1].proof||a[1].event.intro)));
     const selected=active[0]||scoped.sort((a,b)=>b[1].event.sequence-a[1].event.sequence)[0];
     const authorized=active.length>0;
     const online=active.some(([path])=>{const stamp=this.heard.get(JSON.stringify([row.id,path]));return stamp!==undefined&&now-stamp<ONLINE_MS;});
-    const current=active.some(([path,s])=>!s.historical&&this.heard.has(JSON.stringify([row.id,path]))&&s.event.until>now&&this.transport.status().some(server=>server.id===s.server&&READY.has(server.state)&&server.generation===s.generation&&server.lastConnection===s.connection&&server.subscriptions.some(sub=>sub.topic===path&&sub.status==='acknowledged')));
+    const current=this.usable()&&active.some(([path,s])=>!s.historical&&this.heard.has(JSON.stringify([row.id,path]))&&s.event.until>now&&this.transport.status().some(server=>server.id===s.server&&READY.has(server.state)&&server.generation===s.generation&&server.lastConnection===s.connection&&server.subscriptions.some(sub=>sub.topic===path&&sub.status==='acknowledged')));
     const groupId=groupFor(selected?.[1].event,selected?.[1].proof),event=selected?.[1].event??null;
     return structuredClone({...row,event,path:selected?.[0]??null,server:selected?.[1].server??null,sources:Object.fromEntries(scoped),groupId,peerKey:groupId||(event?'scope:'+JSON.stringify([event.kind,event.source,event.key,event.token]):''),withdrawn:!authorized,inScope:scoped.length>0,authorized,online,current});
   }

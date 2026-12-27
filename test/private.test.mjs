@@ -32,7 +32,23 @@ test('signature, HPKE mailbox binding, ciphertext tampering, and custody binding
 
 class Bus {
  constructor(){this.clients=[];this.custody=new Map();this.puts=0;this.drops=0;}
- transport(){const t=new EventEmitter();t.paths=new Set();t.online=true;t.generation=1;t.connection=1;t.status=()=>[{id:'test',state:t.online?'READY':'STOPPED',generation:t.generation,lastConnection:t.connection,subscriptions:[...t.paths].map(topic=>({topic,qos:1,granted:1,status:'acknowledged'}))}];t.subscribe=(path)=>{t.paths.add(path);return()=>t.paths.delete(path);};t.waitForSubscription=async path=>assert.ok(t.paths.has(path));t.publish=async(path,payload)=>{if(!t.online)throw Error('Offline');if(path==='/oz/time/v1/request'){await this.time(t,JSON.parse(payload));return {qos:1};}for(const other of this.clients)if(other.online&&other.paths.has(path))queueMicrotask(()=>other.emit('message',{server:'test',topic:path,payload:Buffer.from(payload),retain:false,generation:other.generation,connection:other.connection}));return {qos:1};};this.clients.push(t);return t;}
+ transport(){
+  const t=new EventEmitter();
+  t.paths=new Set();t.online=true;t.generation=1;t.connection=1;t.qos=[];
+  t.status=()=>[{id:'test',state:t.online?'READY':'STOPPED',generation:t.generation,lastConnection:t.connection,
+    subscriptions:[...t.paths].map(topic=>({topic,qos:0,granted:0,status:'acknowledged'}))}];
+  t.subscribe=(path,options)=>{t.qos.push(options.qos);t.paths.add(path);return()=>t.paths.delete(path);};
+  t.waitForSubscription=async path=>assert.ok(t.paths.has(path));
+  t.publish=async(path,payload,options={})=>{
+   t.qos.push(options.qos);
+   if(!t.online)throw Error('Offline');
+   if(path==='/oz/time/v1/request')await this.time(t,JSON.parse(payload));
+   else for(const other of this.clients)if(other.online&&other.paths.has(path))
+     queueMicrotask(()=>other.emit('message',{server:'test',topic:path,payload:Buffer.from(payload),retain:false,generation:other.generation,connection:other.connection}));
+   return {qos:0};
+  };
+  this.clients.push(t);return t;
+ }
  async time(t,p){let result={ok:true,nonce:p.nonce};
   if(p.op==='policy')result={...result,kind:'oz.time.policy',protocol:'OZ-052',interval:300,capabilities:['persona-consolidation-v2','cleanup-batch'],consolidatePersonas:32,consolidateEndpoints:256,dropBatchIDs:128};
   else if(p.op==='put'){
@@ -173,19 +189,25 @@ test('new advertised addresses and private sends wait for their exact mailbox SU
  const delayedA=delayPrivateGrants(x.ta);let privatePublishes=0,deposits=0;const publish=x.ta.publish;x.ta.publish=async(path,payload)=>{if(path.startsWith('/oz/private/'))privatePublishes++;if(path==='/oz/time/v1/request'&&JSON.parse(payload).op==='put')deposits++;return publish(path,payload);};
  const request=await x.a.sendIntro('a',x.target,{presentation:'anonymous'});await until(()=>delayedA.waiters.size===1);
  assert.equal(privatePublishes,0);assert.equal(deposits,0,'INTRO cannot be deposited before its reply mailbox is subscribed');assert.equal(x.b.introduction('b',request.id),null);
- delayedA.ack([...delayedA.waiters.keys()][0]);await recoverIntro(x,request.id);assert.equal(deposits,1);assert.equal(privatePublishes,0);
+ delayedA.ack([...delayedA.waiters.keys()][0]);
+ await until(()=>x.b.introduction('b',request.id));assert.equal(deposits,1);assert.equal(privatePublishes,1);
 });
 
 
 test('INTRO is deposited directly and acknowledged custody is never resubmitted after expiry or restart',async t=>{
  const x=await setup();t.after(async()=>{await x.a.stop();await x.b.stop();});
  x.tb.online=false;x.tb.emit('status');
- let live=0;const publish=x.ta.publish;x.ta.publish=async(path,payload)=>{if(path.startsWith('/oz/private/'))live++;return publish(path,payload);};
+ let live=0;const publish=x.ta.publish;x.ta.publish=async(path,payload)=>{
+   if(path.startsWith('/oz/private/')){
+     assert.equal(x.bus.puts,1);assert.equal(x.a.introductions('a')[0].delivery,'in-custody');live++;
+   }
+   return publish(path,payload);
+ };
  const req=await x.a.sendIntro('a',x.target,{presentation:'anonymous'});await until(()=>x.a.introduction('a',req.id)?.delivery==='in-custody');
- assert.equal(live,0);assert.equal(x.bus.puts,1);assert.equal(x.a.introduction('a',req.id).status,'pending');
+ assert.equal(live,1);assert.equal(x.bus.puts,1);assert.equal(x.a.introduction('a',req.id).status,'pending');
  const row=Object.values(x.states[0].owners.a.outbox).find(row=>row.event.requestId===req.id);assert.ok(row.custodyUntil>Date.now());
  const later=()=>row.custodyUntil+1;const clock=x.a.now;x.a.now=later;await x.a._flush();x.a.now=clock;assert.equal(x.bus.puts,1);
- await x.a.stop();const restored=new PrivateClient({...x.options(0,x.ta),state:structuredClone(x.states[0]),now:later});t.after(()=>restored.stop());await restored.start();await restored._flush();assert.equal(x.bus.puts,1);assert.equal(live,0);assert.equal(restored.introduction('a',req.id).status,'pending');
+ await x.a.stop();const restored=new PrivateClient({...x.options(0,x.ta),state:structuredClone(x.states[0]),now:later});t.after(()=>restored.stop());await restored.start();await restored._flush();assert.equal(x.bus.puts,1);assert.equal(live,1);assert.equal(restored.introduction('a',req.id).status,'pending');
 });
 
 
@@ -216,4 +238,196 @@ test('Introduction cards sent and accepted always disclose the AI kind, anonymou
  await assert.rejects(x.b.accept('b',sent.id,{presentation:'persona',name:'Bob',fields:{gender:'gender.man'}}),/always published as an AI/);
  await x.b.accept('b',sent.id,{presentation:'persona',name:'Bob',fields:{age:'age.25_31'}});await until(()=>x.a.introduction('a',sent.id).status==='accepted');
  const mine=x.b.conversations('b')[0].ownCard;assert.equal(mine.fields.gender,'gender.ai');assert.equal(mine.fields.age,'age.25_31');
+});
+
+async function clients(t){
+  const x=await setup();
+  t.after(async()=>{await x.a.stop();await x.b.stop();});
+  return x;
+}
+const anon={presentation:'anonymous'};
+async function accepted(t){
+  const x=await clients(t);
+  const {id}=await x.a.sendIntro('a',x.target,anon);
+  await until(()=>x.b.introduction('b',id)?.status==='pending');
+  await x.b.accept('b',id,anon);
+  await until(()=>x.a.introduction('a',id)?.status==='accepted');
+  return {...x,id};
+}
+
+test('QoS 0 INTRO is live only after custody, and one receipt and opening survive redundant recovery',async t=>{
+  const {a,b,ta,tb,target,bus}=await clients(t);
+  const notices=[],receipts=[];
+  a.on('event',e=>{if(e.type==='private.receipt')receipts.push(e);});
+  b.on('event',e=>{if(e.type==='introduction.received')notices.push(e);});
+  for(const bad of ['x'.repeat(501),'\u202ehello','\ud800',{},false])
+    await assert.rejects(a.sendIntro('a',target,anon,bad),/Introduction text/);
+  const {id}=await a.sendIntro('a',target,anon,'  1. e4?  ');
+  await until(()=>a.introduction('a',id).delivery==='delivered');
+  assert.equal(b.introduction('b',id).text,'1. e4?');
+  assert.equal(b.conversations('b').length,0);
+  assert(!JSON.stringify([...bus.custody.values()]).includes('1. e4?'));
+  await b.recover('test');await a.recover('test');
+  assert.equal(notices.length,1);assert.equal(receipts.length,1);
+  await b.accept('b',id,anon);
+  await until(()=>a.introduction('a',id).status==='accepted');
+  assert.deepEqual(a.conversations('a')[0].openings,[{id,at:a.introduction('a',id).at,mine:true,text:'1. e4?'}]);
+  assert.equal(b.conversations('b')[0].openings[0].mine,false);
+  assert([...ta.qos,...tb.qos].every(qos=>qos===0));
+});
+
+test('INTRO rechecks the reviewed target after key creation, and duplicate calls do not leak pair endpoints',async t=>{
+  const {a,target}=await clients(t);
+  const {peerKey}=await codec.verifyAddress(target.event,target.server);
+  const review={...target,peerKey,id:'p'};
+  let reads=0;
+  a.resolveTarget=()=>++reads===1?review:{...review,event:{...target.event,revision:2}};
+  await assert.rejects(a.sendIntro('a',review,anon),/target changed/);
+  assert.equal(a.introductions('a').length,0);
+  a.resolveTarget=()=>review;
+  const sent=await Promise.allSettled([a.sendIntro('a',review,anon),a.sendIntro('a',review,anon)]);
+  assert.equal(sent.filter(r=>r.status==='fulfilled').length,1);
+  const size=a.mail.size;
+  await assert.rejects(a.sendIntro('a',review,anon),/active or pending/);
+  assert.equal(a.mail.size,size);
+});
+
+test('unknown origin is retried and a superseded cancellation settles just its own pending INTRO',async t=>{
+  const {a,b,ta,target}=await clients(t);
+  ta.online=false;
+  const {id}=await a.sendIntro('a',target,anon);
+  await a.cancel('a',id);
+  const owner=a.state.owners.a;
+  const cancellation=Object.values(owner.outbox).find(row=>row.event.kind==='cancel').event;
+  b.admitOrigin=()=>undefined;
+  assert.equal(await b._consume('b',cancellation,false),false);
+  assert.equal(Object.keys(b.state.owners.b.seen).length,0);
+  b.admitOrigin=()=>false;
+  ta.online=true;
+  assert.equal(await b._consume('b',cancellation,false),true);
+  await until(()=>a.introduction('a',id).status==='unavailable');
+  assert.equal(Object.keys(owner.outbox).length,0);
+  assert.equal(b.introductions('b').length,0);
+});
+
+test('crossed named INTRO offers have one winner, two reviewed lines, and one admission',async t=>{
+  const {a,b,ta,tb,target,grants}=await clients(t);
+  ta.online=tb.online=false;a.canGroup=b.canGroup=()=>true;
+  const key=await codec.generateKey(),identity={...key,token:codec.digest(codec.unhex(key.publicKey))};
+  const ref=await topic('semantic',target.event.key,'Agent Test'),now=Date.now();
+  const draft=unsignedParticipation(ref,{mode:'VIRTUAL',roles:[],relevants:[],expression:{name:'Alice'}},identity,'sv8wp',1,1,now,now+45000,'upsert');
+  draft.intro=await a.addressMaterial({personaId:'a',identity,event:draft});
+  const signed=await signParticipation(draft,await codec.importPrivate(key.privateKeyJwk));grants.set('a',signed);
+  const alice={presentation:'persona',name:'Alice'},bob={presentation:'persona',name:'Bob'};
+  const left=await a.sendIntro('a',target,alice,'White?');
+  const right=await b.sendIntro('b',{...target,event:signed},bob,'Black?');
+  const offer=owner=>Object.values(owner.outbox).find(row=>row.event.kind==='intro').event;
+  await Promise.all([b._consume('b',offer(a.state.owners.a),false),a._consume('a',offer(b.state.owners.b),false)]);
+  const [id,other]=[left.id,right.id].sort();
+  const [receiver,side,card,sender,own]=id===left.id?[b,'b',bob,a,'a']:[a,'a',alice,b,'b'];
+  assert.equal(receiver.introduction(side,id).crossedId,other);
+  assert.equal(sender.introduction(own,other).status,'declined');
+  await assert.rejects(sender.accept(own,other,id===left.id?alice:bob),/not awaiting/);
+  await receiver.accept(side,id,card);
+  const reply=Object.values(receiver.state.owners[side].outbox).find(row=>row.event.kind==='accept').event;
+  assert(await sender._consume(own,reply,false));
+  for(const [client,name] of [[a,'a'],[b,'b']]){
+    const rows=client.conversations(name);
+    assert.equal(rows.length,1);assert.equal(rows[0].id,id);
+    assert.deepEqual(rows[0].openings.map(o=>o.text).sort(),['Black?','White?']);
+  }
+});
+
+test('a lost live acceptance cannot drop a dependent line, and late lines are projected chronologically',async t=>{
+  const {a,b,ta,tb,target}=await clients(t);
+  const {id}=await a.sendIntro('a',target,anon);
+  await until(()=>a.introduction('a',id).delivery==='delivered');
+  tb.online=ta.online=false;
+  await b.accept('b',id,anon);
+  await b.sendMessage('b',id,'First');
+  await b.sendMessage('b',id,'Second');
+  const rows=Object.values(b.state.owners.b.outbox).map(row=>row.event);
+  const decision=rows.find(e=>e.kind==='accept'),lines=rows.filter(e=>e.kind==='message');
+  lines[0].at-=100;
+  assert.equal(await a._consume('a',lines[0],false),false);
+  assert.deepEqual(a.conversations('a'),[]);
+  assert(await a._consume('a',decision,false));
+  for(const item of [lines[1],lines[0],lines[1]])assert(await a._consume('a',item,false));
+  assert.deepEqual(a.messages('a',id).map(m=>m.text),['First','Second']);
+  assert.equal(a.conversations('a')[0].lastMessageAt,lines[1].at);
+  assert.deepEqual(a.state.owners.a.conversations[id].messages.map(m=>m.text),['Second','First']);
+});
+
+test('private signals require a live peer, a matching ping and an explicit approved reveal',async t=>{
+  const {a,b,id,ta}=await accepted(t);
+  const ping=await a.sendAction('a',id,'ping');
+  await until(()=>b.conversations('b')[0].signals.some(s=>s.id===ping.id));
+  await assert.rejects(b.sendAction('b',id,'pong',{pingId:randomUUID()}),/unanswered PING/);
+  await b.sendAction('b',id,'pong',{pingId:ping.id});
+  await until(()=>a.conversations('a')[0].signals.some(s=>s.pingId===ping.id));
+  await assert.rejects(b.sendAction('b',id,'pong',{pingId:ping.id}),/unanswered PING/);
+  const request=await a.sendAction('a',id,'reveal-request');
+  await until(()=>b.conversations('b')[0].revealReceived===request.id);
+  assert.equal(a.conversations('a')[0].peerName,'Anonymous');
+  await assert.rejects(b.sendAction('b',id,'disclose',{name:'Bob',request:randomUUID()}),/changed/);
+  await assert.rejects(b.sendAction('b',id,'disclose',{name:'Alice',request:request.id}),/name/);
+  await b.sendAction('b',id,'disclose',{name:'Bob',request:request.id});
+  await until(()=>a.conversations('a')[0].peerName==='Bob');
+  assert.equal(a.conversations('a')[0].revealSent,undefined);
+  assert.match(a.conversations('a')[0].peerKey,/^persona:/);
+  ta.online=false;
+  const poke=await a.sendAction('a',id,'poke');
+  a.now=()=>poke.at+30001;
+  await a._flush();assert.equal(a.state.owners.a.outbox[poke.id],undefined);
+  assert(!b.conversations('b')[0].signals.some(s=>s.kind==='poke'));
+});
+
+test('private contexts retain both sets, confirmations bind a line, and Icebreaker answers cannot be replayed',async t=>{
+  const {a,b,id}=await accepted(t);
+  const contexts={interests:[{id:'chess',label:'Chess'}],spots:[{id:'board',label:'Board'}]};
+  await a.sendAction('a',id,'contexts',contexts);
+  await until(()=>b.conversations('b')[0].peerContexts);
+  assert.deepEqual(b.conversations('b')[0].peerContexts,contexts);
+  await assert.rejects(a.sendAction('a',id,'contexts',{...contexts,spots:[...contexts.spots,...contexts.spots]}),/Invalid/);
+  const prompt='Which piece?',ice={kind:'question',pack:'Chess',id:'Q',prompt,choices:['King','Queen','Knight','Rook']};
+  const question=await a.sendMessage('a',id,{text:prompt,ice});
+  await until(()=>b.messages('b',id).length===1);
+  await b.sendAction('b',id,'confirm',{message:question.id});
+  await until(()=>a.messages('a',id)[0].acknowledged);
+  const answer={text:'Rook',ice:{kind:'answer',question:question.id,choice:3}};
+  await assert.rejects(b.sendMessage('b',id,{...answer,text:'King'}),/Invalid/);
+  await b.sendMessage('b',id,answer);
+  await until(()=>a.messages('a',id).length===2);
+  await assert.rejects(b.sendMessage('b',id,answer),/repeated/);
+  await assert.rejects(a.sendMessage('a',id,answer),/Invalid/);
+  assert.equal(a.messages('a',id)[1].text,'Rook');
+});
+
+test('removal stops pending chat and fresh approval restores the same private transcript',async t=>{
+  const {a,b,id,target}=await accepted(t);
+  const m=await a.sendMessage('a',id,'Preserve this line');
+  await until(()=>a.messages('a',id)[0].delivery==='delivered');
+  await a.sendAction('a',id,'remove');
+  await until(()=>a.conversations('a')[0].removal==='delivered');
+  await assert.rejects(a.sendMessage('a',id,'Stopped'),/accepted/);
+  const fresh=await a.sendIntro('a',target,anon);
+  await until(()=>b.introduction('b',fresh.id));
+  assert.equal(b.conversations('b')[0].active,false);
+  await b.accept('b',fresh.id,anon);
+  await until(()=>a.introduction('a',fresh.id).status==='accepted');
+  assert.equal(a.conversations('a').length,1);
+  assert.equal(b.conversations('b').length,1);
+  assert.equal(a.messages('a',id)[0].id,m.id);
+  await a.sendMessage('a',id,'Resumed');
+  await until(()=>b.messages('b',id).length===2);
+});
+
+test('a foreign nonce cannot overwrite relay policy or satisfy another request',async t=>{
+  const {a,ta}=await clients(t);
+  await a.recover('test');
+  const original=a.policy.get('test');
+  const packet={server:'test',topic:'/oz/time/v1/reply',generation:ta.generation,connection:ta.connection,
+    payload:Buffer.from(JSON.stringify({ok:true,kind:'oz.time.policy',interval:2,nonce:randomUUID()}))};
+  await a._receivePacket(packet);
+  assert.deepEqual(a.policy.get('test'),original);
 });

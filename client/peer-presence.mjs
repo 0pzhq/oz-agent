@@ -3,6 +3,7 @@
 import { webcrypto } from 'node:crypto';
 import { decodeParticipation, verifySignature } from './vendor/live-codec.mjs';
 import { sha256 } from './identity.mjs';
+import { parseRoute, routeForPrefix } from './geo.mjs';
 const encoder=new TextEncoder(),decoder=new TextDecoder('utf-8',{fatal:true});
 const encode=value=>encoder.encode(JSON.stringify(value));
 const hex=bytes=>Buffer.from(bytes).toString('hex');
@@ -10,9 +11,9 @@ const publicKey=/^04[a-f0-9]{128}$/,signature=/^[a-f0-9]{128}$/;
 export const PRESENCE_VERSION='oz-topic-presence-1';
 export const APPROACH_VERSION='oz-approach-1';
 export const PRESENCE_TTL_MS=180000;
-export const exactPath=peer=>'/oz/geohash/'+peer.prefix+'/'+peer.hash;
+export const exactPath=peer=>routeForPrefix(peer.prefix)+'/'+peer.hash;
 export const basePath=path=>path.slice(0,path.lastIndexOf('/'));
-export const physicalBase=path=>/^\/oz\/geohash\/[0123456789bcdefghjkmnpqrstuvwxyz]{3,6}$/.test(path)&&path!='/oz/geohash/00000';
+export const physicalBase=path=>typeof path==='string'&&parseRoute(path)?.base===path&&path!=='/oz/geohash/00000';
 const presenceBytes=p=>encode([PRESENCE_VERSION,p.peer.sig,p.at,p.until,p.topics,...(p.proof?[p.proof]:[])]);
 const sign=async(key,bytes)=>hex(await webcrypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,bytes));
 function validPresence(p,path,now){
@@ -35,7 +36,6 @@ export async function verifyTopicPresenceEnvelope(payload,path,now=Date.now()){
   // The envelope has its own signed expiry; the inner native lease is checked
   // at its signed publication time, not extended or rewritten.
   const event=await decodeParticipation(encode(p.peer),exactPath(p.peer),false,p.peer.at);if(!event||event.sig!==p.peer.sig)return;
-  if(event.intro?.group&&!await verifySignature(event.intro.group,event.intro.groupSig,encode(['oz-address-1',event.publicKey,event.intro.box,event.key,event.revision,event.intro.group])))return;
   if(p.proof&&(!bindsApproach(p.proof,event,exactPath(event))||!await verifyApproach(p.proof,exactPath(event),event.at)))return;
   return p;
  }catch{return undefined;}
@@ -48,9 +48,9 @@ export async function signApproach(event,path,box,group,key,groupKey){
 }
 export async function verifyApproach(c,path,now=Date.now()){
  try{
-  if(!c||Object.keys(c).length!==13||c.v!==APPROACH_VERSION||c.path!==path||!/^\/oz\/geohash\/[0123456789bcdefghjkmnpqrstuvwxyz]{3,6}\/[a-f0-9]{16}$/.test(path)||
+  if(!c||Object.keys(c).length!==13||c.v!==APPROACH_VERSION||c.path!==path||!parseRoute(path)?.topicHash||
    !signature.test(c.event??'')||!signature.test(c.sig??'')||!publicKey.test(c.sign??'')||!publicKey.test(c.box??'')||c.token!==sha256(Buffer.from(c.sign,'hex'))||
-   typeof c.key!=='string'||path.split('/').at(-1)!==sha256(c.key).slice(0,16)||!Number.isSafeInteger(c.revision)||c.revision<1||!Number.isSafeInteger(c.at)||!Number.isSafeInteger(c.until)||c.at<=0||c.at>now+5000||c.until<=now||c.until<=c.at||c.until-c.at>45000||
+   typeof c.key!=='string'||path.split('/').at(-1)!==sha256(c.key).slice(0,16)||!Number.isSafeInteger(c.revision)||c.revision<1||!Number.isSafeInteger(c.at)||!Number.isSafeInteger(c.until)||c.at<=0||c.at>now+5000||c.until<=now||c.until<=c.at||c.until-c.at>180000||
    typeof c.group!=='string'||(c.group?!publicKey.test(c.group)||!signature.test(c.groupSig??''):c.groupSig!==''))return false;
   const bytes=companionBytes(c);return await verifySignature(c.sign,c.sig,bytes)&&(!c.group||await verifySignature(c.group,c.groupSig,bytes));
  }catch{return false;}

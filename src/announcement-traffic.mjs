@@ -52,4 +52,10 @@ export class AnnouncementTraffic {
     const nominal = Math.min(baseMs * multiplier, maxIntervalMs / JITTER_MAX);
     return Math.min(maxIntervalMs, nominal * (JITTER_MIN + this.#random() * (JITTER_MAX - JITTER_MIN)));
   }
+
+  // Silence doubles only the next sampled interval. Never double a prior deadline.
+  renewal(baseMs, { heardOthers, maxIntervalMs = Infinity }) {
+    const interval = this.interval(baseMs, { maxIntervalMs });
+    return Math.min(maxIntervalMs, heardOthers ? interval : interval * 2);
+  }
 }

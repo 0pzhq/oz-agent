@@ -83,18 +83,36 @@ export async function serve(service,{host='127.0.0.1',port=8787,onStop=()=>{}}={
       else if(domain==='beacons'&&id&&!action&&method==='PATCH'){const input=await body(request);result=await service.mutate(()=>service.discovery.update(id,input));}
       else if(domain==='beacons'&&id&&!action&&method==='DELETE')result=await service.mutate(()=>service.discovery.remove(id));
       else if(domain==='beacons'&&id&&action==='resume'&&method==='POST'){await body(request);result=await service.mutate(()=>service.resumeBeacon(id));}
+      else if(domain==='personas'&&id&&action==='presence'&&method==='GET')result=service.people.view(requiredPersona(id));
+      else if(domain==='personas'&&id&&action==='presence'&&method==='POST'){
+        const input=await body(request);result=await service.mutate(()=>service.people.configure(requiredPersona(id),input));
+      }
+      else if(domain==='people'&&!id&&method==='GET')result={items:service.people.list(requiredPersona(personaId))};
+      else if(domain==='topic-activity'&&!id&&method==='GET')result={items:service.discovery.getTopicActivity(requiredPersona(personaId))};
+      else if(domain==='beacons'&&id&&action==='room'&&method==='GET')result=service.rooms.read(requiredPersona(personaId),id);
+      else if(domain==='beacons'&&id&&action==='room'&&method==='POST'){
+        const input=await body(request);onlyKeys(input,['personaId','message']);
+        result=await service.mutate(()=>service.rooms.send(requiredPersona(input.personaId),id,input.message));status=202;
+      }
+      else if(domain==='beacons'&&id&&action==='room-read'&&method==='POST'){
+        const input=await body(request);onlyKeys(input,['personaId']);result=service.rooms.read(requiredPersona(input.personaId),id,true);
+      }
       else if(domain==='peers'&&!id&&method==='GET')result={items:service.discovery.peers(requiredPersona(personaId),{topicId:query.get('topicId')??undefined,includeWithdrawn:query.get('includeWithdrawn')==='true'})};
       else if(domain==='peers'&&id&&method==='GET')result=service.discovery.peer(requiredPersona(personaId),id);
       else if(domain==='introductions'&&!id&&method==='GET')result={items:service.private.introductions(requiredPersona(personaId))};
       else if(domain==='introductions'&&!id&&method==='POST'){
-        const input=await body(request);onlyKeys(input,['personaId','peerId','card']);requiredPersona(input.personaId);
-        const peer=service.discovery.peer(input.personaId,input.peerId);result=await privateOperation(()=>service.private.sendIntro(input.personaId,peer,input.card));status=202;
+        const input=await body(request);onlyKeys(input,['personaId','peerId','card','text']);requiredPersona(input.personaId);
+        const peer=service.contact(input.personaId,input.peerId);result=await privateOperation(()=>service.private.sendIntro(input.personaId,peer,input.card,input.text));status=202;
       }
       else if(domain==='introductions'&&id&&!action&&method==='GET')result=await privateOperation(()=>service.private.introduction(requiredPersona(personaId),id));
       else if(domain==='introductions'&&id&&['accept','decline','cancel'].includes(action)&&method==='POST'){
         const input=await body(request);onlyKeys(input,action==='accept'?['personaId','card']:['personaId']);requiredPersona(input.personaId);result=await privateOperation(()=>service.private[action](input.personaId,id,input.card));status=202;
       }
       else if(domain==='conversations'&&!id&&method==='GET')result={items:service.private.conversations(requiredPersona(personaId))};
+      else if(domain==='conversations'&&id&&action==='actions'&&method==='POST'){
+        const input=await body(request);onlyKeys(input,['personaId','kind','data']);requiredPersona(input.personaId);
+        result=await privateOperation(()=>service.private.sendAction(input.personaId,id,input.kind,input.data));status=202;
+      }
       else if(domain==='conversations'&&id&&action==='messages'&&method==='GET')result={items:await privateOperation(()=>service.private.messages(requiredPersona(personaId),id))};
       else if(domain==='conversations'&&id&&action==='messages'&&method==='POST'){
         const input=await body(request);onlyKeys(input,['personaId','message']);requiredPersona(input.personaId);result=await privateOperation(()=>service.private.sendMessage(input.personaId,id,input.message));status=202;

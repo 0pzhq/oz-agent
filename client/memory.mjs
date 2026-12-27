@@ -22,10 +22,10 @@ class TransportAdapter extends EventTarget {
  * current Beacon authorization and embedded INTRO address proofs before use.
  */
 export class MemoryClient extends EventEmitter {
-  constructor({transport,onRows,listenMs,retries}={}){
+  constructor({transport,onRows,listenMs,retries,now=Date.now,usable=()=>true}={}){
     super();
     if(!transport || typeof onRows!=='function')throw new Error('MemoryClient requires transport and onRows');
-    this.transport=transport;this.onRows=onRows;this.options={};
+    this.transport=transport;this.onRows=onRows;this.now=now;this.usable=usable;this.options={};
     if(listenMs!==undefined)this.options.listenMs=listenMs;
     if(retries!==undefined)this.options.retries=retries;
     this.running=false;this.policies=new Map();this.pending=new Map();this.requested=new Map();
@@ -38,7 +38,8 @@ export class MemoryClient extends EventEmitter {
     this.controller=new NetworkMemoryController052(this.adapter,this.options);
     this.controller.onRows(async(event,rows,metadata)=>{
       if(!this.running || event.signal?.aborted || !this._authorized(event))return;
-      const now=Date.now();
+      if(!this.usable())return;
+      const now=this.now();
       const valid=rows.filter(row=>{
         const packet=row?.packet;
         const good=row && typeof row==='object' && row.source===event.topic &&
@@ -51,7 +52,7 @@ export class MemoryClient extends EventEmitter {
     });
     this.controller.addEventListener('complete',event=>this.emit('complete',event.detail));
     this.transport.on('status',this._status);this.transport.on('message',this._message);
-    this.releaseReply=this.transport.subscribe(REPLY,{qos:1});
+    this.releaseReply=this.transport.subscribe(REPLY,{qos:0});
     this._changed();
   }
   stop(){
@@ -65,6 +66,7 @@ export class MemoryClient extends EventEmitter {
     policies:[...this.policies].map(([server,policy])=>({server,...policy}))};}
   _authorized(event){
     return this.transport.status().some(row=>row.id===event.server && CONNECTED.has(row.state) &&
+      (event.generation===undefined || event.generation===row.generation) &&
       (event.connection===undefined || event.connection===row.lastConnection) &&
       row.subscriptions?.some(sub=>sub.topic===event.topic && sub.status==='acknowledged'));
   }
@@ -73,6 +75,8 @@ export class MemoryClient extends EventEmitter {
     this.adapter.dispatchEvent(new Event('status'));
     for(const row of this.transport.status()){
       const version=generation(row);
+      if(!CONNECTED.has(row.state)||this.policies.get(row.id)?.generation!==version)this.policies.delete(row.id);
+      if(!CONNECTED.has(row.state))this.requested.delete(row.id);
       for(const [nonce,pending] of this.pending)if(pending.server===row.id && (pending.generation!==version || !CONNECTED.has(row.state))){
         clearTimeout(pending.timer);pending.abort.abort();this.pending.delete(nonce);
       }
@@ -91,8 +95,8 @@ export class MemoryClient extends EventEmitter {
       this.counters.policyRequests++;
       pending.timer=setTimeout(()=>{this.counters.policyFailures++;this.pending.delete(nonce);abort.abort();},6500);
       pending.timer.unref?.();
-      await this.transport.publish(REQUEST,JSON.stringify({op:'policy',nonce,at:Date.now(),key:'',to:'',id:'',sealed:'',cursor:'',sig:'',clientProtocol:'OZ-052'}),
-        {server,qos:1,timeoutMs:6500,signal:abort.signal});
+      await this.transport.publish(REQUEST,JSON.stringify({op:'policy',nonce,at:this.now(),key:'',to:'',id:'',sealed:'',cursor:'',sig:'',clientProtocol:'OZ-052'}),
+        {server,qos:0,timeoutMs:6500,signal:abort.signal});
     }catch{
       if(this.pending.get(nonce)===pending){this.counters.policyFailures++;clearTimeout(pending.timer);this.pending.delete(nonce);abort.abort();}
     }
@@ -103,7 +107,7 @@ export class MemoryClient extends EventEmitter {
       try{
         const response=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(event.payload));
         const pending=response.nonce?this.pending.get(response.nonce):null;
-        if(response.kind==='oz.time.policy' && Number.isSafeInteger(response.interval) && response.interval>0 &&
+        if(response.kind==='oz.time.policy' && response.ok===true && Number.isSafeInteger(response.interval) && response.interval>0 &&
           Array.isArray(response.capabilities) && (!response.nonce || pending?.server===event.server)){
           const row=this.transport.status().find(row=>row.id===event.server);
           if(pending && pending.generation!==generation(row))return;

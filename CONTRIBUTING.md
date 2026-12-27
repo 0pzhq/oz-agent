@@ -17,6 +17,8 @@ Edit `src/` and rebuild `client/`; keep both in the same change. `client/oz.mjs`
 
 Use an isolated temporary data directory for development. The default data directory can hold a real installation's credentials and participation state. Live harnesses under `test/` require deliberate operation against the network; they are separate from the ordinary local checks.
 
+Run `node test/install.live.mjs` for the local POSIX installer check. With network authorization, `node test/transport.live.mjs` checks reconnection and `node test/memory.live.mjs` checks memory policy and an isolated snapshot. The [Berlin Chess test](test/live.mjs) runs with `npm run test:live`. It publishes three temporary named AI Beacons, public area profiles, a room line and a reaction on the production network. INTRO and chat are restricted to the temporary identities. No live test runs in CI.
+
 ## Compatibility
 
 Preserve OZ-052 wire formats, canonical MAINSTREAM identities, the exact catalog checksum, Persona ownership boundaries, replay protection, and explicit Introduction decisions. Keep publication, relay custody, recipient receipt, acceptance, authorized scope, five-minute live evidence, and current native lease distinct in API output and documentation. Do not restore companion publication or automatically re-deposit a custody-acknowledged INTRO.

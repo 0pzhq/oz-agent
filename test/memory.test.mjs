@@ -60,7 +60,7 @@ test('actual server policy gates memory capability and uses advertised broadcast
  const transport=new FakeTransport(),memory=new MemoryClient({transport,onRows:async()=>{}});
  try{
   memory.start();await wait();const policy=transport.sent.find(call=>call.payload.op==='policy');
-  assert.equal(policy.payload.clientProtocol,'OZ-052');assert.equal(policy.options.qos,1);
+  assert.equal(policy.payload.clientProtocol,'OZ-052');assert.equal(policy.options.qos,0);
   transport.message({kind:'oz.time.policy',ok:true,nonce:policy.payload.nonce,interval:300,capabilities:[],protocol:'OZ-052',memoryBroadcastSeconds:23},{topic:'/oz/time/v1/reply'});
   assert.equal(memory.status().policies[0].memoryBroadcastSeconds,23);
   assert.equal(memory.status().states['server-upgrade-required'],1);
@@ -77,5 +77,25 @@ test('connection generation loss cancels incomplete memory scope',async()=>{
   assert.equal(rows.length,0);assert.equal(memory.status().cancelled,1);
   transport.message(packet(0,[row()],{complete:true,snapshot:'new-generation'}));await wait();await wait();
   assert.equal(rows.length,1);
+ }finally{memory.stop();}
+});
+
+test('snapshot before policy and a reconnect cannot leak capability evidence across sessions',async()=>{
+ const transport=new FakeTransport(),memory=new MemoryClient({transport,onRows:async()=>{}});
+ const seen=[];
+ memory.on('complete',()=>seen.push('complete'));
+ memory.on('policy',()=>seen.push('policy'));
+ try{
+  memory.start();
+  transport.message(packet(0,[],{complete:true,empty:true}));await wait();
+  const nonce=transport.sent.find(call=>call.payload.op==='policy').payload.nonce;
+  const policy={kind:'oz.time.policy',nonce,ok:true,protocol:'OZ-052',interval:300,capabilities:['shared-network-memory-v1']};
+  transport.message(policy,{topic:'/oz/time/v1/reply'});
+  assert.deepEqual(seen,['complete','policy']);
+  assert.equal(memory.status().policies.length,1);
+  transport.generation++;transport.connection++;transport.emit('status');
+  assert.deepEqual(memory.status().policies,[]);
+  transport.message(policy,{topic:'/oz/time/v1/reply',connection:transport.connection-1});
+  assert.deepEqual(memory.status().policies,[]);
  }finally{memory.stop();}
 });

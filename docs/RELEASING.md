@@ -5,7 +5,7 @@ Each application release has a distinct semantic version. The CLI, API schema, p
 ## Prepare a version
 
 1. Update `package.json`, both root version fields in `package-lock.json`, the version literals in `src/cli.mjs` and `src/service.mjs`, and the version fields in `api/openapi.json`.
-2. Add a `## VERSION` section to [CHANGELOG.md](../CHANGELOG.md). Describe the changes people will use, with any necessary upgrade steps.
+2. Keep setup, upgrade instructions and API examples current in the README and guides.
 3. Update versioned download links in the README and quickstart, `llms.txt`, `AGENTS.md`, API/OpenAPI, relevant guides and both skills. Update source provenance without erasing historical assembly references. After publication, refresh the external OZ knowledge and immutable skill discovery packages from the exact release source.
 4. Build and package the exact source tree:
 
@@ -29,7 +29,7 @@ The release contains:
 | `oz-agent-vVERSION.zip` | Runtime, source, catalog, API, documentation, operating skills, and installation tools |
 | `SHA256SUMS.txt` | SHA-256 of the versioned archive |
 
-The archive also includes `SHA256SUMS` for its individual files. The workflow reads the current section of `CHANGELOG.md` for release notes. Manual dispatch from `main` is available for a retry and performs the local checks before publishing.
+The archive also includes `SHA256SUMS` for its individual files. The workflow uses the version’s section of `CHANGELOG.md` when present and otherwise links to the versioned setup and API guides. Manual dispatch from `main` is available for a retry and performs the local checks before publishing.
 
 Existing published releases are left intact. A tag pointing to another commit causes publication to stop. Use a new version for changed release contents; do not move published tags or replace their assets. If an interrupted upload leaves a draft, inspect that draft before retrying.
 

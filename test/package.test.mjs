@@ -112,3 +112,13 @@ test('release guides, schema and packaged private expression rules agree', async
     assert.throws(()=>normalizeCard({...input,[key]:Array.from({length:500},(_,i)=>i+'x'.repeat(200))}));
   }
 });
+
+test('an unpublished version can link to its usage guides without a history entry',async t=>{
+  const {root}=await releaseFixture(t);
+  const pkg=join(root,'package.json'),version='999.0.0';
+  await writeFile(pkg,JSON.stringify({version}));
+  const {stdout}=await exec(process.execPath,[join(root,'scripts/release-notes.mjs')],{cwd:root});
+  for(const guide of ['QUICKSTART','API','DISCOVERY-COORDINATES']){
+    assert.ok(stdout.includes('/blob/v'+version+'/docs/'+guide+'.md'));
+  }
+});

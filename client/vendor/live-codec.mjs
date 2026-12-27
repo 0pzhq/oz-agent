@@ -1,4 +1,5 @@
-// Exact reusable validation and geographic participation codec from OZ-CLIENT.
+// Validation and geographic participation codec adapted from OZ-CLIENT.
+import { parseRoute } from '../geo.mjs';
 // Source and byte-range provenance: docs/SOURCE-PROVENANCE.json.
 const mt = [{
     research_id: "FDR-F01",
@@ -1217,8 +1218,8 @@ const kt = [{
     want: ["Dissect", "Ally Up", "Challenge", "Surprise", "Debate", "Flirt"]
   },
   qe = {
-    iam: [...le.iam.map(e => e.id), ...Oe.iam],
-    want: [...le.want.map(e => e.id), ...Oe.want]
+    iam: ["new-here", ...le.iam.map(e => e.id), ...Oe.iam],
+    want: ["look-around", ...le.want.map(e => e.id), ...Oe.want]
   };
 
 function Ue(e, t) {
@@ -1229,8 +1230,12 @@ function Pt(e, t) {
   return [...new Set(t.map(a => Ue(e, a)?.id ?? a))];
 }
 
-const Rt = [["👠", "High heel"], ["🔥", "Fire"], ["😈", "Smiling devil"], ["🌹", "Rose"], ["🎲", "Game die"], ["🎭", "Theatre"], ["🥊", "Boxing glove"], ["🫶", "Heart hands"], ["💬", "Speech"], ["🍊", "Orange"], ["🤝", "Handshake"], ["✨", "Sparkles"]],
-  $e = ["name", "iam", "want", "emojis", "words", "gender", "age", "badges", "personaBadges", "traits"],
+export const EMOJIS = Object.freeze([
+  "👠", "🔥", "😈", "🌹", "🎲", "🎭", "🥊", "🫶", "💬", "🍊", "🤝", "✨",
+  "👋", "😂", "😎", "🤔", "😴", "🤯", "🥳", "💛", "🙌", "💪", "☕", "🍕",
+  "🎵", "🎮", "📚", "🎨", "⚽", "🚲", "🚀", "🌊", "🌙", "🌈", "🐶", "🐱",
+]);
+const $e = ["name", "iam", "want", "emojis", "words", "gender", "age", "badges", "personaBadges", "traits"],
   I = (e, t) => typeof e == "string" && e.trim() === e && !!e && new TextEncoder().encode(e).length <= t && !/[\p{Cc}\p{Cs}\p{Bidi_Control}]/u.test(e.replaceAll(`
 `, " "));
 
@@ -1243,7 +1248,7 @@ function Le(e, t) {
 }
 
 function Je(e) {
-  return !!e && typeof e == "object" && !Array.isArray(e) && Object.keys(e).length > 0 && Object.keys(e).every(t => $e.includes(t)) && (e.name === void 0 || I(e.name, 256)) && (e.iam === void 0 || ae(e.iam, qe.iam)) && (e.want === void 0 || ae(e.want, qe.want)) && (e.emojis === void 0 || ae(e.emojis, Rt.map(t => t[0]), 5)) && (e.words === void 0 || I(e.words, 2048)) && (e.gender === void 0 || I(e.gender, 128)) && (e.age === void 0 || I(e.age, 64)) && (e.badges === void 0 || Le(e.badges, 1)) && (e.personaBadges === void 0 || !!e.name && Le(e.personaBadges, 1024)) && (e.traits === void 0 || He(e.traits));
+  return !!e && typeof e == "object" && !Array.isArray(e) && Object.keys(e).length > 0 && Object.keys(e).every(t => $e.includes(t)) && (e.name === void 0 || I(e.name, 256)) && (e.iam === void 0 || ae(e.iam, qe.iam)) && (e.want === void 0 || ae(e.want, qe.want)) && (e.emojis === void 0 || ae(e.emojis, EMOJIS, 5)) && (e.words === void 0 || I(e.words, 2048)) && (e.gender === void 0 || I(e.gender, 128)) && (e.age === void 0 || I(e.age, 64)) && (e.badges === void 0 || Le(e.badges, 1)) && (e.personaBadges === void 0 || !!e.name && Le(e.personaBadges, 1024)) && (e.traits === void 0 || He(e.traits));
 }
 
 function Dt(e) {
@@ -1371,13 +1376,12 @@ const et = (2 << 20) - 4096,
   tt = "oz-live-1",
   Aa = 1,
   Ce = 45e3,
-  // CLIENT-202+ publishes 90-second participant leases. Other receive limits
-  // and the Agent's own 45-second outgoing lease stay unchanged.
-  PARTICIPANT_ACCEPTED_LEASE_MS = 90e3,
+  // Participant receive ceiling is independent of the 90 s publication lease.
+  PARTICIPANT_ACCEPTED_LEASE_MS = 180e3,
   Ea = 15e3,
   za = 480 * 6e4,
   Bt = 5e3,
-  Gt = [["looking-for", "seek-help", "answers"], ["offering", "offer-help", "expertise"], ["expressing", "opinions", "experiences"], ["exploring", "learning", "debating"], ["connecting", "companionship", "networking"], ["creating", "collaborating", "organizing"]],
+  Gt = [["looking-for", "seek-help", "answers"], ["offering", "offer-help", "expertise"], ["expressing", "opinions", "experiences"], ["exploring", "learning", "debating"], ["connecting", "companionship", "networking"], ["creating", "collaborating", "organizing"], ["enjoying", "disliking"], ["hot", "not"], ["for", "against"]],
   Pe = Gt.flat(),
   me = e => Array.from(e instanceof Uint8Array ? e : new Uint8Array(e), t => t.toString(16).padStart(2, "0")).join(""),
   ie = e => Uint8Array.from(e.match(/../g) ?? [], t => Number.parseInt(t, 16)),
@@ -1496,21 +1500,26 @@ function cachedRoutingHash052(cache,key,bytes){
 async function ka(e, t, a, i = Date.now()) {
   if (a || e.byteLength > et) return;
   const r = /^oz:spot:[a-f0-9]{32}$/.test(t),
-    o = /^\/oz\/geohash\/([0-9bcdefghjkmnpqrstuvwxyz]{3,6})(?:\/([a-f0-9]{16}))?$/.exec(t);
+    o = parseRoute(t);
   if (!(!o && !r)) try {
     const n = JSON.parse(Kt.decode(e));
-    if (!n || typeof n != "object" || Object.keys(n).length !== de.length + 1 + (Object.hasOwn(n, "expression") ? 1 : 0) + (Object.hasOwn(n, "cell") ? 2 : 0) + (Object.hasOwn(n,'intro') ? 1 : 0) || !addressMaterial052(n) || Object.hasOwn(n, "cell") && (n.kind !== "spot" && n.kind !== "spot-enrol" || !C(n.cell) || !n.cell.startsWith(n.prefix) || !(n.description === "" || x(n.description, 512))) || !de.every(l => Object.hasOwn(n, l)) || Object.hasOwn(n, "expression") && (n.kind !== "participant" && n.kind !== "spot-enrol" || n.action !== "upsert") || !Object.hasOwn(n, "sig") || n.v !== tt || !["upsert", "withdraw"].includes(n.action) || (r ? n.kind !== "spot-enrol" || n.key !== t || n.prefix !== n.cell : n.prefix !== o[1]) || !C(n.prefix) || !x(n.key, 192) || !/^[a-f0-9]{16}$/.test(n.hash) || !/^[a-f0-9]{64}$/.test(n.token) || !/^04[a-f0-9]{128}$/.test(n.publicKey) || !/^[a-f0-9]{128}$/.test(n.sig) || (n.source === "text" ? he(n.key) !== n.key : n.source !== "semantic" || !at(n.key)) || ![n.sequence, n.revision, n.at, n.until].every(Number.isSafeInteger) || n.sequence < 1 || n.revision < 1 || n.at > i + Bt || n.until <= i || n.until <= n.at || (r ? n.until !== Number.MAX_SAFE_INTEGER || i - n.at > Ce : n.until - n.at > (n.kind === "participant" ? PARTICIPANT_ACCEPTED_LEASE_MS : Ce)) || !it(n)) return;
+    if (!n || typeof n != "object" || Object.keys(n).length !== de.length + 1 + (Object.hasOwn(n, "expression") ? 1 : 0) + (Object.hasOwn(n, "cell") ? 2 : 0) + (Object.hasOwn(n,'intro') ? 1 : 0) || !addressMaterial052(n) || Object.hasOwn(n, "cell") && (n.kind !== "spot" && n.kind !== "spot-enrol" || !C(n.cell) || !n.cell.startsWith(n.prefix) || !(n.description === "" || x(n.description, 512))) || !de.every(l => Object.hasOwn(n, l)) || Object.hasOwn(n, "expression") && (n.kind !== "participant" && n.kind !== "spot-enrol" || n.action !== "upsert") || !Object.hasOwn(n, "sig") || n.v !== tt || !["upsert", "withdraw"].includes(n.action) || (r ? n.kind !== "spot-enrol" || n.key !== t || n.prefix !== n.cell : n.prefix !== o.prefix) || (r && !C(n.prefix)) || !x(n.key, 192) || !/^[a-f0-9]{16}$/.test(n.hash) || !/^[a-f0-9]{64}$/.test(n.token) || !/^04[a-f0-9]{128}$/.test(n.publicKey) || !/^[a-f0-9]{128}$/.test(n.sig) || (n.source === "text" ? he(n.key) !== n.key : n.source !== "semantic" || !at(n.key)) || ![n.sequence, n.revision, n.at, n.until].every(Number.isSafeInteger) || n.sequence < 1 || n.revision < 1 || n.at > i + Bt || n.until <= i || n.until <= n.at || (r ? n.until !== Number.MAX_SAFE_INTEGER || i - n.at > Ce : n.until - n.at > (n.kind === "participant" ? PARTICIPANT_ACCEPTED_LEASE_MS : Ce)) || !it(n)) return;
     if (n.kind === "participant") {
-      if (o?.[2] !== n.hash || n.expression?.badges && (n.source !== "semantic" || n.expression.badges[0].topic !== n.key) || n.title !== "" || n.action === "withdraw" && (n.roles.length || n.relevants.length || n.mode !== "VIRTUAL")) return;
+      if (o?.topicHash !== n.hash || n.expression?.badges && (n.source !== "semantic" || n.expression.badges[0].topic !== n.key) || n.title !== "" || n.action === "withdraw" && (n.roles.length || n.relevants.length || n.mode !== "VIRTUAL")) return;
     } else if (n.kind === "spot" || n.kind === "spot-enrol") {
-      if (o?.[2] || n.source !== "semantic" || !r && n.key !== "oz:spot:" + n.token.slice(0, 32)) return;
+      if (o?.topicHash || n.source !== "semantic" || !r && n.key !== "oz:spot:" + n.token.slice(0, 32)) return;
       if (n.kind === "spot") {
         if (!x(n.title, 160) || n.roles.length || n.relevants.length) return;
       } else if (!n.cell || n.title !== "" || n.description !== "" || n.expression?.badges || n.action === "withdraw" && (n.roles.length || n.relevants.length || n.mode !== "VIRTUAL")) return;
     } else return;
     const topicHash=await cachedRoutingHash052(participantTopicHashes052,n.key,key=>D.encode(key));
     if(topicHash.slice(0,16)!==n.hash || await cachedRoutingHash052(participantTokens052,n.publicKey,ie)!==n.token)return;
-    return await ue(n.publicKey,n.sig,nt(n)) ? n : undefined;
+    if (!await ue(n.publicKey,n.sig,nt(n))) return;
+    const address = n.intro;
+    if (address?.group && !await ue(address.group, address.groupSig, D.encode(JSON.stringify(
+      ["oz-address-1", n.publicKey, address.box, n.key, n.revision, address.group]
+    )))) return;
+    return n;
   } catch {
     return;
   }

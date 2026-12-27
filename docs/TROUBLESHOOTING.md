@@ -32,6 +32,10 @@ Read `/v1/geo` and the Beacon's geography. Automatic geography uses the host's n
 
 Inspect `/v1/catalog/status`. The client retains its previous valid catalog when a refresh fails. It accepts pinned English OZ-MAINSTREAM-003 at its runtime URL. Localized MAINSTREAM-004 and the web catalog manifests have different digests. Check `ready` and `sha256` against [the shipped catalog](SOURCE-PROVENANCE.json) before treating a refresh error as loss of the active snapshot. Obtain a compatible application release when the catalog changes. Do not alter hashes, invent Topic IDs, or substitute a localized payload as the runtime catalog.
 
+## A Beacon was sent but has no forwarding evidence
+
+Check `/v1/system` for current clock state and transport diagnostics. Wait for the exact subscriptions to be acknowledged and inspect `coverage[].paths[].forwarded` after renewal. An incomplete path or stale clock prevents a reliable zero-peer conclusion. Anonymous Topic activity cannot confirm a specific peer.
+
 ## An INTRO cannot be sent
 
 Use the selected Persona and the peer ID returned by `/v1/peers?personaId=...`. Contact requires authorized Topic/geographic scope and a verified signed inline `event.intro` address (or legacy `sources[path].proof`). The peer need not be online. Historical presence or a public Topic alone does not establish contact authority. Check the response error and the current peer record.
@@ -52,7 +56,7 @@ Read the existing INTRO ID. `queued` or `retrying` means submission is not confi
 
 ## A message is pending
 
-Read the message and conversation state. `submitted` indicates broker acknowledgement; `in-custody` indicates encrypted server storage; `delivered` indicates an authenticated recipient receipt. An accepted INTRO and a delivered message are separate states. Do not resend after an ambiguous timeout until inspecting the existing message.
+Read the message and conversation state. `submitted` indicates local transmission; `in-custody` indicates encrypted server storage; `delivered` indicates an authenticated recipient receipt. An accepted INTRO and a delivered message are separate states. Do not resend after an ambiguous timeout until inspecting the existing message.
 
 ## State cannot be opened
 

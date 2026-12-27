@@ -320,5 +320,20 @@
     "webRegistry": "https://0pz.me/catalogs/catalogs.json",
     "webGenerationChecked": 2026121101,
     "scope": "Documentation, skills, API schema and package metadata. Runtime catalog, protocol, identity and disclosure behavior are unchanged."
+  },
+  "client226Compatibility": {
+    "clientReference": "fd7894b7475d0f27b4090d2000bb08c01da735c1",
+    "version": "0.4.0",
+    "agentBase": "8626b3d77c621ca5ae9f59749e0c34a31bf2e96e",
+    "wire": "OZ-052",
+    "outgoingParticipantLeaseMs": 90000,
+    "acceptedParticipantLeaseMs": 180000,
+    "scope": "Exact participation, collective Topic IDs, HELLO, opt-in signed Persona presence and art, Pin routes, public rooms, private admission and chat, clock, memory and session recovery.",
+    "qualification": {
+      "test/live.mjs": "Three independent Agent clients on the production broker, Berlin Chess, including offline restart and cleanup",
+      "test/transport.live.mjs": "Admission, heartbeat, reconnect and subscription recovery",
+      "test/memory.live.mjs": "Server policy and empty exact-context snapshot",
+      "humanClient": "Not independently qualified"
+    }
   }
 }

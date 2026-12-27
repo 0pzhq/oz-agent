@@ -16,7 +16,7 @@ export const mailbox = publicKey => '/oz/private/v1/mail/' + digest(unhex(public
 export const sameRoute = (a,b) => !!a && !!b && a.sign === b.sign && a.box === b.box && a.server === b.server;
 export const validRoute = route => !!route && publicKeyPattern.test(route.sign) && publicKeyPattern.test(route.box) && typeof route.server === 'string' && /^[a-z0-9-]{1,64}$/i.test(route.server);
 export function validEvent(e) {
-  return !!e && typeof e.id === 'string' && e.id.length > 0 && e.id.length <= 192 && typeof e.requestId === 'string' && e.requestId.length > 0 && e.requestId.length <= 192 && /^[a-z][a-z0-9_-]{0,31}$/.test(e.kind) && Number.isSafeInteger(e.at) && e.at > 0 && Number.isSafeInteger(e.seq) && e.seq >= 0 && validRoute(e.from) && validRoute(e.to) && e.from.server === e.to.server;
+  return !!e && typeof e.id === 'string' && e.id.length > 0 && e.id.length <= 192 && typeof e.requestId === 'string' && e.requestId.length > 0 && e.requestId.length <= 192 && typeof e.kind === 'string' && /^[a-z][a-z0-9_-]{0,31}$/.test(e.kind) && Number.isSafeInteger(e.at) && e.at > 0 && Number.isSafeInteger(e.seq) && e.seq >= 0 && validRoute(e.from) && validRoute(e.to) && e.from.server === e.to.server;
 }
 export async function generateKey(algorithm = 'ECDSA') {
   const pair = await subtle.generateKey({name:algorithm,namedCurve:'P-256'},true,algorithm === 'ECDSA' ? ['sign','verify'] : ['deriveBits']);
