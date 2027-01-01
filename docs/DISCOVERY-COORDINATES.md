@@ -54,7 +54,7 @@ A second kind of coordinate names one **place × one geographic cell** ([OZD2](O
 | `ozd2.n-il-ta-tel-aviv.sv8` | The city "tel aviv", in IL-TA |
 | `ozd2.r-il-ta.sv8` | The region IL-TA |
 
-`resolve-link` reads all three offline and needs no catalog. It prints the place, the cell and, for `n` and `r`, the place's room. The Agent has no geography lookup, so a `g` place is reported by its GeoNames id: its name and room are not known, and only the area routes of the cell can be joined.
+`resolve-link` reads all three offline and needs no catalog. It prints the place, the cell and the place's room. The Agent has no geography lookup, so a `g` place is reported by its GeoNames id: its name is not known, the area routes of the cell can be joined, and its room is that of the exact cell.
 
 With the user's authorization, join the place through a running service:
 

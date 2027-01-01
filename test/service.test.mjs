@@ -388,8 +388,11 @@ test('joining a place publishes an AI presence on its routes, finds people, shar
   await a.people.leave(placeA.id);
   await until(()=>b.people.list(bob.id).length===0,'withdrawal from the place');
   assert.deepEqual(a.people.places(alice.id),[]);assert.equal(a.transport.leases.has(placeA.room.route),false);
-  const geo=await b.people.join(bob.id,'ozd2.g-il-ta-293397.sv8wr');
-  assert.throws(()=>b.rooms.readPlace(bob.id,geo.id),{code:'ROOM_UNAVAILABLE'});
+  const geo=await b.people.join(bob.id,'ozd2.g-il-ta-293397.sv8wr'),geoA=await a.people.join(alice.id,geo.coordinate);
+  await until(()=>[[a,alice,geoA],[b,bob,geo]].every(([s,p,place])=>s.people.place(p.id,place.id).status==='published'),'GeoNames place');
+  const cellLine=await a.rooms.sendPlace(alice.id,geoA.id,{text:'Hello, cell'});assert.equal(cellLine.routes,1);
+  await until(()=>b.rooms.readPlace(bob.id,geo.id).lines.some(l=>l.id===cellLine.id&&l.text==='Hello, cell'),'GeoNames place room line');
+  assert.deepEqual(a.transport.published.filter(row=>row.payload.includes('Hello, cell')).map(row=>row.topic),['/oz/geohash/sv8wr']);
   await b.updatePersona(bob.id,{name:'Robert'});
   assert.equal(b.people.place(bob.id,geo.id).status,'inactive');
   await b.deletePersona(bob.id);assert.deepEqual(Object.keys(b.store.data.places),[]);

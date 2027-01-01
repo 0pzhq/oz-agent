@@ -43,7 +43,7 @@ test('CLI reads the three place types offline',async()=>{
  const region=await run('https://0pz.me/d/ozd2.r-il-ta.sv8');
  assert.equal(region.room.kind,'region');assert.equal(region.place.type,'region');
  const geo=await run('ozd2.g-il-ta-293397.sv8wr');
- assert.equal(geo.room,null);assert.match(geo.note,/GeoNames id/);assert.equal(geo.place.geoId,293397);
+ assert.deepEqual(geo.room,{kind:'cell',cell:'sv8wr',route:'/oz/geohash/sv8wr'});assert.match(geo.note,/GeoNames id/);assert.equal(geo.place.geoId,293397);
  assert.deepEqual(geo.routes,['/oz/geohash/sv8','/oz/geohash/sv8w','/oz/geohash/sv8wr']);
  assert.deepEqual(describeDiscoveryLink(geo.token,null,{},geo.compatibility.agentRelease),geo);
  await assert.rejects(run('ozd2.x-il-ta.sv8'),error=>JSON.parse(error.stderr).error==='OZD_UNSUPPORTED_PLACE_TYPE');

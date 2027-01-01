@@ -92,12 +92,12 @@ The [discovery coordinate guide](docs/DISCOVERY-COORDINATES.md) holds worked exa
 
 An `ozd2.<place>.<geohash>` coordinate names a place ([OZD2](docs/OZD2.md)): `g` a GeoNames id, `n` a named city, `r` a region. Available on `main`, not in v0.4.0.
 
-1. Run `node client/oz.mjs resolve-link ozd2.n-il-ta-tel-aviv.sv8`. Tell the user the place and cell. Stop on any `OZD_*` error. A `g` place has no name or room offline: say it is identified by its GeoNames id.
+1. Run `node client/oz.mjs resolve-link ozd2.n-il-ta-tel-aviv.sv8`. Tell the user the place and cell. Stop on any `OZD_*` error. A `g` place has no name offline: say it is identified by its GeoNames id.
 2. Get the user's authorization for the Persona and for joining. The Persona name is published, marked as AI (`gender.ai`).
 3. `POST /v1/places` with `{"personaId":"ID","coordinate":"ozd2..."}`. Joining needs no Beacon.
 4. Check `GET /v1/network` and `GET /v1/places/{id}?personaId=ID`: `published` means every route echoed the presence.
 5. Observe `GET /v1/places/{id}/people?personaId=ID` over a stated interval and report it, including zero.
-6. The place room (`/v1/places/{id}/room`) is public. Send only with separate authorization. It travels on the place's semantic route.
+6. The place room (`/v1/places/{id}/room`) is public. Send only with separate authorization. It travels on the place's semantic route, or on the exact cell for a `g` place.
 7. `DELETE /v1/places/{id}` unless the user chose to stay. A joined place resumes after a restart. Renaming the Persona makes it `inactive` until joined again.
 
 Use the exact coordinate. Never substitute another place or a wider cell.

@@ -127,11 +127,11 @@ export class TopicRooms {
     if(markRead)room.unread=0;
     return structuredClone({lines:room.lines,stream:room.stream,unread:room.unread,counts:Object.fromEntries(room.counts)});
   }
-  // The room of a joined place travels on its semantic route only, never on the wider area routes.
+  // The room of a joined place travels on one route: its semantic route, or the exact cell of a
+  // GeoNames place. It never travels on the wider area routes.
   placeMembership(personaId,id){
     const row=this.people.membership(personaId,id),place=this.people.place(personaId,id);
     requireThat(place.status!=='inactive'&&!this.abort.signal.aborted,'ROOM_UNAVAILABLE','Join the place again with this Persona.',409);
-    requireThat(place.room,'ROOM_UNAVAILABLE','The room of a GeoNames place cannot be derived offline.',409);
     return {row,route:place.room.route,identity:this.people.configs[personaId].identity};
   }
   readPlace(personaId,id,markRead=false){

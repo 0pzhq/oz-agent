@@ -8250,7 +8250,25 @@
       "PlaceRoom": {
         "oneOf": [
           {
-            "type": "null"
+            "type": "object",
+            "description": "The room of a GeoNames place: the exact cell of its coordinate.",
+            "properties": {
+              "kind": {
+                "const": "cell"
+              },
+              "cell": {
+                "type": "string"
+              },
+              "route": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "cell",
+              "route"
+            ],
+            "additionalProperties": false
           },
           {
             "type": "object",

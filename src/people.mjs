@@ -3,7 +3,7 @@ import {createIdentity,newId,sha256} from './identity.mjs';
 import {onlyKeys,requireThat} from './errors.mjs';
 import {AI_KIND} from './participant-kind.mjs';
 import {parseCoordinate,OZD_PREFIX} from './discovery-link.mjs';
-import {placeRoom,placeRoutes} from './place-link.mjs';
+import {joinedRoom,placeRoutes} from './place-link.mjs';
 import {validExpression} from './vendor/live-codec.mjs';
 import {PRESENCE_KEY,PERSONA_VERSION,ART_VERSION,signRecord,verifyRecord,validArt} from './persona-record.mjs';
 
@@ -67,7 +67,7 @@ export class People {
     return this.joined(owner,config).flatMap(row=>placeRoutes(parseCoordinate(row.coordinate)));
   }
   roomRoute(row){
-    return placeRoom(parseCoordinate(row.coordinate))?.route;
+    return joinedRoom(parseCoordinate(row.coordinate)).route;
   }
   listen(){
     const wanted=new Set(Object.keys(this.configs).flatMap(owner=>this.placeBases(owner)));
@@ -167,7 +167,7 @@ export class People {
     }));
     const sent=coverage.filter(c=>c.forwarded).length;
     return {id,personaId:owner,participantKind:AI_KIND,coordinate:row.coordinate,url:OZD_PREFIX+row.coordinate,place:context.place,
-      geo:{geohash,precision,center,bounds},room:placeRoom(context),createdAt:row.createdAt,
+      geo:{geohash,precision,center,bounds},room:joinedRoom(context),createdAt:row.createdAt,
       status:!active?'inactive':sent&&sent===coverage.length?'published':sent?'partial':'pending',coverage};
   }
   places(owner){

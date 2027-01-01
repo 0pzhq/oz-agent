@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { AgentError } from './errors.mjs';
 import { decode, encode } from './geo.mjs';
-import { parsePlaceToken, placeRoom, placeRoutes } from './place-link.mjs';
+import { parsePlaceToken, joinedRoom, placeRoutes } from './place-link.mjs';
 
 /** OZD1 discovery tokens (docs/OZD1.md). Pure functions; resolution reads only the supplied catalog. */
 export const OZD_HOST = '0pz.me';
@@ -95,7 +95,7 @@ export function resolveDiscoveryLink(input, catalog, { topicId } = {}) {
   return { ...context, topic: { id: row.id, hash: row.hash, label: row.label, path: row.path } };
 }
 
-const GEO_NOTE = 'The place is identified by its GeoNames id. The Agent has no geography lookup, so its name and room are not known offline; only the area routes of the cell can be joined.';
+const GEO_NOTE = 'The place is identified by its GeoNames id. The Agent has no geography lookup, so its name is not known offline; the area routes of the cell can be joined, and its room is that of the exact cell.';
 
 function describePlace(context, release) {
   const { version, token, place, geohash, precision, center, bounds } = context;
@@ -105,7 +105,7 @@ function describePlace(context, release) {
     url: OZD_PREFIX + token,
     place,
     geo: { geohash, precision, center, bounds },
-    room: placeRoom(context),
+    room: joinedRoom(context),
     routes: placeRoutes(context),
     ...(place.type === 'geo' ? { note: GEO_NOTE } : {}),
     compatibility: { format: 'ozd2', specification: 'docs/OZD2.md', agentRelease: release, geoScope: 'geohash-3-to-6' },

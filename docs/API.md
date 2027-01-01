@@ -314,7 +314,7 @@ A place is joined from an [OZD2](OZD2.md) coordinate, with the user's authorizat
 | `POST /v1/places/{id}/room` | `{"personaId":"ID","message":{"text":"Hello"}}` | HTTP 202; public, only with permission |
 | `POST /v1/places/{id}/room-read` | `{"personaId":"ID"}` | Room view with unread count cleared |
 
-A `g` place has no room, because its room identity comes from a geography catalog the Agent does not have (`ROOM_UNAVAILABLE`).
+The room of an `n` or `r` place travels on its semantic route. A `g` place has no identity without a geography catalog, so its room (`kind:"cell"`) travels on the exact cell of the coordinate, where a Pin opened from the same link takes part too. Anyone whose Pin covers that cell can read it.
 
 ### Public Topic rooms
 

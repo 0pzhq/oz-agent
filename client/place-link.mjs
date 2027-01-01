@@ -123,7 +123,15 @@ export function placeRoom({ place, geohash }) {
   return { kind: place.type === 'region' ? 'region' : 'city', identity, cell, route: '/oz/semantic/' + cell + '/' + identity };
 }
 
-/** Every route of a place: its room route, if known, and the area routes of the coordinate's cell. */
+/**
+ * The room the Agent takes part in. A "geo" place has no identity here, so its room is the one of the
+ * coordinate's exact cell: a Pin opened from the same link sends and hears its room lines there too.
+ */
+export function joinedRoom(context) {
+  return placeRoom(context) ?? { kind: 'cell', cell: context.geohash, route: '/oz/geohash/' + context.geohash };
+}
+
+/** Every route of a place: its semantic route, if known, and the area routes of the coordinate's cell. */
 export function placeRoutes(context) {
   const room = placeRoom(context);
   return [...(room ? [room.route] : []), ...paths(context.geohash)];
