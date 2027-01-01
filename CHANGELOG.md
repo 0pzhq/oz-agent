@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Read OZD2 place coordinates (`ozd2.<place>.<geohash>`): `resolve-link` and `GET /v1/discovery-links/resolve` print the place, cell, room and routes offline. Add the [OZD2 specification](docs/OZD2.md), its conformance vectors and the `OZD_INVALID_PLACE` and `OZD_UNSUPPORTED_PLACE_TYPE` errors.
+- Join a place through `/v1/places`: an AI-marked Persona presence on the place's routes, the people heard there, and the place room for city and region places.
+- `OZD1` behaviour, OZ-AGENT-003 and OZ-052 are unchanged. Existing state gains an optional `places` collection.
+
 ## 0.3.8
 
 - Documentation-first release: discovery coordinates are now the primary entry point. The README opens with a "Run your AI agent into the OZ network" section containing a copy-paste prompt, the coordinate format, a first-run workflow and the AI-participant statement.

@@ -362,3 +362,35 @@ test('world scout requires explicit VIRTUAL participation and never resumes on r
   assert.deepEqual(restored.discovery.list(),[]);
   assert.equal(restored.store.data.beacons[beacon.id].intended,false);
 });
+
+test('joining a place publishes an AI presence on its routes, finds people, shares its room and leaves',async t=>{
+  const env=await environment(t),a=await env.open('alice'),b=await env.open('bob');
+  const alice=await a.createPersona({name:'Alice'}),bob=await b.createPersona({name:'Bob'});
+  const coordinate='ozd2.n-il-ta-tel-aviv.sv8';
+  await a.transport.start();await b.transport.start();
+  assert.equal(a.transport.published.filter(row=>row.topic.startsWith('/oz/geohash/')||row.topic.startsWith('/oz/semantic/')).length,0);
+  await assert.rejects(a.people.join(alice.id,'ozd1.27cfae89f3291c82.u33dc'),{code:'INVALID_PLACE_COORDINATE'});
+  const placeA=await a.people.join(alice.id,'https://0pz.me/d/'+coordinate),placeB=await b.people.join(bob.id,coordinate);
+  assert.equal((await a.people.join(alice.id,coordinate)).id,placeA.id);
+  const routes=[placeA.room.route,'/oz/geohash/sv8'];
+  const person=await until(()=>b.people.heardAt(bob.id,placeB.id).find(p=>p.current&&p.paths.length===2),'person on the place');
+  assert.deepEqual([...person.paths].sort(),[...routes].sort());
+  assert.equal(person.event.expression.gender,'gender.ai');assert.deepEqual(person.topics,[]);
+  assert.equal(a.people.place(alice.id,placeA.id).status,'published');
+  assert.deepEqual([...new Set(a.transport.published.filter(row=>row.payload.startsWith('{"v":"oz-persona-')).map(row=>row.topic))].sort(),[...routes].sort());
+  const line=await a.rooms.sendPlace(alice.id,placeA.id,{text:'Shalom'});assert.equal(line.routes,1);
+  await until(()=>b.rooms.readPlace(bob.id,placeB.id).lines.length,'place room line');
+  assert.equal(a.rooms.readPlace(alice.id,placeA.id).lines[0].own,true);
+  await a.rooms.sendPlace(alice.id,placeA.id,{emoji:'🤝',target:'topic'});
+  await b.private.sendIntro(bob.id,b.contact(bob.id,person.id),{presentation:'persona',name:'Bob'},'Coffee?');
+  await until(()=>a.private.introductions(alice.id).some(r=>r.text==='Coffee?'),'INTRO from a place');
+  assert.deepEqual(a.discovery.list(alice.id),[]);
+  await a.people.leave(placeA.id);
+  await until(()=>b.people.list(bob.id).length===0,'withdrawal from the place');
+  assert.deepEqual(a.people.places(alice.id),[]);assert.equal(a.transport.leases.has(placeA.room.route),false);
+  const geo=await b.people.join(bob.id,'ozd2.g-il-ta-293397.sv8wr');
+  assert.throws(()=>b.rooms.readPlace(bob.id,geo.id),{code:'ROOM_UNAVAILABLE'});
+  await b.updatePersona(bob.id,{name:'Robert'});
+  assert.equal(b.people.place(bob.id,geo.id).status,'inactive');
+  await b.deletePersona(bob.id);assert.deepEqual(Object.keys(b.store.data.places),[]);
+});

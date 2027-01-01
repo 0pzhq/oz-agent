@@ -1,8 +1,8 @@
 {
   "release": "OZ-AGENT-003",
   "version": "0.4.0",
-  "builtAt": "2026-12-27T18:34:48.013Z",
-  "node": "v24.24.0",
+  "builtAt": "2027-01-01T18:02:00.992Z",
+  "node": "v22.24.0",
   "entry": "client/oz.mjs",
   "format": "self-contained ESM module graph; no node_modules required",
   "parent": "OZ-AGENT-002",
@@ -168,12 +168,12 @@
       "bytes": 19579
     },
     "client/oz.mjs": {
-      "sha256": "a43029475c771dab7ebeed40830dbb09ca179c516994b902fc80978f81d0bc6d",
-      "bytes": 6762
+      "sha256": "d32520bd946611a87b17336e43b4c229618357f4d4198bd031d0c3d2da25de03",
+      "bytes": 6766
     },
     "client/discovery-link.mjs": {
-      "sha256": "581e53a3b6beac960e624daee71e7849582884d97c070d8364d992a97b34183c",
-      "bytes": 6579
+      "sha256": "2770c3afdf1f5bba11000fc198a58767e20add11ce606169d049d4a4a44068d3",
+      "bytes": 8067
     },
     "client/discovery-traffic.mjs": {
       "sha256": "82f5c1eb21e540c46dc87baffbd2a26ba8572f933b5838562a68df81b100a6d1",
@@ -196,8 +196,8 @@
       "bytes": 8049
     },
     "client/http.mjs": {
-      "sha256": "ebbb5d2027995e28bf416c592860dbdc43a7043c162e6ef88637e371e638e668",
-      "bytes": 14239
+      "sha256": "81902181d007a6191e51b3c1f3a583934ba850f5cd732b7ffa2f41c1e3b04d13",
+      "bytes": 15665
     },
     "client/identity.mjs": {
       "sha256": "9277bc4e325579d85f4c6f7663ce429ca7a5f575b3761a6dda3901a192d3ba6c",
@@ -216,12 +216,16 @@
       "bytes": 5300
     },
     "client/people.mjs": {
-      "sha256": "daa259e6a50772e0fa8e0069b344d79097dddbc966f4ae4ed7f4d80768645dba",
-      "bytes": 11645
+      "sha256": "8de694e5039f9b8f9161fd22bcab0fabb33df4200c172a6745715129d8f0c63e",
+      "bytes": 17046
     },
     "client/persona-record.mjs": {
       "sha256": "1f9091ba4ace2a6cea086a54419229a65edeabb30b7d18d1eecb6d66ffa5be12",
       "bytes": 5247
+    },
+    "client/place-link.mjs": {
+      "sha256": "1c008a579a9fa49d62a0fb522b269c2ae2f29e35fb551110791ae547714d4649",
+      "bytes": 6762
     },
     "client/private-codec.mjs": {
       "sha256": "367b23e2bbcc6ac0239fc396794e7837c0e7adcb397ba1765978787cbea74d28",
@@ -236,12 +240,12 @@
       "bytes": 4722
     },
     "client/room.mjs": {
-      "sha256": "06bea82c81af289ac8236264b813fb87951502cbe6dd6bc01b6a567fbae58134",
-      "bytes": 8827
+      "sha256": "26e4ab66fe5be516106053aa2756e03914886a7a12ba0762cce8eff490df75bf",
+      "bytes": 12094
     },
     "client/service.mjs": {
-      "sha256": "276e9dc9aa4bcd55a3f9b9e401d7c4b5e054b4440d890b7854c5d34916639583",
-      "bytes": 25378
+      "sha256": "d7644604a890b99c5d97daf201579885d9c33178de463bb58a5ce3df336e82d1",
+      "bytes": 25490
     },
     "client/store.mjs": {
       "sha256": "c97955bf638bb49046f1ef1bb0100ddc60a726f2e7ba79549b2aeb1494e7e855",

@@ -82,8 +82,8 @@ export class AgentService extends EventEmitter {
         },
       });
       this.discovery=new Discovery({store:this.store,catalog:this.catalog,transport:this.transport,privateClient:this.private,...time});
-      this.rooms=new TopicRooms({discovery:this.discovery,clock:this.clock});
       this.people=new People({discovery:this.discovery,clock:this.clock});
+      this.rooms=new TopicRooms({discovery:this.discovery,clock:this.clock,people:this.people});
       this.geoip=new GeoIpBootstrap({transport:this.transport,store:this.store,enabled:this.geoipEnabled,lookup:this.geoIpLookup,onPlan:plan=>this.discovery.applyGeoIpPlan(plan).then(()=>this.record({type:'geoip.ready',countryCode:plan.countryCode,pinCount:plan.pins.length}))});
       this.memory=new MemoryClient({transport:this.transport,...time,onRows:async(event,rows)=>{
         for(const row of rows){
@@ -149,6 +149,7 @@ export class AgentService extends EventEmitter {
   async deletePersona(id) {
     this.persona(id);
     for(const beacon of this.discovery.list(id))await this.discovery.remove(beacon.id);
+    for(const place of this.people.places(id))await this.people.leave(place.id);
     if(typeof this.private.forgetPersona!=='function')throw new AgentError('PERSONA_IN_USE','Remove private relationships before deleting this Persona.',409);
     await this.private.forgetPersona(id);
     delete this.store.data.presence[id];
@@ -262,7 +263,7 @@ export class AgentService extends EventEmitter {
   }
   status() {
     const network=this.transport.status();
-    return {release:RELEASE,version:'0.4.0',protocol:'OZ-052',startedAt:this.startedAt,uptimeSeconds:Math.floor((Date.now()-this.startedAt)/1000),network,clock:this.clock.status(),connected:network.some(row=>['READY','CONNECTED','RESTORING'].includes(row.state)),catalog:this.catalog.status(),personas:Object.keys(this.store.data.personas).length,beacons:Object.values(this.store.data.beacons).filter(row=>row.intended).length,memory:this.memory.status(),geo:this.geoip.status(),lastError:this.lastError,capabilities:{network:true,catalog:true,personas:true,geoPrecisions:[3,4,5,6],geoModes:['explicit','auto','none','semantic','scout'],people:true,topicActivity:true,rooms:true,privateActions:true,reservedGeoShard:NO_GEO,beacons:true,peers:true,introductions:true,messaging:true,events:true,roles:ROLES},eventCursor:this.store.data.eventSequence};
+    return {release:RELEASE,version:'0.4.0',protocol:'OZ-052',startedAt:this.startedAt,uptimeSeconds:Math.floor((Date.now()-this.startedAt)/1000),network,clock:this.clock.status(),connected:network.some(row=>['READY','CONNECTED','RESTORING'].includes(row.state)),catalog:this.catalog.status(),personas:Object.keys(this.store.data.personas).length,beacons:Object.values(this.store.data.beacons).filter(row=>row.intended).length,memory:this.memory.status(),geo:this.geoip.status(),lastError:this.lastError,capabilities:{network:true,catalog:true,personas:true,geoPrecisions:[3,4,5,6],geoModes:['explicit','auto','none','semantic','scout'],people:true,places:true,topicActivity:true,rooms:true,privateActions:true,reservedGeoShard:NO_GEO,beacons:true,peers:true,introductions:true,messaging:true,events:true,roles:ROLES},eventCursor:this.store.data.eventSequence};
   }
   close() {
     if(this.closingTask)return this.closingTask;this.stopping=true;clearInterval(this.catalogTimer);

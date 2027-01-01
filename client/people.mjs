@@ -1,11 +1,14 @@
 import {beaconPaths,parseRoute} from './geo.mjs';
-import {createIdentity,sha256} from './identity.mjs';
+import {createIdentity,newId,sha256} from './identity.mjs';
 import {onlyKeys,requireThat} from './errors.mjs';
 import {AI_KIND} from './participant-kind.mjs';
+import {parseCoordinate,OZD_PREFIX} from './discovery-link.mjs';
+import {placeRoom,placeRoutes} from './place-link.mjs';
+import {validExpression} from './vendor/live-codec.mjs';
 import {PRESENCE_KEY,PERSONA_VERSION,ART_VERSION,signRecord,verifyRecord,validArt} from './persona-record.mjs';
 
 const keyFor=(...parts)=>JSON.stringify(parts);
-const limit=4096, recentMs=20*60_000;
+const limit=4096, recentMs=20*60_000, maxPlaces=32;
 const bound=(map,key,value)=>{
   if(map.size>=limit&&!map.has(key))map.delete(map.keys().next().value);
   map.set(key,value);
@@ -13,10 +16,13 @@ const bound=(map,key,value)=>{
 
 // Listening only uses area subscriptions already owned by a Persona. Opting in
 // to a public profile is separate from publishing an individual Topic Beacon.
+// Joining a place (OZD2) is its own opt-in: it owns the place's routes and
+// publishes the same presence there, with no Topic.
 export class People {
   constructor({discovery,clock}){
     Object.assign(this,{discovery,clock,transport:discovery.transport,store:discovery.store});
     this.configs=this.store.data.presence??={};
+    this.placeRows=this.store.data.places??={};this.leases=new Map();
     this.routes=new Map();this.sources=new Map();this.art=new Map();
     this.tasks=new Set();this.abort=new AbortController();
     this.onFrame=frame=>{
@@ -33,6 +39,7 @@ export class People {
     discovery.on('event',this.onChange);discovery.on('areaHello',this.onHello);
     this.transport.on('message',this.onFrame);
     this.timer=setInterval(()=>this.tick(),1000);this.timer.unref();
+    this.listen();
   }
   track(job){
     this.tasks.add(job);
@@ -44,8 +51,29 @@ export class People {
       this.discovery.eligible(row)&&row.geohash!=='00000';
   }
   authorized(owner){
-    return new Set(Object.values(this.store.data.beacons).filter(row=>this.eligible(row,owner)).flatMap(row=>
-      beaconPaths(row).map(path=>parseRoute(path).base)));
+    return new Set([...this.beaconBases(owner),...this.placeBases(owner)]);
+  }
+  beaconBases(owner){
+    return Object.values(this.store.data.beacons).filter(row=>this.eligible(row,owner)).flatMap(row=>
+      beaconPaths(row).map(path=>parseRoute(path).base));
+  }
+  // A renamed Persona stops taking part until the place is joined again.
+  joined(owner,config=this.configs[owner]){
+    const name=this.store.data.personas[owner]?.name;
+    if(!name||name!==config?.name)return [];
+    return Object.values(this.placeRows).filter(row=>row.personaId===owner&&row.name===name);
+  }
+  placeBases(owner,config){
+    return this.joined(owner,config).flatMap(row=>placeRoutes(parseCoordinate(row.coordinate)));
+  }
+  roomRoute(row){
+    return placeRoom(parseCoordinate(row.coordinate))?.route;
+  }
+  listen(){
+    const wanted=new Set(Object.keys(this.configs).flatMap(owner=>this.placeBases(owner)));
+    for(const [path,release] of this.leases)if(!wanted.has(path)){release();this.leases.delete(path);}
+    for(const path of wanted)if(!this.leases.has(path))
+      this.leases.set(path,this.transport.subscribe(path,{qos:0,priority:1}));
   }
   selected(owner,config){
     const name=this.store.data.personas[owner]?.name;
@@ -58,13 +86,15 @@ export class People {
   admits(owner,route,origin){
     const config=this.configs[owner];
     return origin?.key===PRESENCE_KEY&&origin.revision===1&&config?.identity?.token===origin.token&&
-      config?.identity?.publicKey===route?.sign&&this.selected(owner,config).length>0;
+      config?.identity?.publicKey===route?.sign&&
+      (this.selected(owner,config).length>0||this.joined(owner,config).length>0);
   }
   view(owner){
     this.discovery.persona(owner);
     const config=this.configs[owner];
     const beaconIds=this.selected(owner,config).map(b=>b.id);
-    return {enabled:beaconIds.length>0,beaconIds,...(config?{token:config.identity.token,art:structuredClone(config.art)}:{}),
+    const placeIds=this.joined(owner,config).map(p=>p.id);
+    return {enabled:beaconIds.length>0||placeIds.length>0,beaconIds,placeIds,...(config?{token:config.identity.token,art:structuredClone(config.art)}:{}),
       coverage:[...this.routes.values()].filter(r=>r.owner===owner).map(r=>({server:r.server,path:r.topic,
         forwarded:!!r.forwarded&&this.clock.usable()&&r.until>this.clock.now()&&!!this.discovery.receipt(r)}))};
   }
@@ -92,8 +122,67 @@ export class People {
     return this.view(owner);
   }
 
+  // The user's authorization to take part in one place: exactly the routes of its coordinate.
+  async join(owner,coordinate){
+    const {name}=this.discovery.persona(owner);
+    const context=parseCoordinate(coordinate);
+    requireThat(context.version===2,'INVALID_PLACE_COORDINATE','Only an ozd2 place coordinate can be joined here. An ozd1 coordinate is joined with a Beacon.');
+    requireThat(validExpression({name,gender:AI_KIND}),'INVALID_ATTRIBUTES','The Persona name cannot be published in a presence.');
+    const old=Object.values(this.placeRows).find(row=>row.personaId===owner&&row.coordinate===context.token);
+    const previous=this.configs[owner];
+    if(old&&old.name===name&&previous?.name===name)return this.place(owner,old.id);
+    requireThat(old||Object.keys(this.placeRows).length<maxPlaces,'CAPACITY',`This client supports up to ${maxPlaces} places.`,409);
+    const config={art:{},sendArt:false,beacons:[],...previous,identity:previous?.identity??await createIdentity(),name};
+    const row={id:old?.id??newId(),personaId:owner,name,coordinate:context.token,createdAt:old?.createdAt??Date.now()};
+    this.pending=owner;
+    this.configs[owner]=config;this.placeRows[row.id]=row;
+    try{await this.store.save();}catch(error){
+      if(previous)this.configs[owner]=previous;else delete this.configs[owner];
+      if(old)this.placeRows[old.id]=old;else delete this.placeRows[row.id];
+      throw error;
+    }finally{this.pending=null;}
+    this.listen();this.tick();
+    this.discovery.emit('event',{type:'place.joined',personaId:owner,placeId:row.id});
+    return this.place(owner,row.id);
+  }
+  async leave(id){
+    const row=this.placeRows[id];requireThat(row,'PLACE_NOT_FOUND','This place is not joined.',404);
+    delete this.placeRows[id];
+    try{await this.store.save();}catch(error){this.placeRows[id]=row;throw error;}
+    this.tick();
+    this.discovery.emit('event',{type:'place.left',personaId:row.personaId,placeId:id});
+    return {id,left:true};
+  }
+  membership(owner,id){
+    const row=this.placeRows[id];
+    requireThat(row?.personaId===owner,'PLACE_NOT_FOUND','This place is not joined by this Persona.',404);
+    return row;
+  }
+  place(owner,id){
+    const row=this.membership(owner,id),context=parseCoordinate(row.coordinate),routes=placeRoutes(context);
+    const active=this.joined(owner).includes(row),{geohash,precision,center,bounds}=context;
+    const coverage=this.transport.status().flatMap(server=>routes.map(path=>{
+      const route=this.routes.get(keyFor(owner,server.id,path));
+      return {server:server.id,path,forwarded:!!(active&&route?.forwarded&&this.clock.usable()&&route.until>this.clock.now()&&this.discovery.receipt(route))};
+    }));
+    const sent=coverage.filter(c=>c.forwarded).length;
+    return {id,personaId:owner,participantKind:AI_KIND,coordinate:row.coordinate,url:OZD_PREFIX+row.coordinate,place:context.place,
+      geo:{geohash,precision,center,bounds},room:placeRoom(context),createdAt:row.createdAt,
+      status:!active?'inactive':sent&&sent===coverage.length?'published':sent?'partial':'pending',coverage};
+  }
+  places(owner){
+    this.discovery.persona(owner);
+    return Object.values(this.placeRows).filter(row=>row.personaId===owner).map(row=>this.place(owner,row.id));
+  }
+  // The people heard on this place's routes.
+  heardAt(owner,id){
+    const routes=new Set(placeRoutes(parseCoordinate(this.membership(owner,id).coordinate)));
+    return this.list(owner).filter(person=>person.paths.some(path=>routes.has(path)));
+  }
+
   tick(){
     if(this.abort.signal.aborted)return;
+    this.listen();
     const now=this.clock.now();
     for(const [key,s] of this.sources)if(s.seenAt+recentMs<=now)this.sources.delete(key);
     for(const [key,s] of this.art)if(s.until<=now)this.art.delete(key);
@@ -109,6 +198,7 @@ export class People {
         if(!groups.has(base))groups.set(base,new Map());
         groups.get(base).set(row.topic.key,{key:row.topic.key,roles:row.participation.roles,mode:row.participation.mode});
       }
+      for(const path of this.placeBases(owner,config))if(!groups.has(path))groups.set(path,new Map());
       for(const [topic,group] of groups)for(const s of brokers){
         const frame={topic,server:s.id,generation:s.generation,connection:s.lastConnection};
         if(!this.discovery.receipt(frame))continue;
@@ -127,7 +217,9 @@ export class People {
   current(r){
     if(this.pending===r.owner||this.routes.get(r.key)!==r||!this.discovery.receipt(r)||this.configs[r.owner]!==r.config)return false;
     const eligible=this.selected(r.owner,r.config);
-    return r.topics.every(t=>eligible.some(b=>b.topic.key===t.key&&beaconPaths(b).includes(r.topic+'/'+b.topic.hash)));
+    const covered=this.placeBases(r.owner,r.config).includes(r.topic)||
+      eligible.some(b=>beaconPaths(b).some(path=>parseRoute(path).base===r.topic));
+    return covered&&r.topics.every(t=>eligible.some(b=>b.topic.key===t.key&&beaconPaths(b).includes(r.topic+'/'+b.topic.hash)));
   }
   startSend(r,answer){
     if(r.busy||this.tasks.size>=4||!this.clock.usable()||!this.current(r))return;
@@ -205,6 +297,7 @@ export class People {
     this.transport.off('message',this.onFrame);
     this.discovery.off('event',this.onChange);this.discovery.off('areaHello',this.onHello);
     await Promise.allSettled(this.tasks);
-    this.sources.clear();this.art.clear();this.routes.clear();
+    for(const release of this.leases.values())release();
+    this.sources.clear();this.art.clear();this.routes.clear();this.leases.clear();
   }
 }

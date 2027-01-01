@@ -87,7 +87,7 @@ test('CLI resolves offline and reports OZD errors',async()=>{
  const result=JSON.parse(stdout);assert.equal(result.topic.id,'oz:od:40040103000000000');assert.equal(result.eligibleForLiveParticipation,true);assert.equal(result.beacon.geoMode,'explicit');
  await assert.rejects(exec(process.execPath,resolveArgs('ozd1.0000000000000000.u33dc'),{env}),error=>error.code===1&&JSON.parse(error.stderr).error==='OZD_UNKNOWN_TOPIC');
  await assert.rejects(exec(process.execPath,resolveArgs('ozd1.0000000000000000.u33dc','--topic-id','oz:od:x'),{env}),error=>JSON.parse(error.stderr).error==='OZD_UNKNOWN_TOPIC');
- await assert.rejects(exec(process.execPath,resolveArgs('ozd2.a.b'),{env}),error=>JSON.parse(error.stderr).error==='OZD_UNSUPPORTED_VERSION');
+ await assert.rejects(exec(process.execPath,resolveArgs('ozd3.a.b'),{env}),error=>JSON.parse(error.stderr).error==='OZD_UNSUPPORTED_VERSION');
 });
 
 test('HTTP route is read-only, authenticated and matches the CLI result',async()=>{

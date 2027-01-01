@@ -1,0 +1,757 @@
+{
+  "schema": "oz.discovery-link.vectors.v2",
+  "note": "Shared OZD2 (place coordinate) conformance vectors. This file must be byte-identical in oz-client, oz-www and oz-agent.",
+  "encode": [
+    {
+      "place": {
+        "type": "geo",
+        "country": "IL",
+        "region": "ta",
+        "geoId": 293397
+      },
+      "geohash": "sv8wr",
+      "token": "ozd2.g-il-ta-293397.sv8wr"
+    },
+    {
+      "place": {
+        "type": "geo",
+        "country": "DE",
+        "region": "be",
+        "geoId": 2950159
+      },
+      "geohash": "u33d8",
+      "token": "ozd2.g-de-be-2950159.u33d8"
+    },
+    {
+      "place": {
+        "type": "geo",
+        "country": "IL",
+        "region": null,
+        "geoId": 294117
+      },
+      "geohash": "sv8",
+      "token": "ozd2.g-il-_-294117.sv8"
+    },
+    {
+      "place": {
+        "type": "name",
+        "country": "IL",
+        "region": "ta",
+        "name": "tel aviv"
+      },
+      "geohash": "sv8",
+      "token": "ozd2.n-il-ta-tel-aviv.sv8"
+    },
+    {
+      "place": {
+        "type": "name",
+        "country": "IL",
+        "region": "ta",
+        "name": "tel aviv-yafo"
+      },
+      "geohash": "sv8",
+      "token": "ozd2.n-il-ta-tel-aviv~2dyafo.sv8"
+    },
+    {
+      "place": {
+        "type": "name",
+        "country": "DE",
+        "region": "he",
+        "name": "frankfurt am main"
+      },
+      "geohash": "u0y",
+      "token": "ozd2.n-de-he-frankfurt-am-main.u0y"
+    },
+    {
+      "place": {
+        "type": "name",
+        "country": "US",
+        "region": "mo",
+        "name": "st. louis"
+      },
+      "geohash": "9yz",
+      "token": "ozd2.n-us-mo-st~2e-louis.9yz"
+    },
+    {
+      "place": {
+        "type": "name",
+        "country": "AU",
+        "region": "qld",
+        "name": "1770"
+      },
+      "geohash": "rhw",
+      "token": "ozd2.n-au-qld-1770.rhw"
+    },
+    {
+      "place": {
+        "type": "name",
+        "country": "IL",
+        "region": null,
+        "name": "חולון"
+      },
+      "geohash": "sv8",
+      "token": "ozd2.n-il-_-~d7~97~d7~95~d7~9c~d7~95~d7~9f.sv8"
+    },
+    {
+      "place": {
+        "type": "name",
+        "country": "FR",
+        "region": "75",
+        "name": "paris"
+      },
+      "geohash": "u09",
+      "token": "ozd2.n-fr-75-paris.u09"
+    },
+    {
+      "place": {
+        "type": "name",
+        "country": "IL",
+        "region": "tel aviv",
+        "name": "holon"
+      },
+      "geohash": "sv8",
+      "token": "ozd2.n-il-tel~20aviv-holon.sv8"
+    },
+    {
+      "place": {
+        "type": "region",
+        "country": "IL",
+        "region": "ta"
+      },
+      "geohash": "sv8",
+      "token": "ozd2.r-il-ta.sv8"
+    },
+    {
+      "place": {
+        "type": "region",
+        "country": "DE",
+        "region": "be"
+      },
+      "geohash": "u33",
+      "token": "ozd2.r-de-be.u33"
+    }
+  ],
+  "valid": [
+    {
+      "token": "ozd2.g-il-ta-293397.sv8wr",
+      "url": "https://0pz.me/d/ozd2.g-il-ta-293397.sv8wr",
+      "place": {
+        "type": "geo",
+        "country": "IL",
+        "region": "ta",
+        "geoId": 293397
+      },
+      "geo": {
+        "geohash": "sv8wr",
+        "precision": 5,
+        "center": {
+          "latitude": 32.05810546875,
+          "longitude": 34.78271484375
+        },
+        "bounds": {
+          "south": 32.0361328125,
+          "west": 34.7607421875,
+          "north": 32.080078125,
+          "east": 34.8046875
+        }
+      },
+      "room": null
+    },
+    {
+      "token": "ozd2.g-de-be-2950159.u33d8",
+      "url": "https://0pz.me/d/ozd2.g-de-be-2950159.u33d8",
+      "place": {
+        "type": "geo",
+        "country": "DE",
+        "region": "be",
+        "geoId": 2950159
+      },
+      "geo": {
+        "geohash": "u33d8",
+        "precision": 5,
+        "center": {
+          "latitude": 52.49267578125,
+          "longitude": 13.38134765625
+        },
+        "bounds": {
+          "south": 52.470703125,
+          "west": 13.359375,
+          "north": 52.5146484375,
+          "east": 13.4033203125
+        }
+      },
+      "room": null
+    },
+    {
+      "token": "ozd2.g-il-_-294117.sv8",
+      "url": "https://0pz.me/d/ozd2.g-il-_-294117.sv8",
+      "place": {
+        "type": "geo",
+        "country": "IL",
+        "region": null,
+        "geoId": 294117
+      },
+      "geo": {
+        "geohash": "sv8",
+        "precision": 3,
+        "center": {
+          "latitude": 31.640625,
+          "longitude": 34.453125
+        },
+        "bounds": {
+          "south": 30.9375,
+          "west": 33.75,
+          "north": 32.34375,
+          "east": 35.15625
+        }
+      },
+      "room": null
+    },
+    {
+      "token": "ozd2.n-il-ta-tel-aviv.sv8",
+      "url": "https://0pz.me/d/ozd2.n-il-ta-tel-aviv.sv8",
+      "place": {
+        "type": "name",
+        "country": "IL",
+        "region": "ta",
+        "name": "tel aviv"
+      },
+      "geo": {
+        "geohash": "sv8",
+        "precision": 3,
+        "center": {
+          "latitude": 31.640625,
+          "longitude": 34.453125
+        },
+        "bounds": {
+          "south": 30.9375,
+          "west": 33.75,
+          "north": 32.34375,
+          "east": 35.15625
+        }
+      },
+      "room": {
+        "kind": "city",
+        "identity": "d4157c2858c54a89b65bf27b8d163f87",
+        "cell": "sv8",
+        "route": "/oz/semantic/sv8/d4157c2858c54a89b65bf27b8d163f87"
+      }
+    },
+    {
+      "token": "ozd2.n-il-ta-tel-aviv~2dyafo.sv8",
+      "url": "https://0pz.me/d/ozd2.n-il-ta-tel-aviv~2dyafo.sv8",
+      "place": {
+        "type": "name",
+        "country": "IL",
+        "region": "ta",
+        "name": "tel aviv-yafo"
+      },
+      "geo": {
+        "geohash": "sv8",
+        "precision": 3,
+        "center": {
+          "latitude": 31.640625,
+          "longitude": 34.453125
+        },
+        "bounds": {
+          "south": 30.9375,
+          "west": 33.75,
+          "north": 32.34375,
+          "east": 35.15625
+        }
+      },
+      "room": {
+        "kind": "city",
+        "identity": "2d4cc705f7a10efbc6edd82eae623db1",
+        "cell": "sv8",
+        "route": "/oz/semantic/sv8/2d4cc705f7a10efbc6edd82eae623db1"
+      }
+    },
+    {
+      "token": "ozd2.n-de-he-frankfurt-am-main.u0y",
+      "url": "https://0pz.me/d/ozd2.n-de-he-frankfurt-am-main.u0y",
+      "place": {
+        "type": "name",
+        "country": "DE",
+        "region": "he",
+        "name": "frankfurt am main"
+      },
+      "geo": {
+        "geohash": "u0y",
+        "precision": 3,
+        "center": {
+          "latitude": 49.921875,
+          "longitude": 9.140625
+        },
+        "bounds": {
+          "south": 49.21875,
+          "west": 8.4375,
+          "north": 50.625,
+          "east": 9.84375
+        }
+      },
+      "room": {
+        "kind": "city",
+        "identity": "61a6c26d82c11f69ab807ca784d5dd6b",
+        "cell": "u0y",
+        "route": "/oz/semantic/u0y/61a6c26d82c11f69ab807ca784d5dd6b"
+      }
+    },
+    {
+      "token": "ozd2.n-us-mo-st~2e-louis.9yz",
+      "url": "https://0pz.me/d/ozd2.n-us-mo-st~2e-louis.9yz",
+      "place": {
+        "type": "name",
+        "country": "US",
+        "region": "mo",
+        "name": "st. louis"
+      },
+      "geo": {
+        "geohash": "9yz",
+        "precision": 3,
+        "center": {
+          "latitude": 38.671875,
+          "longitude": -90.703125
+        },
+        "bounds": {
+          "south": 37.96875,
+          "west": -91.40625,
+          "north": 39.375,
+          "east": -90
+        }
+      },
+      "room": {
+        "kind": "city",
+        "identity": "6bc6b8c3363910fcbb0ebda26fb23f1f",
+        "cell": "9yz",
+        "route": "/oz/semantic/9yz/6bc6b8c3363910fcbb0ebda26fb23f1f"
+      }
+    },
+    {
+      "token": "ozd2.n-au-qld-1770.rhw",
+      "url": "https://0pz.me/d/ozd2.n-au-qld-1770.rhw",
+      "place": {
+        "type": "name",
+        "country": "AU",
+        "region": "qld",
+        "name": "1770"
+      },
+      "geo": {
+        "geohash": "rhw",
+        "precision": 3,
+        "center": {
+          "latitude": -18.984375,
+          "longitude": 144.140625
+        },
+        "bounds": {
+          "south": -19.6875,
+          "west": 143.4375,
+          "north": -18.28125,
+          "east": 144.84375
+        }
+      },
+      "room": {
+        "kind": "city",
+        "identity": "d106d58d1366609ba261064434ba6aaa",
+        "cell": "rhw",
+        "route": "/oz/semantic/rhw/d106d58d1366609ba261064434ba6aaa"
+      }
+    },
+    {
+      "token": "ozd2.n-il-_-~d7~97~d7~95~d7~9c~d7~95~d7~9f.sv8",
+      "url": "https://0pz.me/d/ozd2.n-il-_-~d7~97~d7~95~d7~9c~d7~95~d7~9f.sv8",
+      "place": {
+        "type": "name",
+        "country": "IL",
+        "region": null,
+        "name": "חולון"
+      },
+      "geo": {
+        "geohash": "sv8",
+        "precision": 3,
+        "center": {
+          "latitude": 31.640625,
+          "longitude": 34.453125
+        },
+        "bounds": {
+          "south": 30.9375,
+          "west": 33.75,
+          "north": 32.34375,
+          "east": 35.15625
+        }
+      },
+      "room": {
+        "kind": "city",
+        "identity": "5f4c0f8821b77f51f1351627be550727",
+        "cell": "sv8",
+        "route": "/oz/semantic/sv8/5f4c0f8821b77f51f1351627be550727"
+      }
+    },
+    {
+      "token": "ozd2.n-fr-75-paris.u09",
+      "url": "https://0pz.me/d/ozd2.n-fr-75-paris.u09",
+      "place": {
+        "type": "name",
+        "country": "FR",
+        "region": "75",
+        "name": "paris"
+      },
+      "geo": {
+        "geohash": "u09",
+        "precision": 3,
+        "center": {
+          "latitude": 48.515625,
+          "longitude": 2.109375
+        },
+        "bounds": {
+          "south": 47.8125,
+          "west": 1.40625,
+          "north": 49.21875,
+          "east": 2.8125
+        }
+      },
+      "room": {
+        "kind": "city",
+        "identity": "056d68ed741cea5a34417ba935b841d0",
+        "cell": "u09",
+        "route": "/oz/semantic/u09/056d68ed741cea5a34417ba935b841d0"
+      }
+    },
+    {
+      "token": "ozd2.n-il-tel~20aviv-holon.sv8",
+      "url": "https://0pz.me/d/ozd2.n-il-tel~20aviv-holon.sv8",
+      "place": {
+        "type": "name",
+        "country": "IL",
+        "region": "tel aviv",
+        "name": "holon"
+      },
+      "geo": {
+        "geohash": "sv8",
+        "precision": 3,
+        "center": {
+          "latitude": 31.640625,
+          "longitude": 34.453125
+        },
+        "bounds": {
+          "south": 30.9375,
+          "west": 33.75,
+          "north": 32.34375,
+          "east": 35.15625
+        }
+      },
+      "room": {
+        "kind": "city",
+        "identity": "1fd180cb067a6ffd8e2c660841fa76bb",
+        "cell": "sv8",
+        "route": "/oz/semantic/sv8/1fd180cb067a6ffd8e2c660841fa76bb"
+      }
+    },
+    {
+      "token": "ozd2.r-il-ta.sv8",
+      "url": "https://0pz.me/d/ozd2.r-il-ta.sv8",
+      "place": {
+        "type": "region",
+        "country": "IL",
+        "region": "ta"
+      },
+      "geo": {
+        "geohash": "sv8",
+        "precision": 3,
+        "center": {
+          "latitude": 31.640625,
+          "longitude": 34.453125
+        },
+        "bounds": {
+          "south": 30.9375,
+          "west": 33.75,
+          "north": 32.34375,
+          "east": 35.15625
+        }
+      },
+      "room": {
+        "kind": "region",
+        "identity": "a142cd3cbf668250dae7d682d7d2bac4",
+        "cell": "sv8",
+        "route": "/oz/semantic/sv8/a142cd3cbf668250dae7d682d7d2bac4"
+      }
+    },
+    {
+      "token": "ozd2.r-de-be.u33",
+      "url": "https://0pz.me/d/ozd2.r-de-be.u33",
+      "place": {
+        "type": "region",
+        "country": "DE",
+        "region": "be"
+      },
+      "geo": {
+        "geohash": "u33",
+        "precision": 3,
+        "center": {
+          "latitude": 52.734375,
+          "longitude": 13.359375
+        },
+        "bounds": {
+          "south": 52.03125,
+          "west": 12.65625,
+          "north": 53.4375,
+          "east": 14.0625
+        }
+      },
+      "room": {
+        "kind": "region",
+        "identity": "460b46387bedcfdc433adc41f14f7ff3",
+        "cell": "u33",
+        "route": "/oz/semantic/u33/460b46387bedcfdc433adc41f14f7ff3"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "input": "",
+      "code": "OZD_INVALID_FORMAT",
+      "why": "empty"
+    },
+    {
+      "input": " ozd2.g-il-ta-293397.sv8wr",
+      "code": "OZD_INVALID_FORMAT",
+      "why": "leading space, no trimming"
+    },
+    {
+      "input": "ozd2.g-il-ta-293397.sv8wr\n",
+      "code": "OZD_INVALID_FORMAT",
+      "why": "control character"
+    },
+    {
+      "input": "ozd2.g-il-ta-293397",
+      "code": "OZD_INVALID_FORMAT",
+      "why": "two fields"
+    },
+    {
+      "input": "ozd2.n-us-mo-st.-louis.9yz",
+      "code": "OZD_INVALID_FORMAT",
+      "why": "a period in a name is written ~2e; here it makes four fields"
+    },
+    {
+      "input": "ozd3.g-il-ta-293397.sv8wr",
+      "code": "OZD_UNSUPPORTED_VERSION",
+      "why": "later version"
+    },
+    {
+      "input": "OZD2.g-il-ta-293397.sv8wr",
+      "code": "OZD_INVALID_FORMAT",
+      "why": "upper case version"
+    },
+    {
+      "input": "ozd2.27cfae89f3291c82.u33dc",
+      "code": "OZD_INVALID_PLACE",
+      "why": "a Topic hash belongs to ozd1"
+    },
+    {
+      "input": "ozd2.G-il-ta-293397.sv8wr",
+      "code": "OZD_INVALID_PLACE",
+      "why": "upper case type"
+    },
+    {
+      "input": "ozd2.c-il.sv8",
+      "code": "OZD_UNSUPPORTED_PLACE_TYPE",
+      "why": "a type this version does not have"
+    },
+    {
+      "input": "ozd2.x-il-ta-293397.sv8wr",
+      "code": "OZD_UNSUPPORTED_PLACE_TYPE",
+      "why": "unknown type letter"
+    },
+    {
+      "input": "ozd2.g-IL-ta-293397.sv8wr",
+      "code": "OZD_INVALID_PLACE",
+      "why": "upper case country"
+    },
+    {
+      "input": "ozd2.g-isr-ta-293397.sv8wr",
+      "code": "OZD_INVALID_PLACE",
+      "why": "country is two letters"
+    },
+    {
+      "input": "ozd2.g-il-ta.sv8wr",
+      "code": "OZD_INVALID_PLACE",
+      "why": "geo id missing"
+    },
+    {
+      "input": "ozd2.g-il-ta-0293397.sv8wr",
+      "code": "OZD_INVALID_PLACE",
+      "why": "geo id with a leading zero"
+    },
+    {
+      "input": "ozd2.g-il-ta-293397-1.sv8wr",
+      "code": "OZD_INVALID_PLACE",
+      "why": "too many fields for a geo id"
+    },
+    {
+      "input": "ozd2.g-il-ta-tel-aviv.sv8wr",
+      "code": "OZD_INVALID_PLACE",
+      "why": "a name under the geo id type"
+    },
+    {
+      "input": "ozd2.g-il--293397.sv8wr",
+      "code": "OZD_INVALID_PLACE",
+      "why": "empty region; no region is written _"
+    },
+    {
+      "input": "ozd2.r-il.sv8",
+      "code": "OZD_INVALID_PLACE",
+      "why": "region missing"
+    },
+    {
+      "input": "ozd2.r-il-_.sv8",
+      "code": "OZD_INVALID_PLACE",
+      "why": "a region place needs its region"
+    },
+    {
+      "input": "ozd2.r-il-ta-x.sv8",
+      "code": "OZD_INVALID_PLACE",
+      "why": "too many fields for a region"
+    },
+    {
+      "input": "ozd2.n-il-ta.sv8",
+      "code": "OZD_INVALID_PLACE",
+      "why": "name missing"
+    },
+    {
+      "input": "ozd2.n-il-ta-tel--aviv.sv8",
+      "code": "OZD_INVALID_PLACE",
+      "why": "two spaces in a row"
+    },
+    {
+      "input": "ozd2.n-il-ta-tel-aviv-.sv8",
+      "code": "OZD_INVALID_PLACE",
+      "why": "space at the end"
+    },
+    {
+      "input": "ozd2.n-il-ta-Tel-aviv.sv8",
+      "code": "OZD_INVALID_PLACE",
+      "why": "upper case letter"
+    },
+    {
+      "input": "ozd2.n-il-ta-tel~20aviv.sv8",
+      "code": "OZD_INVALID_PLACE",
+      "why": "a space in a name is written -"
+    },
+    {
+      "input": "ozd2.n-il-ta-tel~61viv.sv8",
+      "code": "OZD_INVALID_PLACE",
+      "why": "a plain letter is never escaped"
+    },
+    {
+      "input": "ozd2.n-il-ta-tel~2Dyafo.sv8",
+      "code": "OZD_INVALID_PLACE",
+      "why": "upper case hex"
+    },
+    {
+      "input": "ozd2.n-il-ta-tel~2.sv8",
+      "code": "OZD_INVALID_PLACE",
+      "why": "cut escape"
+    },
+    {
+      "input": "ozd2.n-il-ta-tel~zzaviv.sv8",
+      "code": "OZD_INVALID_PLACE",
+      "why": "not hex"
+    },
+    {
+      "input": "ozd2.n-il-ta-~ff.sv8",
+      "code": "OZD_INVALID_PLACE",
+      "why": "not UTF-8"
+    },
+    {
+      "input": "ozd2.n-il-ta-~41bc.sv8",
+      "code": "OZD_INVALID_PLACE",
+      "why": "escaped upper case letter"
+    },
+    {
+      "input": "ozd2.n-il-ta-a~0ab.sv8",
+      "code": "OZD_INVALID_PLACE",
+      "why": "control character inside a name"
+    },
+    {
+      "input": "ozd2.n-il-ta-tel_aviv.sv8",
+      "code": "OZD_INVALID_PLACE",
+      "why": "underscore only stands for no region"
+    },
+    {
+      "input": "ozd2.g-il-ta-293397.SV8WR",
+      "code": "OZD_INVALID_GEOHASH",
+      "why": "upper case cell"
+    },
+    {
+      "input": "ozd2.g-il-ta-293397.sv8a",
+      "code": "OZD_INVALID_GEOHASH",
+      "why": "a is not a GeoHash character"
+    },
+    {
+      "input": "ozd2.g-il-ta-293397.sv",
+      "code": "OZD_UNSUPPORTED_GEO_SCOPE",
+      "why": "two characters"
+    },
+    {
+      "input": "ozd2.g-il-ta-293397.sv8wrxx",
+      "code": "OZD_UNSUPPORTED_GEO_SCOPE",
+      "why": "seven characters"
+    },
+    {
+      "input": "ozd2.g-il-ta-293397.00000",
+      "code": "OZD_UNSUPPORTED_GEO_SCOPE",
+      "why": "reserved cell"
+    },
+    {
+      "input": "ozd2.n-il-ta-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.sv8",
+      "code": "OZD_INVALID_FORMAT",
+      "why": "longer than 160 characters"
+    }
+  ],
+  "links": {
+    "valid": [
+      {
+        "input": "ozd2.g-il-ta-293397.sv8wr",
+        "token": "ozd2.g-il-ta-293397.sv8wr"
+      },
+      {
+        "input": "https://0pz.me/d/ozd2.g-il-ta-293397.sv8wr",
+        "token": "ozd2.g-il-ta-293397.sv8wr"
+      },
+      {
+        "input": "https://0pz.me/d/ozd2.g-il-ta-293397.sv8wr.json",
+        "token": "ozd2.g-il-ta-293397.sv8wr"
+      },
+      {
+        "input": "https://0pz.me/d/ozd2.g-il-ta-293397.sv8wr?utm_source=x#top",
+        "token": "ozd2.g-il-ta-293397.sv8wr"
+      },
+      {
+        "input": "https://0pz.me/d/ozd2.n-il-ta-tel-aviv~2dyafo.sv8",
+        "token": "ozd2.n-il-ta-tel-aviv~2dyafo.sv8"
+      }
+    ],
+    "invalid": [
+      {
+        "input": "http://0pz.me/d/ozd2.g-il-ta-293397.sv8wr",
+        "code": "OZD_INVALID_FORMAT",
+        "why": "not https"
+      },
+      {
+        "input": "https://example.com/d/ozd2.g-il-ta-293397.sv8wr",
+        "code": "OZD_INVALID_FORMAT",
+        "why": "another host"
+      },
+      {
+        "input": "https://0pz.me/x/ozd2.g-il-ta-293397.sv8wr",
+        "code": "OZD_INVALID_FORMAT",
+        "why": "another path"
+      },
+      {
+        "input": "https://0pz.me/d/ozd2.n-il-ta-tel%20aviv.sv8",
+        "code": "OZD_INVALID_FORMAT",
+        "why": "percent-encoding"
+      }
+    ]
+  }
+}

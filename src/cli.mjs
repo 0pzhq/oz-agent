@@ -29,7 +29,7 @@ async function call(method,path,input){
 }
 async function run(){
   if(command==='help'||command==='--help'||command==='-h'){
-    process.stdout.write(`${RELEASE}\n\nnode client/oz.mjs start [--data-dir PATH] [--port 8787] [--config config.json] [--offline]\nnode client/oz.mjs up    [same options]    Start one background process\nnode client/oz.mjs status [--data-dir PATH]\nnode client/oz.mjs stop   [--data-dir PATH]\nnode client/oz.mjs call METHOD /v1/path [--json FILE|-] [--data-dir PATH]\nnode client/oz.mjs resolve-link TOKEN-OR-URL [--topic-id ID]   Read an OZD1 discovery link offline; connects to nothing\nnode client/oz.mjs version\n\n--json - reads a JSON body from stdin. API token is read from the data directory.\nThe background process has no external supervisor or inference dependency.\n`);return;
+    process.stdout.write(`${RELEASE}\n\nnode client/oz.mjs start [--data-dir PATH] [--port 8787] [--config config.json] [--offline]\nnode client/oz.mjs up    [same options]    Start one background process\nnode client/oz.mjs status [--data-dir PATH]\nnode client/oz.mjs stop   [--data-dir PATH]\nnode client/oz.mjs call METHOD /v1/path [--json FILE|-] [--data-dir PATH]\nnode client/oz.mjs resolve-link TOKEN-OR-URL [--topic-id ID]   Read an OZD1 or OZD2 coordinate offline; connects to nothing\nnode client/oz.mjs version\n\n--json - reads a JSON body from stdin. API token is read from the data directory.\nThe background process has no external supervisor or inference dependency.\n`);return;
   }
   if(command==='version'){output({release:RELEASE,version:'0.4.0',protocol:'OZ-052',node:process.version});return;}
   if(command==='resolve-link'){

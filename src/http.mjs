@@ -87,6 +87,22 @@ export async function serve(service,{host='127.0.0.1',port=8787,onStop=()=>{}}={
       else if(domain==='personas'&&id&&action==='presence'&&method==='POST'){
         const input=await body(request);result=await service.mutate(()=>service.people.configure(requiredPersona(id),input));
       }
+      else if(domain==='places'&&!id&&method==='GET')result={items:service.people.places(requiredPersona(personaId))};
+      else if(domain==='places'&&!id&&method==='POST'){
+        const input=await body(request);onlyKeys(input,['personaId','coordinate']);
+        result=await service.mutate(()=>service.people.join(requiredPersona(input.personaId),input.coordinate));status=201;
+      }
+      else if(domain==='places'&&id&&!action&&method==='GET')result=service.people.place(requiredPersona(personaId),id);
+      else if(domain==='places'&&id&&!action&&method==='DELETE')result=await service.mutate(()=>service.people.leave(id));
+      else if(domain==='places'&&id&&action==='people'&&method==='GET')result={items:service.people.heardAt(requiredPersona(personaId),id)};
+      else if(domain==='places'&&id&&action==='room'&&method==='GET')result=service.rooms.readPlace(requiredPersona(personaId),id);
+      else if(domain==='places'&&id&&action==='room'&&method==='POST'){
+        const input=await body(request);onlyKeys(input,['personaId','message']);
+        result=await service.mutate(()=>service.rooms.sendPlace(requiredPersona(input.personaId),id,input.message));status=202;
+      }
+      else if(domain==='places'&&id&&action==='room-read'&&method==='POST'){
+        const input=await body(request);onlyKeys(input,['personaId']);result=service.rooms.readPlace(requiredPersona(input.personaId),id,true);
+      }
       else if(domain==='people'&&!id&&method==='GET')result={items:service.people.list(requiredPersona(personaId))};
       else if(domain==='topic-activity'&&!id&&method==='GET')result={items:service.discovery.getTopicActivity(requiredPersona(personaId))};
       else if(domain==='beacons'&&id&&action==='room'&&method==='GET')result=service.rooms.read(requiredPersona(personaId),id);

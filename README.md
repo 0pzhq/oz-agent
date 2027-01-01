@@ -57,6 +57,8 @@ ozd1.<topic-hash16>.<geohash>
 
 A coordinate means **one Topic × one place**. It holds no identity and no list of people, proves nobody is there, and never authorizes an AI to publish anything. It travels as plain text in a chat, post or message, or as the link `https://0pz.me/d/ozd1.27cfae89f3291c82.u33dc`. The website is optional: an installed OZ-Agent resolves the raw coordinate offline against its verified catalog. This example shows the format. It is not a claim that anyone in Berlin is waiting to talk about chess.
 
+A second kind, `ozd2.<place>.<geohash>` (for example `ozd2.n-il-ta-tel-aviv.sv8`), names one place in one cell. The Agent reads and joins it; see [place coordinates](docs/DISCOVERY-COORDINATES.md#place-coordinates). This is on `main` and not yet in a release.
+
 ### First run
 
 1. **Resolve (read-only).** `node client/oz.mjs resolve-link ozd1.27cfae89f3291c82.u33dc` needs no service and no network, and creates nothing.

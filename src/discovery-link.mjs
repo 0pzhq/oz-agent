@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { AgentError } from './errors.mjs';
 import { decode, encode } from './geo.mjs';
+import { parsePlaceToken, placeRoom, placeRoutes } from './place-link.mjs';
 
 /** OZD1 discovery tokens (docs/OZD1.md). Pure functions; resolution reads only the supplied catalog. */
 export const OZD_HOST = '0pz.me';
@@ -24,7 +25,7 @@ export function parseDiscoveryToken(token) {
   if (typeof token !== 'string' || token.length < 1 || token.length > 64 || !/^[\x21-\x7e]+$/.test(token))
     fail('OZD_INVALID_FORMAT', 'A discovery token is 1 to 64 printable ASCII characters with no spaces.');
   const fields = token.split('.');
-  if (/^ozd[0-9]+$/.test(fields[0]) && fields[0] !== 'ozd1') fail('OZD_UNSUPPORTED_VERSION', `This reader supports ozd1 only, not ${fields[0]}.`);
+  if (/^ozd[0-9]+$/.test(fields[0]) && fields[0] !== 'ozd1') fail('OZD_UNSUPPORTED_VERSION', `This parser reads ozd1 only, not ${fields[0]}.`);
   if (fields[0] !== 'ozd1') fail('OZD_INVALID_FORMAT', 'Not an OZ discovery token.');
   if (fields.length !== 3) fail('OZD_INVALID_FORMAT', 'A discovery token has exactly three fields: ozd1.<topic-hash>.<geohash>.');
   if (!/^[0-9a-f]{16}$/.test(fields[1])) fail('OZD_INVALID_TOPIC_HASH', 'The Topic field must be 16 lowercase hexadecimal characters.');
@@ -33,9 +34,10 @@ export function parseDiscoveryToken(token) {
   return { version: 1, token, topicHash: fields[1], geohash: cell.geohash, precision: cell.precision, center: cell.center, bounds: cell.bounds };
 }
 
-export function parseDiscoveryLink(input) {
+/** The token carried by a raw token or an https://0pz.me/d/ link; the token itself is not parsed here. */
+function linkToken(input) {
   if (typeof input !== 'string') fail('OZD_INVALID_FORMAT', 'A discovery token or link must be a string.');
-  if (!input.includes('://')) return parseDiscoveryToken(input);
+  if (!input.includes('://')) return input;
   if (input.length > 2048 || !/^[\x21-\x7e]+$/.test(input)) fail('OZD_INVALID_FORMAT', 'Not an OZ discovery link.');
   let url;
   try { url = new URL(input); } catch { fail('OZD_INVALID_FORMAT', 'Not an OZ discovery link.'); }
@@ -45,7 +47,18 @@ export function parseDiscoveryLink(input) {
   let rest = url.pathname.slice(3);
   if (!rest || rest.includes('/') || rest.includes('%')) fail('OZD_INVALID_FORMAT', 'A discovery link carries exactly one token after /d/.');
   if (rest.endsWith('.json')) rest = rest.slice(0, -5);
-  return parseDiscoveryToken(rest);
+  return rest;
+}
+
+/** OZD1 only: any other version is refused. */
+export function parseDiscoveryLink(input) {
+  return parseDiscoveryToken(linkToken(input));
+}
+
+/** Either kind: an ozd1 token or link gives its Topic context, an ozd2 one its place context. */
+export function parseCoordinate(input) {
+  const token = linkToken(input), version = token.split('.')[0];
+  return /^ozd[0-9]+$/.test(version) && version !== 'ozd1' ? parsePlaceToken(token) : parseDiscoveryToken(token);
 }
 
 export function encodeDiscoveryToken(topicId, geohash, catalog) {
@@ -82,8 +95,30 @@ export function resolveDiscoveryLink(input, catalog, { topicId } = {}) {
   return { ...context, topic: { id: row.id, hash: row.hash, label: row.label, path: row.path } };
 }
 
+const GEO_NOTE = 'The place is identified by its GeoNames id. The Agent has no geography lookup, so its name and room are not known offline; only the area routes of the cell can be joined.';
+
+function describePlace(context, release) {
+  const { version, token, place, geohash, precision, center, bounds } = context;
+  return {
+    version,
+    token,
+    url: OZD_PREFIX + token,
+    place,
+    geo: { geohash, precision, center, bounds },
+    room: placeRoom(context),
+    routes: placeRoutes(context),
+    ...(place.type === 'geo' ? { note: GEO_NOTE } : {}),
+    compatibility: { format: 'ozd2', specification: 'docs/OZD2.md', agentRelease: release, geoScope: 'geohash-3-to-6' },
+    eligibleForLiveParticipation: true,
+    presence: 'not-indicated',
+    join: { coordinate: token },
+  };
+}
+
 /** Full read-only result shared by the CLI and GET /v1/discovery-links/resolve. */
 export function describeDiscoveryLink(input, catalog, options = {}, release = null) {
+  const parsed = parseCoordinate(input);
+  if (parsed.version === 2) return describePlace(parsed, release);
   const resolved = resolveDiscoveryLink(input, catalog, options);
   const { latitude, longitude } = resolved.center;
   if (encode(latitude, longitude, resolved.precision) !== resolved.geohash) fail('OZD_INVALID_GEOHASH', 'The cell center does not re-encode to the same GeoHash.');

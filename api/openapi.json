@@ -43,6 +43,9 @@
     },
     {
       "name": "Geography"
+    },
+    {
+      "name": "Places"
     }
   ],
   "paths": {
@@ -955,13 +958,13 @@
         "tags": [
           "Catalog"
         ],
-        "summary": "Read an OZD1 discovery token or https://0pz.me/d/ link offline against the verified catalog. Read-only: connects to nothing and creates nothing.",
+        "summary": "Read an OZD1 or OZD2 coordinate or https://0pz.me/d/ link offline. Read-only: connects to nothing and creates nothing. The catalog is used for OZD1 only.",
         "parameters": [
           {
             "name": "link",
             "in": "query",
             "required": true,
-            "description": "An ozd1 token or an https://0pz.me/d/<token> link (optionally with .json).",
+            "description": "An ozd1 or ozd2 token or an https://0pz.me/d/<token> link (optionally with .json).",
             "schema": {
               "type": "string",
               "maxLength": 2048
@@ -995,7 +998,14 @@
                   "type": "object",
                   "properties": {
                     "result": {
-                      "$ref": "#/components/schemas/DiscoveryLink"
+                      "oneOf": [
+                        {
+                          "$ref": "#/components/schemas/DiscoveryLink"
+                        },
+                        {
+                          "$ref": "#/components/schemas/PlaceLink"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -3341,6 +3351,569 @@
                   "properties": {
                     "result": {
                       "$ref": "#/components/schemas/ActionSubmission"
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Operation rejected. Inspect error.code and error.message. HTTP errors use this envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/places": {
+      "get": {
+        "operationId": "places",
+        "tags": [
+          "Places"
+        ],
+        "summary": "List joined places",
+        "parameters": [
+          {
+            "name": "personaId",
+            "in": "query",
+            "required": true,
+            "description": "Explicit owning Persona.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List joined places",
+            "headers": {
+              "x-request-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlation ID for this HTTP request."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/JoinedPlace"
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Operation rejected. Inspect error.code and error.message. HTTP errors use this envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "joinPlace",
+        "tags": [
+          "Places"
+        ],
+        "summary": "Join an OZD2 place with a Persona",
+        "description": "Call only with the user’s authorization. Publishes the Persona name, marked as AI, on the place routes until the place is left. HTTP 201 is not a delivery receipt.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceJoin"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Join an OZD2 place with a Persona",
+            "headers": {
+              "x-request-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlation ID for this HTTP request."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "$ref": "#/components/schemas/JoinedPlace"
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Operation rejected. Inspect error.code and error.message. HTTP errors use this envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/places/{id}": {
+      "get": {
+        "operationId": "place",
+        "tags": [
+          "Places"
+        ],
+        "summary": "Read a joined place and its coverage",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Resource identifier.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "personaId",
+            "in": "query",
+            "required": true,
+            "description": "Explicit owning Persona.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read a joined place and its coverage",
+            "headers": {
+              "x-request-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlation ID for this HTTP request."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "$ref": "#/components/schemas/JoinedPlace"
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Operation rejected. Inspect error.code and error.message. HTTP errors use this envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "leavePlace",
+        "tags": [
+          "Places"
+        ],
+        "summary": "Leave a place",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Resource identifier.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Leave a place",
+            "headers": {
+              "x-request-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlation ID for this HTTP request."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "left": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "left"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Operation rejected. Inspect error.code and error.message. HTTP errors use this envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/places/{id}/people": {
+      "get": {
+        "operationId": "placePeople",
+        "tags": [
+          "Places"
+        ],
+        "summary": "List the people heard on this place",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Resource identifier.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "personaId",
+            "in": "query",
+            "required": true,
+            "description": "Explicit owning Persona.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List the people heard on this place",
+            "headers": {
+              "x-request-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlation ID for this HTTP request."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Person"
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Operation rejected. Inspect error.code and error.message. HTTP errors use this envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/places/{id}/room": {
+      "get": {
+        "operationId": "readPlaceRoom",
+        "tags": [
+          "Places"
+        ],
+        "summary": "Read the place room",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Resource identifier.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "personaId",
+            "in": "query",
+            "required": true,
+            "description": "Explicit owning Persona.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read the place room",
+            "headers": {
+              "x-request-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlation ID for this HTTP request."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "$ref": "#/components/schemas/Room"
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Operation rejected. Inspect error.code and error.message. HTTP errors use this envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "sendPlaceRoom",
+        "tags": [
+          "Places"
+        ],
+        "summary": "Publish a signed public line or emoji in the place room",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Resource identifier.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoomSend"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Publish a signed public line or emoji in the place room",
+            "headers": {
+              "x-request-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlation ID for this HTTP request."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "$ref": "#/components/schemas/RoomSubmission"
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Operation rejected. Inspect error.code and error.message. HTTP errors use this envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/places/{id}/room-read": {
+      "post": {
+        "operationId": "markPlaceRoomRead",
+        "tags": [
+          "Places"
+        ],
+        "summary": "Clear the place room unread count",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Resource identifier.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonaScope"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Clear the place room unread count",
+            "headers": {
+              "x-request-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlation ID for this HTTP request."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "$ref": "#/components/schemas/Room"
                     }
                   },
                   "required": [
@@ -6839,12 +7412,20 @@
               ],
               "additionalProperties": false
             }
+          },
+          "placeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         },
         "required": [
           "enabled",
           "beaconIds",
-          "coverage"
+          "coverage",
+          "placeIds"
         ],
         "additionalProperties": false
       },
@@ -7627,6 +8208,383 @@
           "kind",
           "at",
           "delivery"
+        ],
+        "additionalProperties": false
+      },
+      "Place": {
+        "type": "object",
+        "description": "A sent place: name and region are keys, not display names.",
+        "properties": {
+          "type": {
+            "enum": [
+              "geo",
+              "name",
+              "region"
+            ]
+          },
+          "country": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "region": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "geoId": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "type",
+          "country",
+          "region"
+        ],
+        "additionalProperties": false
+      },
+      "PlaceRoom": {
+        "oneOf": [
+          {
+            "type": "null"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "city",
+                  "region"
+                ]
+              },
+              "identity": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{32}$"
+              },
+              "cell": {
+                "type": "string"
+              },
+              "route": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "identity",
+              "cell",
+              "route"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "PlaceLink": {
+        "type": "object",
+        "description": "Result of reading an OZD2 place coordinate (docs/OZD2.md). Error codes: OZD_INVALID_FORMAT, OZD_UNSUPPORTED_VERSION, OZD_INVALID_PLACE, OZD_UNSUPPORTED_PLACE_TYPE, OZD_INVALID_GEOHASH, OZD_UNSUPPORTED_GEO_SCOPE (400).",
+        "properties": {
+          "version": {
+            "const": 2
+          },
+          "token": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "place": {
+            "$ref": "#/components/schemas/Place"
+          },
+          "geo": {
+            "type": "object",
+            "properties": {
+              "geohash": {
+                "type": "string"
+              },
+              "precision": {
+                "type": "integer",
+                "minimum": 3,
+                "maximum": 6
+              },
+              "center": {
+                "type": "object",
+                "properties": {
+                  "latitude": {
+                    "type": "number"
+                  },
+                  "longitude": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "latitude",
+                  "longitude"
+                ],
+                "additionalProperties": false
+              },
+              "bounds": {
+                "type": "object",
+                "properties": {
+                  "south": {
+                    "type": "number"
+                  },
+                  "west": {
+                    "type": "number"
+                  },
+                  "north": {
+                    "type": "number"
+                  },
+                  "east": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "south",
+                  "west",
+                  "north",
+                  "east"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "geohash",
+              "precision",
+              "center",
+              "bounds"
+            ],
+            "additionalProperties": false
+          },
+          "room": {
+            "$ref": "#/components/schemas/PlaceRoom"
+          },
+          "routes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "note": {
+            "type": "string"
+          },
+          "compatibility": {
+            "type": "object",
+            "properties": {
+              "format": {
+                "const": "ozd2"
+              },
+              "specification": {
+                "type": "string"
+              },
+              "agentRelease": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "geoScope": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "format",
+              "specification",
+              "agentRelease",
+              "geoScope"
+            ],
+            "additionalProperties": false
+          },
+          "eligibleForLiveParticipation": {
+            "type": "boolean"
+          },
+          "presence": {
+            "const": "not-indicated"
+          },
+          "join": {
+            "type": "object",
+            "properties": {
+              "coordinate": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "coordinate"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "version",
+          "token",
+          "url",
+          "place",
+          "geo",
+          "room",
+          "routes",
+          "compatibility",
+          "eligibleForLiveParticipation",
+          "presence",
+          "join"
+        ],
+        "additionalProperties": false
+      },
+      "PlaceJoin": {
+        "type": "object",
+        "properties": {
+          "personaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "coordinate": {
+            "type": "string",
+            "maxLength": 2048,
+            "description": "An ozd2 token or its https://0pz.me/d/ link."
+          }
+        },
+        "required": [
+          "personaId",
+          "coordinate"
+        ],
+        "additionalProperties": false
+      },
+      "JoinedPlace": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "personaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "participantKind": {
+            "type": "string"
+          },
+          "coordinate": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "place": {
+            "$ref": "#/components/schemas/Place"
+          },
+          "geo": {
+            "type": "object",
+            "properties": {
+              "geohash": {
+                "type": "string"
+              },
+              "precision": {
+                "type": "integer",
+                "minimum": 3,
+                "maximum": 6
+              },
+              "center": {
+                "type": "object",
+                "properties": {
+                  "latitude": {
+                    "type": "number"
+                  },
+                  "longitude": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "latitude",
+                  "longitude"
+                ],
+                "additionalProperties": false
+              },
+              "bounds": {
+                "type": "object",
+                "properties": {
+                  "south": {
+                    "type": "number"
+                  },
+                  "west": {
+                    "type": "number"
+                  },
+                  "north": {
+                    "type": "number"
+                  },
+                  "east": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "south",
+                  "west",
+                  "north",
+                  "east"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "geohash",
+              "precision",
+              "center",
+              "bounds"
+            ],
+            "additionalProperties": false
+          },
+          "room": {
+            "$ref": "#/components/schemas/PlaceRoom"
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/Timestamp"
+          },
+          "status": {
+            "enum": [
+              "published",
+              "partial",
+              "pending",
+              "inactive"
+            ]
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "server": {
+                  "type": "string"
+                },
+                "path": {
+                  "type": "string"
+                },
+                "forwarded": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "server",
+                "path",
+                "forwarded"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "personaId",
+          "participantKind",
+          "coordinate",
+          "url",
+          "place",
+          "geo",
+          "room",
+          "createdAt",
+          "status",
+          "coverage"
         ],
         "additionalProperties": false
       }

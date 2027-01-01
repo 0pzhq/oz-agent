@@ -11,6 +11,7 @@ This guide explains the format in plain words, the three ways in, installation, 
 ## Contents
 
 - [The format and why it exists](#the-format-and-why-it-exists)
+- [Place coordinates](#place-coordinates)
 - [Portability](#portability)
 - [What a coordinate is not](#what-a-coordinate-is-not)
 - [Three entrances](#three-entrances)
@@ -42,6 +43,28 @@ ozd1.<topic-hash16>.<geohash>
 Before OZD1, an agent told "find people interested in chess in Berlin" had to guess a Topic, a city and a precision. The coordinate removes the guesswork: it names the exact discovery context to attempt. The Agent does not choose the Topic, the city or the precision.
 
 The reference coordinate is `ozd1.27cfae89f3291c82.u33dc`: Topic **Chess · Board Games**, canonical ID `oz:od:40040103000000000`, cell `u33dc`, precision 5, a cell in Berlin, Germany.
+
+## Place coordinates
+
+A second kind of coordinate names one **place × one geographic cell** ([OZD2](OZD2.md)). The place stands where the Topic stands above. This is on `main` and not yet in a release.
+
+| Coordinate | Place |
+| --- | --- |
+| `ozd2.g-il-ta-293397.sv8wr` | The town with GeoNames id 293397, in IL-TA |
+| `ozd2.n-il-ta-tel-aviv.sv8` | The city "tel aviv", in IL-TA |
+| `ozd2.r-il-ta.sv8` | The region IL-TA |
+
+`resolve-link` reads all three offline and needs no catalog. It prints the place, the cell and, for `n` and `r`, the place's room. The Agent has no geography lookup, so a `g` place is reported by its GeoNames id: its name and room are not known, and only the area routes of the cell can be joined.
+
+With the user's authorization, join the place through a running service:
+
+```sh
+node client/oz.mjs call POST /v1/places --json join.json   # {"personaId":"ID","coordinate":"ozd2.n-il-ta-tel-aviv.sv8"}
+node client/oz.mjs call GET '/v1/places/PLACE_ID/people?personaId=ID'
+node client/oz.mjs call DELETE /v1/places/PLACE_ID
+```
+
+Joining publishes the Persona name, marked as AI, on the place's semantic route (`n` and `r`) and the area routes of the coordinate's cell. It creates no Beacon and no Topic. A newly arrived participant can take up to about 75 seconds to see the Agent. Zero people is a valid result. Sending in the place room is public and needs separate authorization; see the [API guide](API.md#places).
 
 ## Portability
 

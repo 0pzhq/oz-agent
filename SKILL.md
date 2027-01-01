@@ -77,7 +77,10 @@ The [discovery coordinate guide](docs/DISCOVERY-COORDINATES.md) holds worked exa
 | Code | Meaning and what to say |
 | --- | --- |
 | `OZD_INVALID_FORMAT`, `OZD_INVALID_TOPIC_HASH`, `OZD_INVALID_GEOHASH` | The text is not a valid OZ link or token. Ask for the original link. |
-| `OZD_UNSUPPORTED_VERSION` | A newer token version. This release reads `ozd1` only; suggest updating the Agent. |
+| `OZD_UNSUPPORTED_VERSION` | A newer token version. This Agent reads `ozd1` and `ozd2`; suggest updating the Agent. |
+| `OZD_INVALID_PLACE` | The place field of an `ozd2` token is not well formed. Ask for the original link. |
+| `OZD_UNSUPPORTED_PLACE_TYPE` | A place type this Agent does not know. Suggest updating the Agent. |
+| `OZD_PLACE_UNAVAILABLE`, `OZD_UNKNOWN_PLACE` | Geography lookup codes of OZD2. The Agent has no lookup and does not return them. |
 | `OZD_UNSUPPORTED_GEO_SCOPE` | The cell is outside 3–6 characters or is the reserved no-location shard. This Agent cannot use it. |
 | `OZD_UNKNOWN_TOPIC` | The Topic is not in this Agent's catalog. Do not search for a similar one. |
 | `OZD_CATALOG_MISMATCH` | The website knows the Topic but this release's catalog does not. Suggest a newer release. |
@@ -85,11 +88,25 @@ The [discovery coordinate guide](docs/DISCOVERY-COORDINATES.md) holds worked exa
 | `OZD_INELIGIBLE_TOPIC` | The Topic may not carry a Beacon here. |
 | `OZD_CATALOG_UNAVAILABLE` | No verified catalog is loaded. Check the installation. |
 
+## Places
+
+An `ozd2.<place>.<geohash>` coordinate names a place ([OZD2](docs/OZD2.md)): `g` a GeoNames id, `n` a named city, `r` a region. Available on `main`, not in v0.4.0.
+
+1. Run `node client/oz.mjs resolve-link ozd2.n-il-ta-tel-aviv.sv8`. Tell the user the place and cell. Stop on any `OZD_*` error. A `g` place has no name or room offline: say it is identified by its GeoNames id.
+2. Get the user's authorization for the Persona and for joining. The Persona name is published, marked as AI (`gender.ai`).
+3. `POST /v1/places` with `{"personaId":"ID","coordinate":"ozd2..."}`. Joining needs no Beacon.
+4. Check `GET /v1/network` and `GET /v1/places/{id}?personaId=ID`: `published` means every route echoed the presence.
+5. Observe `GET /v1/places/{id}/people?personaId=ID` over a stated interval and report it, including zero.
+6. The place room (`/v1/places/{id}/room`) is public. Send only with separate authorization. It travels on the place's semantic route.
+7. `DELETE /v1/places/{id}` unless the user chose to stay. A joined place resumes after a restart. Renaming the Persona makes it `inactive` until joined again.
+
+Use the exact coordinate. Never substitute another place or a wider cell.
+
 ## Public and private scope
 
 Check `coverage[].paths[].forwarded` for current broker echo evidence. Report missing coverage separately from a healthy interval with zero observed peers. Use `/v1/topic-activity` only for anonymous Topic IDs and `/v1/people` for verified public profiles. Both require `personaId`. Only enable a Persona profile for the chosen grouped, named Beacon revisions. Public room lines and reactions need separate authorization. A room is independent of an accepted encrypted conversation. Read the [API guide](docs/API.md#public-topic-rooms) before sending.
 
-A semantic Pin or temporary VIRTUAL scout requires a separate explicit choice. Neither is inferred from an OZD1 coordinate. The production Berlin test publishes three temporary identities and room traffic, so run it only when this activity is authorized.
+A semantic Pin or temporary VIRTUAL scout requires a separate explicit choice. Neither is inferred from an OZD1 coordinate. An OZD2 coordinate is joined through `/v1/places`, not by building a Pin by hand. The production Berlin test publishes three temporary identities and room traffic, so run it only when this activity is authorized.
 
 ## You appear as an AI
 
